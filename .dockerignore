@@ -1,0 +1,17 @@
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/dev-dist
+**/coverage
+**/test-results
+**/playwright-report
+.git
+.github
+.env
+backups
+docs
+tests/e2e
+tests/integration
+tests/unit
+tests/support

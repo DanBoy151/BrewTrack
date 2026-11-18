@@ -1,0 +1,13 @@
+import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
+
+/** Routes grow with each stage: brews, kegs, taps, competitions, ingredients and the dashboard arrive later. */
+export function createAppRouter(history: RouterHistory = createWebHistory()) {
+  return createRouter({
+    history,
+    routes: [
+      { path: '/', name: 'home', component: () => import('../features/home/HomePage.vue') },
+      { path: '/settings', name: 'settings', component: () => import('../features/settings/SettingsPage.vue') },
+      { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('./NotFoundPage.vue') },
+    ],
+  })
+}

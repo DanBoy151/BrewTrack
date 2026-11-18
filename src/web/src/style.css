@@ -1,0 +1,166 @@
+/*
+ * Lager Slate design tokens (UI Design, section 14). Light values are the default. Dark values apply when the
+ * data-theme attribute says dark, or, before the setting has loaded, when the system prefers dark.
+ */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-2: #e9edf3;
+  --line: #d8dee8;
+  --line-strong: #bcc6d6;
+  --text: #131a24;
+  --muted: #55627a;
+  --accent: #1e5c85;
+  --on-accent: #ffffff;
+  --accent-soft: #dceaf5;
+  --warn: #8a5a00;
+  --warn-bg: #fcefc7;
+  --warn-line: #c98a00;
+  --danger: #b3261e;
+
+  --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: 'Space Grotesk', 'Inter Variable', system-ui, sans-serif;
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #0e131b;
+  --surface: #151c27;
+  --surface-2: #1c2432;
+  --line: #28313f;
+  --line-strong: #3c485b;
+  --text: #e8edf5;
+  --muted: #9fadc2;
+  --accent: #7db7e3;
+  --on-accent: #08131f;
+  --accent-soft: #1b2e42;
+  --warn: #f2c14e;
+  --warn-bg: #3a2e0f;
+  --warn-line: #e0a93a;
+  --danger: #f28b82;
+
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bg: #0e131b;
+    --surface: #151c27;
+    --surface-2: #1c2432;
+    --line: #28313f;
+    --line-strong: #3c485b;
+    --text: #e8edf5;
+    --muted: #9fadc2;
+    --accent: #7db7e3;
+    --on-accent: #08131f;
+    --accent-soft: #1b2e42;
+    --warn: #f2c14e;
+    --warn-bg: #3a2e0f;
+    --warn-line: #e0a93a;
+    --danger: #f28b82;
+
+    color-scheme: dark;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+a {
+  color: var(--accent);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 0.45rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+
+button.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+input,
+select {
+  padding: 0.4rem 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.page {
+  display: grid;
+  gap: 1rem;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.875rem;
+  margin: 0.25rem 0 0;
+}
+
+.muted {
+  color: var(--muted);
+}

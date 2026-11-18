@@ -1,0 +1,61 @@
+# BrewTrack: three containers on one network (Architecture, section 9).
+# Copy .env.example to .env first. Nothing here is specific to one host.
+#
+# SECURITY: BrewTrack has no login (decision V2). Keep it on your home network. Never port-forward it.
+# By default the web port is only reachable from this machine. To reach it from a phone or tablet on your
+# network, set WEB_BIND in .env to this machine's LAN address (not 0.0.0.0 on a machine that faces the internet).
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-brewtrack}
+      POSTGRES_USER: ${POSTGRES_USER:-brewtrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: src/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-brewtrack};Username=${POSTGRES_USER:-brewtrack};Password=${POSTGRES_PASSWORD}
+      Platform__DefaultTimeZone: ${TZ:-UTC}
+      # Used from the Brewfather stage onward. Create the key with read scopes only. Server side only, never sent to the browser.
+      # BREWFATHER_USER_ID: ${BREWFATHER_USER_ID:-}
+      # BREWFATHER_API_KEY: ${BREWFATHER_API_KEY:-}
+    volumes:
+      - backups:/data/backups
+    healthcheck:
+      # The runtime image has no curl, so use bash's built-in TCP support.
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q \"200 OK\" <&3'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      dockerfile: src/web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:80"
+
+volumes:
+  pgdata:
+  backups:

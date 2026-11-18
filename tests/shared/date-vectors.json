@@ -1,0 +1,37 @@
+{
+  "description": "Hand-checked ISO week cases shared by the backend (xUnit) and frontend (Vitest) tests, so the two implementations cannot disagree. Weeks start on Monday. 2026 and 2020 and 2015 have 53 ISO weeks, so 2027-01-01 and 2021-01-03 still belong to the previous ISO year.",
+  "dates": [
+    { "date": "2026-12-28", "isoYear": 2026, "isoWeek": 53, "monday": "2026-12-28", "label": "2026-W53", "isMonday": true },
+    { "date": "2026-12-31", "isoYear": 2026, "isoWeek": 53, "monday": "2026-12-28", "label": "2026-W53", "isMonday": false },
+    { "date": "2027-01-01", "isoYear": 2026, "isoWeek": 53, "monday": "2026-12-28", "label": "2026-W53", "isMonday": false },
+    { "date": "2027-01-03", "isoYear": 2026, "isoWeek": 53, "monday": "2026-12-28", "label": "2026-W53", "isMonday": false },
+    { "date": "2027-01-04", "isoYear": 2027, "isoWeek": 1, "monday": "2027-01-04", "label": "2027-W01", "isMonday": true },
+    { "date": "2026-01-01", "isoYear": 2026, "isoWeek": 1, "monday": "2025-12-29", "label": "2026-W01", "isMonday": false },
+    { "date": "2025-12-29", "isoYear": 2026, "isoWeek": 1, "monday": "2025-12-29", "label": "2026-W01", "isMonday": true },
+    { "date": "2024-12-30", "isoYear": 2025, "isoWeek": 1, "monday": "2024-12-30", "label": "2025-W01", "isMonday": true },
+    { "date": "2021-01-03", "isoYear": 2020, "isoWeek": 53, "monday": "2020-12-28", "label": "2020-W53", "isMonday": false },
+    { "date": "2020-02-29", "isoYear": 2020, "isoWeek": 9, "monday": "2020-02-24", "label": "2020-W09", "isMonday": false },
+    { "date": "2015-12-31", "isoYear": 2015, "isoWeek": 53, "monday": "2015-12-28", "label": "2015-W53", "isMonday": false },
+    { "date": "2026-11-18", "isoYear": 2026, "isoWeek": 47, "monday": "2026-11-16", "label": "2026-W47", "isMonday": false }
+  ],
+  "weeksInYear": [
+    { "isoYear": 2015, "weeks": 53 },
+    { "isoYear": 2020, "weeks": 53 },
+    { "isoYear": 2024, "weeks": 52 },
+    { "isoYear": 2025, "weeks": 52 },
+    { "isoYear": 2026, "weeks": 53 },
+    { "isoYear": 2027, "weeks": 52 }
+  ],
+  "addWeeks": [
+    { "from": "2026-12-28", "weeks": 1, "result": "2027-01-04" },
+    { "from": "2026-12-28", "weeks": -52, "result": "2025-12-29" },
+    { "from": "2026-11-16", "weeks": 6, "result": "2026-12-28" },
+    { "from": "2026-11-16", "weeks": 0, "result": "2026-11-16" }
+  ],
+  "fromIso": [
+    { "isoYear": 2026, "isoWeek": 53, "monday": "2026-12-28" },
+    { "isoYear": 2027, "isoWeek": 1, "monday": "2027-01-04" },
+    { "isoYear": 2026, "isoWeek": 1, "monday": "2025-12-29" },
+    { "isoYear": 2020, "isoWeek": 53, "monday": "2020-12-28" }
+  ]
+}

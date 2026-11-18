@@ -1,0 +1,29 @@
+# Build output
+bin/
+obj/
+dist/
+dev-dist/
+coverage/
+TestResults/
+test-results/
+playwright-report/
+*.trx
+
+# Dependencies
+node_modules/
+
+# Local configuration and data. Never commit these.
+.env
+.env.*
+!.env.example
+backups/
+spike-data/
+
+# Editors and OS
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
