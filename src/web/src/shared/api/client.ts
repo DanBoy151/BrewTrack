@@ -12,13 +12,13 @@ export type SettingsMap = Record<string, unknown>
 // The generated types describe a free-form JSON value as `never`, so request and response bodies that hold
 // settings are cast in the wrappers below. Everything else is typed by the generated schema.
 
-function client() {
+export function client() {
   // Same origin in production (the web container proxies /api). An absolute base also keeps the tests simple.
   return createClient<paths>({ baseUrl: globalThis.location?.origin ?? '' })
 }
 
 /** Runs a request. Turns a transport failure into NetworkError and an error response into ApiError. */
-async function call<T>(run: () => Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
+export async function call<T>(run: () => Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
   let result
   try {
     result = await run()

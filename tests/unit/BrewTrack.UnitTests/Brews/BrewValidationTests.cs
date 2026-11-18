@@ -238,6 +238,24 @@ public class RowJsonTests
     }
 
     [Fact]
+    public void A_row_counts_as_unchanged_when_only_updated_at_differs()
+    {
+        var recorded = new BrewRow { Id = Guid.Empty, Name = "x", Colour = "#E9A23B", CreatedAt = At, UpdatedAt = At };
+        var current = new BrewRow { Id = Guid.Empty, Name = "x", Colour = "#E9A23B", CreatedAt = At, UpdatedAt = At.AddHours(1) };
+
+        RowJson.SameContent(RowJson.Brew(current), RowJson.Brew(recorded)).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void A_row_counts_as_changed_when_any_real_field_differs()
+    {
+        var recorded = new BrewRow { Id = Guid.Empty, Name = "x", Colour = "#E9A23B", CreatedAt = At, UpdatedAt = At };
+        var current = new BrewRow { Id = Guid.Empty, Name = "y", Colour = "#E9A23B", CreatedAt = At, UpdatedAt = At };
+
+        RowJson.SameContent(RowJson.Brew(current), RowJson.Brew(recorded)).ShouldBeFalse();
+    }
+
+    [Fact]
     public void Timestamps_are_cut_to_the_microseconds_postgres_keeps()
     {
         var precise = At.AddTicks(1234567);   // 7 fractional digits

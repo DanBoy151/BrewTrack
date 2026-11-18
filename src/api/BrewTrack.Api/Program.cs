@@ -11,6 +11,8 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 {
     // Unknown request properties are rejected, so a typo does not silently do nothing (API Outline, section 2.1).
     options.SerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
+    // Numbers must be JSON numbers (the default also accepts "3"), so the API description says plainly `integer` or `number`.
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
 });
 // Without this, a body that cannot be bound gets an empty 400 outside Development. Route it through the
 // exception handler so every error has the same application/problem+json shape and a stable code.

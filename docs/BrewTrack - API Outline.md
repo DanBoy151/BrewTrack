@@ -200,6 +200,8 @@ Read models (`/api/calendar`, `/api/keg-grid`, `/api/tap-board`) exist for the t
 - `endWeek` is exclusive (the Monday after the last week), and the editor shows "Ends Sun …" from it.
 - `fermenters` includes retired ones that have brews in range, or all retired ones with `includeRetired=true`.
 - `layers.deadlines` is empty until step 4.
+- `unscheduled` lists the brews with no slot (what the tray shows), and `unscheduledCount` is its length. (Added while building step 1, so the tray needs no second request.)
+- Numbers in requests must be JSON numbers. `"3"` is refused, so the generated client types say plainly `integer` or `number`.
 
 ### 5.2 Fermenters
 

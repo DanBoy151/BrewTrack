@@ -313,6 +313,30 @@ public class FermenterApiTests(PostgresFixture postgres) : BrewApiTestBase(postg
     }
 
     [Fact]
+    public async Task Several_fermenter_commands_can_be_undone_one_after_another()
+    {
+        var created = await CreateFermenterAsync("Bucket A");
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        var edit = await SendAsync(HttpMethod.Put, $"/api/fermenters/{created.Id}", new
+        {
+            name = "Bucket B", type = "bucket", capacityL = 30, pressureCapable = false, tempControlled = false, version = created.Version,
+        });
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        var retire = await PostAsync($"/api/fermenters/{created.Id}/retire", new { version = edit.Version });
+        retire.Status.ShouldBe(HttpStatusCode.OK);
+
+        (await UndoAsync(retire.CommandId)).Status.ShouldBe(HttpStatusCode.OK);
+        (await UndoAsync(edit.CommandId)).Status.ShouldBe(HttpStatusCode.OK);
+
+        var back = await FermenterAsync(created.Id);
+        Str(back, "name").ShouldBe("Bucket A");
+        back.GetProperty("capacityL").GetDecimal().ShouldBe(25m);
+        back.GetProperty("retiredAt").ValueKind.ShouldBe(JsonValueKind.Null);
+        (await UndoAsync(created.CommandId)).Status.ShouldBe(HttpStatusCode.OK);   // and finally the create itself
+        (await GetJsonAsync("/api/fermenters?includeRetired=true")).GetArrayLength().ShouldBe(0);
+    }
+
+    [Fact]
     public async Task Undoing_an_edit_is_refused_when_the_fermenter_has_changed_since()
     {
         var created = await CreateFermenterAsync("Bucket A");

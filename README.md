@@ -4,7 +4,7 @@ A self-hosted web app for running a home brewery: a brew planning calendar, keg 
 
 > **No login.** BrewTrack has no authentication, so it must stay on your home network. Never port-forward it. See [docker-compose.yml](docker-compose.yml) for how to expose it to your own devices safely.
 
-**Status:** stage 0 (foundation) of the [implementation plan](docs/BrewTrack%20-%20Implementation%20Plan.md). The app shell, settings, audit log, undo, and JSON export and import work. Brews, kegs, taps and the rest arrive stage by stage.
+**Status:** stage 1 (brew calendar and fermenters) of the [implementation plan](docs/BrewTrack%20-%20Implementation%20Plan.md) is built. You can plan brews on a weekly grid with drag and drop, add and retire fermenters, undo mistakes and export your data, on desktop and tablet. Kegs, taps and the rest arrive stage by stage. See the [release notes](docs/Release%20Notes.md).
 
 ## Run it
 
@@ -43,7 +43,7 @@ Migrations run when the API starts. To add one: `dotnet ef migrations add <Name>
 | Backend unit | `dotnet test tests/unit/BrewTrack.UnitTests` | No database. |
 | Backend integration | `dotnet test tests/integration/BrewTrack.IntegrationTests` | Real PostgreSQL 16 via Testcontainers, so Docker must be running. Includes the OpenAPI contract test. |
 | Frontend | `cd src/web && npm test` | Vitest, Vue Test Utils, Testing Library, mock API (MSW). Also `npm run lint` and `npm run typecheck`. |
-| End to end | `docker compose up -d --build --wait`, then `cd tests/e2e && npm ci && npx playwright install chromium && npx playwright test` | Drives the whole stack in a browser. |
+| End to end | `docker compose up -d --build --wait`, then `cd tests/e2e && npm ci && npx playwright install chromium && npx playwright test` | Drives the whole stack in a browser: a desktop project with a mouse and a tablet project with touch. Each test tidies up after itself, so the suite can be run repeatedly against the same stack. |
 
 ### Changing the API
 

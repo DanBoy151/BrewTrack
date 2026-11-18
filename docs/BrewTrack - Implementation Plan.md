@@ -1,6 +1,6 @@
 # BrewTrack - Implementation Plan
 
-Version: 0.1 (draft for review)
+Version: 0.2 (stages 0 and 1 built)
 Date: 2026-11-18
 Purpose: turn the delivery roadmap (High Level Architecture, section 10) into stages, say what is built in each, and say how each stage is tested at three levels: backend, frontend and integration.
 Inputs: `BrewTrack - High Level Architecture.md` (v0.3), `BrewTrack - Data Model.md`, `BrewTrack - API Outline.md`, `BrewTrack - Brew Calendar UI Design.md`, `BrewTrack - Brewfather Spike Findings.md` (v0.2).
@@ -18,8 +18,8 @@ This is a draft. Items marked **Proposed** are my suggestions for you to accept 
 
 | Stage | Deliverable | Size | Depends on |
 |-------|-------------|------|------------|
-| 0 | Foundation and delivery setup | L | none |
-| 1 | Brew calendar and fermenters | L | 0 |
+| 0 | Foundation and delivery setup (**built**) | L | none |
+| 1 | Brew calendar and fermenters (**built**) | L | 0 |
 | 2 | Kegs and taps | L | 1 |
 | 3 | Brewfather integration | L | 0 (and the spike close-out); needed by 4 and 5 |
 | 4 | Competitions, BOTY and notifications | M | 1, 3 |
@@ -101,7 +101,7 @@ brewtrack/
 | Export and import | Versioned JSON export, and import as a full replace with an automatic export first, one transaction, all or nothing (V19). Works on the empty table set and grows with each stage. |
 | Shared logic | ISO-week helper (backend and frontend, same test vectors), metric/imperial conversion, week values stored as Monday dates. |
 | Frontend | Vue 3 + TypeScript + Vite, Pinia, Vue Router, app shell, Lager Slate tokens with light, dark and system modes, settings page (units, theme, sync interval and others as they arrive), connectivity banner and "cannot reach BrewTrack" screen, generated TypeScript client, `UnitDisplay`, installable PWA shell (app shell only, no data cache). |
-| UI kit decision | Choose the component library and chart library (Architecture section 5 leaves these open). Proposed: decide before stage 1 starts, since `WeekGrid` is custom either way. |
+| UI kit decision | Choose the component library and chart library (Architecture section 5 leaves these open). Proposed: decide before stage 1 starts, since `WeekGrid` is custom either way. **Decided in stage 1:** no component library (small components over the Lager Slate tokens). The chart library is still open and is due before stage 5. |
 
 ### Tests
 
@@ -312,7 +312,7 @@ KegKing, Docmost and other sources. Sized when stage 6 is done.
 | # | Decision | Proposed |
 |---|----------|----------|
 | 1 | Where the code is hosted and which CI to use (this decides the pipeline syntax). | Whatever you already use for the repository. |
-| 2 | UI component library (PrimeVue or Vuetify) and chart library (Chart.js or ECharts). | Decide before stage 1. |
+| 2 | UI component library (PrimeVue or Vuetify) and chart library (Chart.js or ECharts). | **Component library: none, decided in stage 1** (see the release notes). **Chart library:** decide before stage 5. |
 | 3 | Test tool choices in section 2.1 (xUnit, Vitest, Testing Library, MSW, Testcontainers, Playwright). | Accept as listed. |
 | 4 | Coverage guide of about 80% on domain and handler code, with no blanket gate. | Accept. |
 | 5 | Whether end-to-end tests run nightly only or on every pull request. | Nightly and before release. |

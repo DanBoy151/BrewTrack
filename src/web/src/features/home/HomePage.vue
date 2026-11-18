@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router'
 import { useStatusStore } from '../../app/statusStore'
 
 const status = useStatusStore()
@@ -7,7 +8,8 @@ const status = useStatusStore()
 <template>
   <section class="page">
     <h1>BrewTrack</h1>
-    <p class="muted">The foundation is in place. The brew calendar, kegs, taps and the rest arrive stage by stage.</p>
+    <p class="muted">The brew calendar is ready. Kegs, taps and the rest arrive stage by stage.</p>
+    <p><RouterLink to="/brews">Open the brew calendar</RouterLink></p>
     <div class="card" data-testid="server-card">
       <h2>Server</h2>
       <p v-if="status.status">Version {{ status.status.appVersion }}</p>

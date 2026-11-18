@@ -162,6 +162,19 @@ public static class RowJson
         r.UpdatedAt = ParseStamp(n["updated_at"]!.GetValue<string>());
     }
 
+    /// <summary>
+    /// Whether a row is still as a command left it. <c>updated_at</c> is ignored: it is bookkeeping, and an undo of a
+    /// later command rewrites it, which must not stop an earlier command being undone next.
+    /// </summary>
+    public static bool SameContent(JsonNode current, JsonNode recorded)
+    {
+        var a = current.DeepClone().AsObject();
+        var b = recorded.DeepClone().AsObject();
+        a.Remove("updated_at");
+        b.Remove("updated_at");
+        return JsonNode.DeepEquals(a, b);
+    }
+
     public static decimal Round(double value) => Math.Round((decimal)value, 2, MidpointRounding.AwayFromZero);
 
     /// <summary>The audit action for a change that flips a retired or deleted marker, otherwise an update.</summary>

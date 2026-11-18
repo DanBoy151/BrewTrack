@@ -6,6 +6,13 @@ export function createAppRouter(history: RouterHistory = createWebHistory()) {
     history,
     routes: [
       { path: '/', name: 'home', component: () => import('../features/home/HomePage.vue') },
+      {
+        path: '/brews',
+        name: 'brews',
+        component: () => import('../features/brews/BrewCalendarPage.vue'),
+        // The calendar uses the full width of the screen.
+        meta: { wide: true },
+      },
       { path: '/settings', name: 'settings', component: () => import('../features/settings/SettingsPage.vue') },
       { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('./NotFoundPage.vue') },
     ],

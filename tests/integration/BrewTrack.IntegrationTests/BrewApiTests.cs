@@ -629,6 +629,60 @@ public class BrewApiTests(PostgresFixture postgres) : BrewApiTestBase(postgres)
     }
 
     [Fact]
+    public async Task Several_commands_can_be_undone_one_after_another_and_redone_in_order()
+    {
+        // The everyday use of undo: make a few changes, press Undo repeatedly, then Redo.
+        var (bucket, conical) = await TwoFermentersAsync();
+        var created = await CreateBrewAsync("Pale Ale", bucket.Id, "2026-11-23", 3);
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        var move = await MoveAsync(created, conical.Id, "2026-12-07");
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        var resize = await PostAsync($"/api/brews/{created.Id}/resize", new { startWeek = "2026-12-07", durationWeeks = 5, version = move.Version });
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        var edit = await SendAsync(HttpMethod.Put, $"/api/brews/{created.Id}", new
+        {
+            name = "Renamed", colour = Str(created.Data, "colour"), fermenterId = conical.Id, startWeek = "2026-12-07", durationWeeks = 5, version = resize.Version,
+        });
+        edit.Status.ShouldBe(HttpStatusCode.OK);
+
+        var undoEdit = await UndoAsync(edit.CommandId);
+        var undoResize = await UndoAsync(resize.CommandId);
+        var undoMove = await UndoAsync(move.CommandId);
+        var undoCreate = await UndoAsync(created.CommandId);
+
+        new[] { undoEdit, undoResize, undoMove, undoCreate }.ShouldAllBe(r => r.Status == HttpStatusCode.OK);
+        (await GetJsonAsync("/api/brews")).GetArrayLength().ShouldBe(0);   // the create was undone last
+
+        // Redo in the opposite order (each redo is an undo of the undo) rebuilds everything.
+        foreach (var undone in new[] { undoCreate, undoMove, undoResize, undoEdit })
+        {
+            Clock.Advance(TimeSpan.FromMinutes(1));
+            (await UndoAsync(undone.CommandId)).Status.ShouldBe(HttpStatusCode.OK);
+        }
+        var back = await BrewAsync(created.Id);
+        Str(back, "name").ShouldBe("Renamed");
+        back.GetProperty("fermenterId").GetGuid().ShouldBe(conical.Id);
+        Str(back, "startWeek").ShouldBe("2026-12-07");
+        back.GetProperty("durationWeeks").GetInt32().ShouldBe(5);
+    }
+
+    [Fact]
+    public async Task Undoing_the_second_of_two_commands_first_is_still_refused()
+    {
+        var (bucket, conical) = await TwoFermentersAsync();
+        var brew = await CreateBrewAsync("Pale Ale", bucket.Id, "2026-11-23", 3);
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        var move = await MoveAsync(brew, conical.Id, "2026-12-07");
+        Clock.Advance(TimeSpan.FromMinutes(1));
+        await PostAsync($"/api/brews/{brew.Id}/resize", new { startWeek = "2026-12-07", durationWeeks = 5, version = move.Version });
+
+        var undo = await UndoAsync(move.CommandId);   // the resize came after it and has not been undone
+
+        undo.Status.ShouldBe(HttpStatusCode.Conflict);
+        undo.Code.ShouldBe("UNDO_CONFLICT");
+    }
+
+    [Fact]
     public async Task Undoing_a_move_that_created_an_overlap_removes_it_and_a_later_undo_of_the_undo_overlaps_again()
     {
         var (bucket, conical) = await TwoFermentersAsync();

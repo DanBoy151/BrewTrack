@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue'
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { useSettingsStore } from '../features/settings/settingsStore'
 import ConnectivityBanner from './ConnectivityBanner.vue'
 import UnreachableScreen from './UnreachableScreen.vue'
 import { useStatusStore } from './statusStore'
 import { useThemeStore } from './theme'
 
+const route = useRoute()
 const status = useStatusStore()
 const settings = useSettingsStore()
 const theme = useThemeStore()
@@ -29,6 +30,7 @@ onUnmounted(() => status.stop())
     <span class="wordmark">BrewTrack</span>
     <nav aria-label="Main">
       <RouterLink to="/">Home</RouterLink>
+      <RouterLink to="/brews">Brews</RouterLink>
       <RouterLink to="/settings">Settings</RouterLink>
     </nav>
     <button
@@ -41,7 +43,7 @@ onUnmounted(() => status.stop())
     </button>
   </header>
   <ConnectivityBanner />
-  <main>
+  <main :class="{ wide: route.meta.wide === true }">
     <UnreachableScreen v-if="!status.reachable" />
     <RouterView v-else />
   </main>
@@ -84,5 +86,8 @@ main {
   padding: 1rem;
   max-width: 60rem;
   margin: 0 auto;
+}
+main.wide {
+  max-width: none;
 }
 </style>

@@ -67,3 +67,15 @@ export function measure(kind: MeasureKind, metricValue: number, system: UnitSyst
       return temperature(metricValue, system)
   }
 }
+
+/** A volume typed in the display unit, back to litres for the API. */
+export function volumeToMetric(value: number, system: UnitSystem): number {
+  return system === 'metric' ? round(value, 2) : round(value * LITRES_PER_US_GALLON, 2)
+}
+
+/** Litres as the number to show in an input in the display unit, and that unit's name. */
+export function volumeForInput(litres: number, system: UnitSystem): { value: number; unit: string } {
+  return system === 'metric'
+    ? { value: round(litres, 2), unit: 'L' }
+    : { value: round(litres / LITRES_PER_US_GALLON, 2), unit: 'gal' }
+}

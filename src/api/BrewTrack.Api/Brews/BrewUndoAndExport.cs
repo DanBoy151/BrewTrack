@@ -25,7 +25,7 @@ public sealed class FermenterUndoHandler(BrewTrackDb db) : IEntityUndoHandler
             return current is null ? null : "This fermenter exists again.";
         }
         if (current is null) return "This fermenter no longer exists.";
-        if (!JsonNode.DeepEquals(RowJson.Fermenter(current), original.After)) return $"{current.Name} has been changed since.";
+        if (!RowJson.SameContent(RowJson.Fermenter(current), original.After)) return $"{current.Name} has been changed since.";
 
         if (original.Before is null &&
             await db.Brews.AnyAsync(x => x.FermenterId == original.EntityId, cancellationToken))
@@ -79,7 +79,7 @@ public sealed class BrewUndoHandler(BrewTrackDb db, BrewSupport support) : IEnti
     {
         var current = await db.Brews.AsNoTracking().FirstOrDefaultAsync(x => x.Id == original.EntityId, cancellationToken);
         if (current is null || original.After is null) return "This brew cannot be undone.";
-        return JsonNode.DeepEquals(RowJson.Brew(current), original.After) ? null : $"{current.Name} has been changed since.";
+        return RowJson.SameContent(RowJson.Brew(current), original.After) ? null : $"{current.Name} has been changed since.";
     }
 
     public async Task ApplyAsync(AuditRecord original, CommandScope scope, CancellationToken cancellationToken)
