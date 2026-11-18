@@ -259,7 +259,8 @@ public class ExportImportApiTests(PostgresFixture fixture) : ApiTestBase(fixture
 
         var response = await ImportAsync(token);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);   // a database rule refused the data: reported clearly, not as a crash
+        (await ReadAsync(response)).GetProperty("code").GetString().ShouldBe("IMPORT_INVALID");
         var after = WithoutExportTime(await ExportAsync());
         JsonNode.DeepEquals(after, before).ShouldBeTrue("The failed import left the data changed.");
     }

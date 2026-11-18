@@ -22,6 +22,171 @@ namespace BrewTrack.Api.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("BrewTrack.Api.Brews.BrewRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BfBatchId")
+                        .HasColumnType("text")
+                        .HasColumnName("bf_batch_id");
+
+                    b.Property<string>("BfRecipeId")
+                        .HasColumnType("text")
+                        .HasColumnName("bf_recipe_id");
+
+                    b.Property<string>("Colour")
+                        .IsRequired()
+                        .HasColumnType("char(7)")
+                        .HasColumnName("colour");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<int?>("DurationWeeks")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_weeks");
+
+                    b.Property<Guid?>("FermenterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fermenter_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("planned")
+                        .HasColumnName("source");
+
+                    b.Property<DateOnly?>("StartWeek")
+                        .HasColumnType("date")
+                        .HasColumnName("start_week");
+
+                    b.Property<string>("Style")
+                        .HasColumnType("text")
+                        .HasColumnName("style");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<decimal?>("VolumeL")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)")
+                        .HasColumnName("volume_l");
+
+                    b.HasKey("Id")
+                        .HasName("pk_brew");
+
+                    b.HasIndex("BfBatchId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_brew_bf_batch_id")
+                        .HasFilter("bf_batch_id IS NOT NULL AND deleted_at IS NULL");
+
+                    b.HasIndex("FermenterId", "StartWeek")
+                        .HasDatabaseName("ix_brew_fermenter_id_start_week");
+
+                    b.ToTable("brew", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_brew_colour", "colour ~ '^#[0-9A-Fa-f]{6}$'");
+
+                            t.HasCheckConstraint("ck_brew_duration", "duration_weeks IS NULL OR duration_weeks >= 1");
+
+                            t.HasCheckConstraint("ck_brew_slot_all_or_nothing", "(fermenter_id IS NULL AND start_week IS NULL AND duration_weeks IS NULL) OR (fermenter_id IS NOT NULL AND start_week IS NOT NULL AND duration_weeks IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_brew_source", "source in ('planned','from_batch')");
+
+                            t.HasCheckConstraint("ck_brew_start_week_monday", "start_week IS NULL OR extract(isodow from start_week) = 1");
+
+                            t.HasCheckConstraint("ck_brew_volume", "volume_l IS NULL OR volume_l > 0");
+                        });
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Brews.FermenterRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("CapacityL")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)")
+                        .HasColumnName("capacity_l");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<bool>("PressureCapable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("pressure_capable");
+
+                    b.Property<DateTimeOffset?>("RetiredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retired_at");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<bool>("TempControlled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("temp_controlled");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fermenter");
+
+                    b.ToTable("fermenter", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_fermenter_capacity", "capacity_l > 0");
+                        });
+                });
+
             modelBuilder.Entity("BrewTrack.Api.Persistence.AuditLogRow", b =>
                 {
                     b.Property<long>("Id")
@@ -113,6 +278,15 @@ namespace BrewTrack.Api.Persistence.Migrations
                         .HasName("pk_setting");
 
                     b.ToTable("setting", (string)null);
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Brews.BrewRow", b =>
+                {
+                    b.HasOne("BrewTrack.Api.Brews.FermenterRow", null)
+                        .WithMany()
+                        .HasForeignKey("FermenterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_brew_fermenter_fermenter_id");
                 });
 #pragma warning restore 612, 618
         }

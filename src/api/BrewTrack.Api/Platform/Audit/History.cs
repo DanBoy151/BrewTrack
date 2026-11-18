@@ -22,14 +22,65 @@ public sealed record HistoryCommandDetail(
 /// <summary>Builds the readable one-line description of an audit row (API Outline, decision A8).</summary>
 public static class HistorySummary
 {
-    public static string Build(AuditRecord row)
+    /// <param name="fermenterNames">Fermenter names by id, so a move reads "from Bucket A to Conical 2". Names are looked up
+    /// when the history is read, not stored in the snapshots, so renaming a fermenter never makes an undo look stale.</param>
+    public static string Build(AuditRecord row, IReadOnlyDictionary<Guid, string>? fermenterNames = null)
     {
         var text = row.EntityType switch
         {
             "setting" => Setting(row),
+            "brew" => Brew(row, fermenterNames),
+            "fermenter" => Fermenter(row),
             _ => $"{Humanise(row.Command)}: {row.Action} {row.EntityType}",
         };
         return row.UndoOf is null ? text : $"Undid: {text}";
+    }
+
+    private static string Fermenter(AuditRecord row)
+    {
+        var name = (row.After ?? row.Before)?["name"]?.GetValue<string>() ?? "fermenter";
+        if (row.Command == "ReorderFermenters") return $"Reordered fermenters ({name} moved)";
+        return row.Action switch
+        {
+            AuditActions.Create => $"Added fermenter {name}",
+            AuditActions.Retire => $"Retired fermenter {name}",
+            AuditActions.Restore => $"Restored fermenter {name}",
+            AuditActions.Delete => $"Removed fermenter {name}",
+            _ => $"Edited fermenter {name}",
+        };
+    }
+
+    private static string Brew(AuditRecord row, IReadOnlyDictionary<Guid, string>? fermenterNames)
+    {
+        var name = (row.After ?? row.Before)?["name"]?.GetValue<string>() ?? "brew";
+        switch (row.Action)
+        {
+            case AuditActions.Create: return $"Created brew {name}";
+            case AuditActions.Delete: return $"Deleted brew {name}";
+            case AuditActions.Restore: return $"Restored brew {name}";
+        }
+
+        var from = Place(row.Before, fermenterNames);
+        var to = Place(row.After, fermenterNames);
+        return row.Command switch
+        {
+            "MoveBrew" => $"Moved {name} from {from} to {to}",
+            "ResizeBrew" => $"Resized {name} from {from} to {to}",
+            "UnscheduleBrew" => $"Moved {name} to unscheduled",
+            _ => to == "unscheduled" && from != "unscheduled" ? $"Moved {name} to unscheduled" : $"Edited brew {name}",
+        };
+    }
+
+    /// <summary>"Conical 2 W48–W50", or "unscheduled" for a brew with no slot.</summary>
+    private static string Place(JsonNode? brew, IReadOnlyDictionary<Guid, string>? fermenterNames)
+    {
+        if (brew?["start_week"] is not { } start || brew["duration_weeks"] is not { } weeks) return "unscheduled";
+        var span = Brews.BrewRules.SpanLabel(
+            DateOnly.ParseExact(start.GetValue<string>(), "yyyy-MM-dd"), weeks.GetValue<int>());
+        string? fermenter = null;
+        if (brew["fermenter_id"] is { } id && Guid.TryParse(id.GetValue<string>(), out var fermenterId))
+            fermenterNames?.TryGetValue(fermenterId, out fermenter);
+        return fermenter is null ? span : $"{fermenter} {span}";
     }
 
     private static string Setting(AuditRecord row)
@@ -79,10 +130,11 @@ public sealed class HistoryService(BrewTrackDb db)
         var rows = await query.OrderByDescending(x => x.Id).Take(take).ToListAsync(cancellationToken);
         var records = rows.Select(EfAuditStore.ToRecord).ToList();
         var undone = await ResolveUndoneAsync(records.Select(r => r.CommandId).Distinct().ToList(), cancellationToken);
+        var names = await FermenterNamesAsync(cancellationToken);
 
         var items = records
             .Select(r => new HistoryEntry(r.Id, r.At, r.CommandId, r.UndoOf, r.Command, r.EntityType, r.EntityId,
-                r.Action, HistorySummary.Build(r), undone.Contains(r.CommandId)))
+                r.Action, HistorySummary.Build(r, names), undone.Contains(r.CommandId)))
             .ToList();
         return new HistoryPage(items, rows.Count == take ? rows[^1].Id : null);
     }
@@ -96,8 +148,9 @@ public sealed class HistoryService(BrewTrackDb db)
         var records = rows.Select(EfAuditStore.ToRecord).ToList();
         var undone = await ResolveUndoneAsync([commandId], cancellationToken);
         var first = records[0];
+        var names = await FermenterNamesAsync(cancellationToken);
         var details = records.Select(r => new HistoryRowDetail(r.Id, r.EntityType, r.EntityId, r.Action,
-            HistorySummary.Build(r), ToElement(r.Before), ToElement(r.After))).ToList();
+            HistorySummary.Build(r, names), ToElement(r.Before), ToElement(r.After))).ToList();
         return new HistoryCommandDetail(commandId, first.UndoOf, first.Command, first.At, undone.Contains(commandId), details);
     }
 
@@ -137,6 +190,9 @@ public sealed class HistoryService(BrewTrackDb db)
         }
         return commandIds.Where(IsUndone).ToHashSet();
     }
+
+    private async Task<Dictionary<Guid, string>> FermenterNamesAsync(CancellationToken cancellationToken) =>
+        await db.Fermenters.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
 
     private static JsonElement? ToElement(JsonNode? node) =>
         node is null ? null : JsonSerializer.SerializeToElement(node);

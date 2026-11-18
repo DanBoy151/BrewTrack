@@ -179,9 +179,20 @@ public sealed class ImportService(
         await db.SaveChangesAsync(cancellationToken);
 
         var data = pending.Document["data"] as JsonObject ?? new JsonObject();
-        foreach (var table in tables)
+        try
         {
-            if (data[table.Name] is JsonArray rows && rows.Count > 0) await table.InsertAsync(db, rows, cancellationToken);
+            foreach (var table in tables)
+            {
+                if (data[table.Name] is JsonArray rows && rows.Count > 0) await table.InsertAsync(db, rows, cancellationToken);
+            }
+        }
+        catch (DbUpdateException ex)
+        {
+            // For example a brew that points at a fermenter that is not in the file. The transaction rolls back, so nothing changed.
+            logger.LogWarning(ex, "Import rejected by a database rule");
+            db.ChangeTracker.Clear();
+            throw new AppException("IMPORT_INVALID", 400, "Cannot import this file",
+                "The data breaks a database rule (for example a reference to a row that is not in the file). Nothing was changed.");
         }
 
         await transaction.CommitAsync(cancellationToken);

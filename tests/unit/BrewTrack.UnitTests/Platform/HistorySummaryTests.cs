@@ -47,9 +47,9 @@ public class HistorySummaryTests
     [Fact]
     public void An_unknown_entity_type_falls_back_to_the_command_name()
     {
-        var row = new AuditRecord(1, DateTimeOffset.UtcNow, Guid.NewGuid(), null, "MoveBrew", "brew", Guid.NewGuid(),
+        var row = new AuditRecord(1, DateTimeOffset.UtcNow, Guid.NewGuid(), null, "MoveKeg", "keg", Guid.NewGuid(),
             AuditActions.Update, null, null);
 
-        HistorySummary.Build(row).ShouldBe("Move brew: update brew");
+        HistorySummary.Build(row).ShouldBe("Move keg: update keg");
     }
 }

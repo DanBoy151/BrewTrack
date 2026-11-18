@@ -18,6 +18,11 @@ public class OpenApiContractTests(PostgresFixture postgres) : ApiTestBase(postgr
     [
         "status_get", "settings_get", "settings_patch", "history_list", "history_get",
         "commands_undo", "export_get", "import_preview", "import_run",
+        "calendar_get",
+        "fermenters_list", "fermenters_create", "fermenters_get", "fermenters_update", "fermenters_retire",
+        "fermenters_restore", "fermenters_reorder",
+        "brews_list", "brews_create", "brews_get", "brews_update", "brews_move", "brews_resize", "brews_unschedule",
+        "brews_duplicate", "brews_delete", "brews_restore",
     ];
 
     private async Task<JsonObject> GeneratedDocumentAsync()

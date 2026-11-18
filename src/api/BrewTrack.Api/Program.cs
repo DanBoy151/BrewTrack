@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json.Serialization;
 using BrewTrack.Api;
+using BrewTrack.Api.Brews;
 using BrewTrack.Api.Common;
 using BrewTrack.Api.Platform;
 
@@ -35,6 +36,7 @@ app.Use(async (context, next) =>
 
 app.MapOpenApi("/api/openapi.json");
 app.MapPlatform();
+app.MapBrews();
 
 if (app.Configuration.GetValue("Database:MigrateOnStart", true))
 {

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BrewTrack.Api.Brews;
 using BrewTrack.Api.Common;
 using BrewTrack.Api.Persistence;
 using BrewTrack.Api.Platform.Audit;
@@ -54,6 +55,39 @@ public static class ServiceRegistration
         services.AddSingleton<IExportTable, AuditLogExportTable>();
         services.AddScoped<ExportService>();
         services.AddScoped<ImportService>();
+
+        // Brews: fermenters and the brew calendar (stage 1). Export tables are registered parent first.
+        services.AddScoped<BrewSupport>();
+        services.AddScoped<BrewReader>();
+        services.AddScoped<ICommandHandler<CreateFermenterCommand, FermenterDto>, CreateFermenterHandler>();
+        services.AddScoped<ICommandHandler<UpdateFermenterCommand, FermenterDto>, UpdateFermenterHandler>();
+        services.AddScoped<ICommandHandler<RetireFermenterCommand, FermenterDto>, RetireFermenterHandler>();
+        services.AddScoped<ICommandHandler<RestoreFermenterCommand, FermenterDto>, RestoreFermenterHandler>();
+        services.AddScoped<ICommandHandler<ReorderFermentersCommand, IReadOnlyList<FermenterDto>>, ReorderFermentersHandler>();
+        services.AddScoped<ICommandHandler<CreateBrewCommand, BrewDto>, CreateBrewHandler>();
+        services.AddScoped<ICommandHandler<UpdateBrewCommand, BrewDto>, UpdateBrewHandler>();
+        services.AddScoped<ICommandHandler<MoveBrewCommand, BrewDto>, MoveBrewHandler>();
+        services.AddScoped<ICommandHandler<ResizeBrewCommand, BrewDto>, ResizeBrewHandler>();
+        services.AddScoped<ICommandHandler<UnscheduleBrewCommand, BrewDto>, UnscheduleBrewHandler>();
+        services.AddScoped<ICommandHandler<DuplicateBrewCommand, BrewDto>, DuplicateBrewHandler>();
+        services.AddScoped<ICommandHandler<DeleteBrewCommand, BrewDto>, DeleteBrewHandler>();
+        services.AddScoped<ICommandHandler<RestoreBrewCommand, BrewDto>, RestoreBrewHandler>();
+        services.AddScoped<IValidator<CreateFermenterCommand>, CreateFermenterValidator>();
+        services.AddScoped<IValidator<UpdateFermenterCommand>, UpdateFermenterValidator>();
+        services.AddScoped<IValidator<ReorderFermentersCommand>, ReorderFermentersValidator>();
+        services.AddScoped<IValidator<RetireFermenterCommand>, VersionedFermenterValidator>();
+        services.AddScoped<IValidator<RestoreFermenterCommand>, VersionedFermenterValidator>();
+        services.AddScoped<IValidator<CreateBrewCommand>, BrewValidators>();
+        services.AddScoped<IValidator<UpdateBrewCommand>, BrewValidators>();
+        services.AddScoped<IValidator<MoveBrewCommand>, BrewValidators>();
+        services.AddScoped<IValidator<ResizeBrewCommand>, BrewValidators>();
+        services.AddScoped<IValidator<UnscheduleBrewCommand>, BrewValidators>();
+        services.AddScoped<IValidator<DeleteBrewCommand>, BrewValidators>();
+        services.AddScoped<IValidator<RestoreBrewCommand>, BrewValidators>();
+        services.AddScoped<IEntityUndoHandler, FermenterUndoHandler>();
+        services.AddScoped<IEntityUndoHandler, BrewUndoHandler>();
+        services.AddSingleton<IExportTable, FermenterExportTable>();
+        services.AddSingleton<IExportTable, BrewExportTable>();
 
         return services;
     }
