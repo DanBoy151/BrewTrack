@@ -1,5 +1,24 @@
 # BrewTrack - Release Notes
 
+## Stage 5: Ingredient dashboard
+
+**What you can do now**
+
+- **Ingredients page.** What you brewed with, for any year or all years together: malts, hops, yeast, adjuncts and salts (water salts included), and styles. Each row shows how many batches used it and the total, and you can sort by name, batches or amount. Batches count from the moment they reach Brewing in Brewfather; a Planning batch does not. The numbers are what each batch used, not what the recipe asked for.
+- **Weights in your units.** Kilograms and grams, or pounds and ounces, following the setting. Things that are not a weight (packs of yeast, items) are shown in their own unit.
+- **Trace every number.** **Batches** on any row opens the batch lines behind it: which batch, its brew date, what Brewfather calls the ingredient there, and how much that batch used. Open the batch itself to correct its brew date or style. A batch whose date or style you changed is marked, and so is one that Brewfather has since changed.
+- **Pie charts.** Styles (by number of batches) and hops (by weight), for the year you pick or overall. Small slices are gathered under Other. Each chart has a list beside it saying the same in words.
+- **Group names.** Names that match once case, punctuation and notes like "(aged)" or "(US)" are ignored are counted together already. For the rest (Fuggle and Fuggles, or two names for one malt), open **Group names**: put a name in a group or give it a group of its own, rename a group, take a name out, or merge two groups. The button shows how many names are still waiting. Nothing is merged for you, because different malts can share a base name. A set of hop spellings from the Brewfather spike is grouped to start with. Every change can be undone.
+- Groups and the names in them are in the JSON export. A file exported before this stage still imports.
+
+**For developers**
+
+- New tables (migration `Ingredients`): `ingredient_usage` (derived from `bf_raw_snapshot`, not exported), `ingredient_group` and `ingredient_alias` (exported). Export format version is now 3, with an upgrader from version 2 that adds the two group tables empty.
+- New endpoints: `/api/ingredients/report`, `lines`, `needs-grouping`, `charts`, `rederive`, `groups` (with `merge`) and `aliases`. `docs/openapi.json` and the TypeScript client are updated.
+- A sync replaces the usage rows of each batch it changed, in the same transaction. Overrides, groups and names are applied when the report is read, so changing them needs no sync. `POST /api/ingredients/rederive` rebuilds from the stored snapshots after a rule change, and the first report after an upgrade does it by itself.
+- ECharts is a new dependency, loaded on first use as separate files (about 1 MB in all). Only the pie chart, tooltip and canvas renderer are included.
+- Tests: 467 backend unit (was 412), 360 integration (was 335), 687 frontend (was 650), 54 end to end (was 51). The integration tests check the report against a second, independent calculation over the same fixtures.
+
 ## Stage 4: Competitions, Brewer of the Year and reminders
 
 **What you can do now**

@@ -465,6 +465,22 @@ A brew's `bf_batch_id` and `bf_recipe_id` stay plain text with no foreign key. T
 
 **Brewer of the Year.** Only competitions with `counts_toward_boty` count, by the points in `competition.boty_points` (default 3, 2, 1). A season is a calendar year (C10). The medal tally counts every competition, filtered by season and competition, or all time (C11).
 
+### 8.3 Step 5 tables (as built)
+
+| Table | Holds | Notes |
+|-------|-------|-------|
+| `ingredient_usage` | One row per ingredient line of a batch: `batch_id` (the Brewfather id, no foreign key), `line_no`, `category` (`malt`, `hop`, `yeast`, `adjunct`), `name` (as Brewfather has it), `key` (the normalised name), `amount` and `unit` (grams, millilitres, or the line's own unit), `source_amount` and `source_unit` (exactly as Brewfather has them), `inventory_id` (a secondary reference only), `local`, `derived_at` | **Derived, not exported, not audited.** Built from the raw snapshot of each batch (`bf_raw_snapshot`), so a rule change is applied by re-deriving, with no call to Brewfather. A sync replaces the rows of each batch it changed in the same transaction, and removes the rows of a batch that left Brewfather. A line with no amount carries no usage. The amount is what the batch used (D3), not what the recipe asked for. |
+| `ingredient_group` | `category` (the four above plus `style`), `name`, `created_at`, `updated_at` | Your maintained data, **exported**. Unique on `(category, name)`, and the name is also unique after normalising. Deleted outright (only when no name is assigned), and undoable. |
+| `ingredient_alias` | `category`, `key` (a normalised name), `group_id` (`RESTRICT`) | Your maintained data, **exported**. Unique on `(category, key)`, so a name is in at most one group. A name with no row here stands alone under its own normalised name, and is on the needs-grouping list. |
+
+**Export format version 3.** The two group tables join the export, group before alias. A version 2 file has neither, so the import upgrader adds both as empty tables. The usage rows are not exported: they are derived from the snapshots, and the first report after a restore derives them.
+
+**Name normalisation (D4).** A name is trimmed, case-folded, stripped of punctuation (apostrophes are dropped, anything else becomes a space) and stripped of bracketed notes such as "(aged)", "(US)" or "(Bluestone)". A bracket that holds a digit is kept, so "Crystal (60L)" and "Crystal (120L)" stay apart. Spelling variants (Fuggle and Fuggles) and different names for one malt are never merged by the rules: that is what groups are for. The migration seeds hop groups for the spellings the spike found (Fuggle, Styrian Goldings, Hallertauer Hersbrucker, Amarillo and Columbus). Malts are not seeded, because different malts share base names.
+
+**Which batches count.** Status Brewing, Fermenting, Conditioning, Completed or Archived (D1). Planning does not. The hidden and archived flags are stored, not filters. The year is the year of the brew date in the display time zone (D2), taken as the batch reads now, so an override of the brew date moves the batch to another year. A batch with no brew date counts in the overall view only. Styles are counted in batches, taking the style as the batch reads now (an override applies), and "No style" when there is none. Overrides apply when the report is read, so setting or clearing one needs no re-derive.
+
+**Units (D6).** Weights are stored in grams, volumes in millilitres, and anything else (packs, items) in its own unit and totalled apart. The screen converts for display: kilograms and grams, or pounds and ounces; litres and millilitres, or fluid ounces and gallons.
+
 ---
 
 ## 9. JSON Export and Import
