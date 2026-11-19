@@ -191,13 +191,15 @@ public static class RowJson
 /// <summary>Weeks and "today" in the configured time zone (setting <c>time.zone</c>).</summary>
 public static class LocalWeek
 {
-    public static DateOnly CurrentMonday(DateTimeOffset now, string? zoneId)
+    public static DateOnly CurrentMonday(DateTimeOffset now, string? zoneId) => IsoWeek.MondayOf(Today(now, zoneId));
+
+    public static DateOnly Today(DateTimeOffset now, string? zoneId)
     {
         TimeZoneInfo zone;
         try { zone = zoneId is null ? TimeZoneInfo.Utc : TimeZoneInfo.FindSystemTimeZoneById(zoneId); }
         catch (TimeZoneNotFoundException) { zone = TimeZoneInfo.Utc; }
         catch (InvalidTimeZoneException) { zone = TimeZoneInfo.Utc; }
         var local = TimeZoneInfo.ConvertTime(now, zone);
-        return IsoWeek.MondayOf(DateOnly.FromDateTime(local.DateTime));
+        return DateOnly.FromDateTime(local.DateTime);
     }
 }

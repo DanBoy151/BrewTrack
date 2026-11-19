@@ -1,6 +1,7 @@
 using System.Text.Json;
 using BrewTrack.Api.Brews;
 using BrewTrack.Api.Common;
+using BrewTrack.Api.Kegs;
 using BrewTrack.Api.Persistence;
 using BrewTrack.Api.Platform.Audit;
 using BrewTrack.Api.Platform.Commands;
@@ -88,6 +89,9 @@ public static class ServiceRegistration
         services.AddScoped<IEntityUndoHandler, BrewUndoHandler>();
         services.AddSingleton<IExportTable, FermenterExportTable>();
         services.AddSingleton<IExportTable, BrewExportTable>();
+
+        // Kegs and taps (stage 2).
+        services.AddKegsAndTaps();
 
         return services;
     }

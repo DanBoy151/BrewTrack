@@ -19,21 +19,152 @@ public sealed record HistoryRowDetail(
 public sealed record HistoryCommandDetail(
     Guid CommandId, Guid? UndoOf, string Command, DateTimeOffset At, bool Undone, IReadOnlyList<HistoryRowDetail> Rows);
 
+/// <summary>Names looked up when the history is read, so a summary can say "Winter Stout in Keg 07" without the snapshots storing names.</summary>
+public sealed record HistoryNames(
+    IReadOnlyDictionary<Guid, string> Kegs, IReadOnlyDictionary<Guid, string> Taps, IReadOnlyDictionary<Guid, string> Brews,
+    IReadOnlyDictionary<Guid, (string Keg, string Beer)> Fills)
+{
+    public static HistoryNames Empty { get; } = new(
+        new Dictionary<Guid, string>(), new Dictionary<Guid, string>(), new Dictionary<Guid, string>(),
+        new Dictionary<Guid, (string Keg, string Beer)>());
+}
+
 /// <summary>Builds the readable one-line description of an audit row (API Outline, decision A8).</summary>
 public static class HistorySummary
 {
     /// <param name="fermenterNames">Fermenter names by id, so a move reads "from Bucket A to Conical 2". Names are looked up
     /// when the history is read, not stored in the snapshots, so renaming a fermenter never makes an undo look stale.</param>
-    public static string Build(AuditRecord row, IReadOnlyDictionary<Guid, string>? fermenterNames = null)
+    public static string Build(AuditRecord row, IReadOnlyDictionary<Guid, string>? fermenterNames = null, HistoryNames? names = null)
     {
+        names ??= HistoryNames.Empty;
         var text = row.EntityType switch
         {
             "setting" => Setting(row),
             "brew" => Brew(row, fermenterNames),
             "fermenter" => Fermenter(row),
+            "keg" => Keg(row),
+            "keg_fill" => KegFill(row, names),
+            "keg_loan" => KegLoan(row, names),
+            "tap_location" => Lookup(row, "tap location"),
+            "tap_type" => Lookup(row, "tap type"),
+            "tap" => Tap(row),
+            "tap_assignment" => Assignment(row, names),
+            "tap_queue_item" => QueueItem(row, names),
             _ => $"{Humanise(row.Command)}: {row.Action} {row.EntityType}",
         };
         return row.UndoOf is null ? text : $"Undid: {text}";
+    }
+
+    private static string Name(AuditRecord row, string fallback) => (row.After ?? row.Before)?["name"]?.GetValue<string>() ?? fallback;
+
+    private static string Lookup(AuditRecord row, string noun)
+    {
+        var name = Name(row, noun);
+        if (row.Command == "ReorderLookup") return $"Reordered {noun}s ({name} moved)";
+        return row.Action switch
+        {
+            AuditActions.Create => $"Added {noun} {name}",
+            AuditActions.Retire => $"Retired {noun} {name}",
+            AuditActions.Restore => $"Restored {noun} {name}",
+            AuditActions.Delete => $"Removed {noun} {name}",
+            _ => $"Edited {noun} {name}",
+        };
+    }
+
+    private static string Keg(AuditRecord row)
+    {
+        var name = Name(row, "keg");
+        if (row.Command == "ReorderKegs") return $"Reordered kegs ({name} moved)";
+        return row.Action switch
+        {
+            AuditActions.Create => $"Added keg {name}",
+            AuditActions.Retire => $"Retired keg {name}",
+            AuditActions.Restore => $"Restored keg {name}",
+            AuditActions.Delete => $"Removed keg {name}",
+            _ => $"Edited keg {name}",
+        };
+    }
+
+    private static Guid? IdIn(JsonNode? node, string field) =>
+        node?[field] is { } v && Guid.TryParse(v.GetValue<string>(), out var id) ? id : null;
+
+    private static string KegName(JsonNode? snapshot, HistoryNames names) =>
+        IdIn(snapshot, "keg_id") is { } id && names.Kegs.TryGetValue(id, out var name) ? name : "a keg";
+
+    private static string FillBeer(JsonNode? snapshot, HistoryNames names)
+    {
+        if (snapshot?["label"]?.GetValue<string>() is { Length: > 0 } label) return label;
+        return IdIn(snapshot, "brew_id") is { } id && names.Brews.TryGetValue(id, out var name) ? name : "beer";
+    }
+
+    private static string KegFill(AuditRecord row, HistoryNames names)
+    {
+        var snapshot = row.After ?? row.Before;
+        var keg = KegName(snapshot, names);
+        var beer = FillBeer(snapshot, names);
+        if (row.Action == AuditActions.Create)
+            return snapshot?["status"]?.GetValue<string>() == "planned" ? $"Planned {beer} for {keg}" : $"Filled {keg} with {beer}";
+        if (row.Action == AuditActions.Delete) return $"Removed the fill of {beer} from {keg}";
+        return row.Command switch
+        {
+            "EmptyFill" => $"Marked {keg} ({beer}) empty",
+            "DeleteBrew" => $"{beer} keeps its name in {keg}",
+            _ => $"Edited the fill of {beer} in {keg}",
+        };
+    }
+
+    private static string KegLoan(AuditRecord row, HistoryNames names)
+    {
+        var snapshot = row.After ?? row.Before;
+        var keg = KegName(snapshot, names);
+        var borrower = snapshot?["borrower"]?.GetValue<string>() ?? "someone";
+        if (row.Action == AuditActions.Create) return $"Loaned {keg} to {borrower}";
+        return row.Command == "ReturnLoan" ? $"{borrower} returned {keg}" : $"Edited the loan of {keg} to {borrower}";
+    }
+
+    private static string Tap(AuditRecord row)
+    {
+        var name = Name(row, "tap");
+        if (row.Command == "ReorderTaps") return $"Reordered taps ({name} moved)";
+        return row.Action switch
+        {
+            AuditActions.Create => $"Added tap {name}",
+            AuditActions.Retire => $"Retired tap {name}",
+            AuditActions.Restore => $"Restored tap {name}",
+            AuditActions.Delete => $"Removed tap {name}",
+            _ => $"Edited tap {name}",
+        };
+    }
+
+    private static string TapName(JsonNode? snapshot, HistoryNames names) =>
+        IdIn(snapshot, "tap_id") is { } id && names.Taps.TryGetValue(id, out var name) ? name : "a tap";
+
+    private static string Assignment(AuditRecord row, HistoryNames names)
+    {
+        var snapshot = row.After ?? row.Before;
+        var tap = TapName(snapshot, names);
+        (string Keg, string Beer) fill = IdIn(snapshot, "keg_fill_id") is { } id && names.Fills.TryGetValue(id, out var f) ? f : ("a keg", "beer");
+        if (row.Action == AuditActions.Create) return $"Put {fill.Beer} ({fill.Keg}) on {tap}";
+        if (row.Action == AuditActions.Delete) return $"Took {fill.Keg} off {tap} (removed)";
+        return row.After?["to_at"] is null ? $"Put {fill.Keg} back on {tap}" : $"Took {fill.Keg} off {tap}";
+    }
+
+    private static string QueueItem(AuditRecord row, HistoryNames names)
+    {
+        var snapshot = row.After ?? row.Before;
+        var tap = TapName(snapshot, names);
+        var beer = IdIn(snapshot, "brew_id") is { } id && names.Brews.TryGetValue(id, out var name) ? name : "a beer";
+        return row.Action switch
+        {
+            AuditActions.Create => $"Queued {beer} on {tap}",
+            AuditActions.Delete => row.Command switch
+            {
+                "AssignKegToTap" => $"{beer} left the queue of {tap} (it is on tap)",
+                "RemoveQueueItem" => $"Removed {beer} from the queue of {tap}",
+                _ => $"{beer} left the queue of {tap}",
+            },
+            _ => row.Command == "ReorderQueue" ? $"Reordered the queue of {tap}" : $"Edited {beer} in the queue of {tap}",
+        };
     }
 
     private static string Fermenter(AuditRecord row)
@@ -131,10 +262,11 @@ public sealed class HistoryService(BrewTrackDb db)
         var records = rows.Select(EfAuditStore.ToRecord).ToList();
         var undone = await ResolveUndoneAsync(records.Select(r => r.CommandId).Distinct().ToList(), cancellationToken);
         var names = await FermenterNamesAsync(cancellationToken);
+        var more = await LoadNamesAsync(cancellationToken);
 
         var items = records
             .Select(r => new HistoryEntry(r.Id, r.At, r.CommandId, r.UndoOf, r.Command, r.EntityType, r.EntityId,
-                r.Action, HistorySummary.Build(r, names), undone.Contains(r.CommandId)))
+                r.Action, HistorySummary.Build(r, names, more), undone.Contains(r.CommandId)))
             .ToList();
         return new HistoryPage(items, rows.Count == take ? rows[^1].Id : null);
     }
@@ -149,8 +281,9 @@ public sealed class HistoryService(BrewTrackDb db)
         var undone = await ResolveUndoneAsync([commandId], cancellationToken);
         var first = records[0];
         var names = await FermenterNamesAsync(cancellationToken);
+        var more = await LoadNamesAsync(cancellationToken);
         var details = records.Select(r => new HistoryRowDetail(r.Id, r.EntityType, r.EntityId, r.Action,
-            HistorySummary.Build(r, names), ToElement(r.Before), ToElement(r.After))).ToList();
+            HistorySummary.Build(r, names, more), ToElement(r.Before), ToElement(r.After))).ToList();
         return new HistoryCommandDetail(commandId, first.UndoOf, first.Command, first.At, undone.Contains(commandId), details);
     }
 
@@ -189,6 +322,19 @@ public sealed class HistoryService(BrewTrackDb db)
             return result;
         }
         return commandIds.Where(IsUndone).ToHashSet();
+    }
+
+    /// <summary>Keg, tap and brew names, and what each fill holds, for the summaries of the kegs and taps modules.</summary>
+    private async Task<HistoryNames> LoadNamesAsync(CancellationToken cancellationToken)
+    {
+        var kegs = await db.Kegs.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
+        var taps = await db.Taps.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
+        var brews = await db.Brews.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
+        var fills = (await db.KegFills.AsNoTracking().Select(f => new { f.Id, f.KegId, f.BrewId, f.Label }).ToListAsync(cancellationToken))
+            .ToDictionary(f => f.Id, f => (
+                kegs.GetValueOrDefault(f.KegId) ?? "a keg",
+                f.Label ?? (f.BrewId is { } b ? brews.GetValueOrDefault(b) : null) ?? "beer"));
+        return new HistoryNames(kegs, taps, brews, fills);
     }
 
     private async Task<Dictionary<Guid, string>> FermenterNamesAsync(CancellationToken cancellationToken) =>

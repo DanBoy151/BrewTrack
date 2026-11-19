@@ -156,10 +156,10 @@ public static class BrewEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         api.MapDelete("/brews/{id:guid}", async (
-                Guid id, string version, [FromHeader(Name = CommandIdHeader)] Guid? commandId,
+                Guid id, string version, bool? force, [FromHeader(Name = CommandIdHeader)] Guid? commandId,
                 CommandExecutor executor, CancellationToken ct) =>
                 TypedResults.Ok(await executor.ExecuteAsync<DeleteBrewCommand, BrewDto>(
-                    new DeleteBrewCommand(id, version), commandId, ct)))
+                    new DeleteBrewCommand(id, version, force ?? false), commandId, ct)))
             .WithName("brews_delete")
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
