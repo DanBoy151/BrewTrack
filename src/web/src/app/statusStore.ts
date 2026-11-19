@@ -16,7 +16,43 @@ export const useStatusStore = defineStore('status', () => {
   let timer: ReturnType<typeof setInterval> | undefined
 
   const providers = computed(() => status.value?.providers ?? [])
-  const unhealthyProviders = computed(() => providers.value.filter((p) => p.state !== 'healthy'))
+  /** Providers that are having trouble. One that is not set up, or has not synced yet, is not trouble. */
+  const unhealthyProviders = computed(() => providers.value.filter((p) => p.state === 'degraded' || p.state === 'down'))
+  const refreshing = ref<Record<string, boolean>>({})
+  /** How long to wait between looks at the status while a sync runs, and how many looks to give it. */
+  const pollMs = ref(1500)
+  const maxPolls = ref(120)
+
+  function provider(id: string) {
+    return providers.value.find((p) => p.id === id) ?? null
+  }
+
+  /** Whether a sync of this provider is running, here or anywhere (the scheduler, another tab). */
+  function isSyncing(id: string): boolean {
+    return refreshing.value[id] === true || provider(id)?.syncing === true
+  }
+
+  /**
+   * Asks for a sync now and keeps watching the status until it has finished, so the banner and the "updated" time are honest.
+   * A second request while one runs starts nothing (the server runs one sync at a time).
+   */
+  async function refreshProvider(id: string): Promise<void> {
+    if (isSyncing(id)) return
+    refreshing.value = { ...refreshing.value, [id]: true }
+    try {
+      await api.refreshProvider(id)
+      for (let i = 0; i < maxPolls.value; i++) {
+        await refresh()
+        if (provider(id)?.syncing !== true) break
+        await new Promise((resolve) => setTimeout(resolve, pollMs.value))
+      }
+    } catch (error) {
+      reachable.value = !(error instanceof NetworkError)
+    } finally {
+      refreshing.value = { ...refreshing.value, [id]: false }
+      await refresh()
+    }
+  }
 
   async function refresh(): Promise<void> {
     try {
@@ -46,5 +82,5 @@ export const useStatusStore = defineStore('status', () => {
     document.removeEventListener('visibilitychange', onVisible)
   }
 
-  return { status, reachable, providers, unhealthyProviders, refresh, start, stop }
+  return { status, reachable, providers, unhealthyProviders, pollMs, maxPolls, provider, isSyncing, refreshProvider, refresh, start, stop }
 })

@@ -932,6 +932,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/integrations/{provider}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["integrations_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/brewfather/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["brewfather_batches_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/brewfather/batches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["brewfather_batches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/brewfather/batches/{id}/brew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["brewfather_batches_brew"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/brewfather/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["brewfather_recipes_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/brewfather/recipes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["brewfather_recipes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/brewfather/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["brewfather_inventory_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overrides_list"];
+        put: operations["overrides_set"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/overrides/{id}/keep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["overrides_keep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/overrides/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["overrides_clear"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -977,6 +1137,50 @@ export interface components {
             endedOnOtherTap: null | components["schemas"]["AssignmentDto"];
             /** Format: uuid */
             consumedQueueItemId: null | string;
+        };
+        BatchDetailDto: {
+            batch: components["schemas"]["BatchDto"];
+            ingredients: components["schemas"]["IngredientLine"][];
+            readings: null | components["schemas"]["ReadingsDto"];
+        };
+        BatchDto: {
+            id: string;
+            /** Format: int32 */
+            batchNo: null | number;
+            name: string;
+            status: string;
+            hidden: boolean;
+            archived: boolean;
+            /** Format: date */
+            brewDate: null | string;
+            styleName: null | string;
+            styleCategory: null | string;
+            styleCategoryNumber: null | string;
+            styleLetter: null | string;
+            styleGuide: null | string;
+            recipeId: null | string;
+            /** Format: double */
+            batchSizeL: null | number;
+            /** Format: double */
+            estimatedOg: null | number;
+            /** Format: double */
+            estimatedFg: null | number;
+            /** Format: double */
+            estimatedIbu: null | number;
+            /** Format: double */
+            estimatedColour: null | number;
+            /** Format: double */
+            measuredOg: null | number;
+            /** Format: double */
+            measuredAbv: null | number;
+            /** Format: uuid */
+            brewId: null | string;
+            brewName: null | string;
+            upstream: components["schemas"]["UpstreamBatch"];
+            overrides: components["schemas"]["OverrideDto"][];
+            hasDrift: boolean;
+            /** Format: date-time */
+            syncedAt: string;
         };
         BoardBeer: {
             /** Format: uuid */
@@ -1042,6 +1246,8 @@ export interface components {
             startWeek: null | string;
             /** Format: int32 */
             durationWeeks: null | number;
+            bfBatchId?: null | string;
+            bfRecipeId?: null | string;
         };
         BrewDto: {
             /** Format: uuid */
@@ -1096,6 +1302,8 @@ export interface components {
             /** Format: int32 */
             durationWeeks: null | number;
             version: string;
+            bfBatchId?: null | string;
+            bfRecipeId?: null | string;
         };
         CalendarLayers: {
             deadlines: unknown[];
@@ -1228,6 +1436,12 @@ export interface components {
             /** Format: uuid */
             commandId: string;
             data: null | components["schemas"]["LookupDto"];
+            warnings: components["schemas"]["Warning"][];
+        };
+        CommandEnvelopeOfOverrideDto: {
+            /** Format: uuid */
+            commandId: string;
+            data: null | components["schemas"]["OverrideDto"];
             warnings: components["schemas"]["Warning"][];
         };
         CommandEnvelopeOfQueueItemDto: {
@@ -1425,6 +1639,29 @@ export interface components {
                 [key: string]: number;
             };
         };
+        IngredientLine: {
+            kind: string;
+            name: string;
+            unit: null | string;
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            removedAmount: number;
+            deducted: boolean;
+            /** Format: double */
+            recipeAmount: null | number;
+            local: boolean;
+            /** Format: int32 */
+            lines: number;
+        };
+        InventoryItemDto: {
+            type: string;
+            id: string;
+            name: string;
+            /** Format: double */
+            amount: null | number;
+            unit: null | string;
+        };
         JsonElement: unknown;
         KegDetailDto: {
             keg: components["schemas"]["KegDto"];
@@ -1553,6 +1790,23 @@ export interface components {
             /** Format: uuid */
             fillId: string;
         };
+        OverrideDto: {
+            /** Format: uuid */
+            id: string;
+            entityType: string;
+            entityId: string;
+            field: string;
+            value: string;
+            upstreamValue: null | string;
+            driftValue: null | string;
+            version: string;
+        };
+        OverrideRequest: {
+            entityType: string;
+            entityId: string;
+            field: string;
+            value: string;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -1568,6 +1822,9 @@ export interface components {
             /** Format: date-time */
             lastSuccessAt: null | string;
             lastError: null | string;
+            syncing: boolean;
+            /** Format: date-time */
+            lastAttemptAt: null | string;
         };
         QueueAddRequest: {
             /** Format: uuid */
@@ -1611,6 +1868,56 @@ export interface components {
             /** Format: uuid */
             tapId: null | string;
             version: string;
+        };
+        ReadingDto: {
+            /** Format: date-time */
+            at: string;
+            /** Format: double */
+            sg: null | number;
+            /** Format: double */
+            temp: null | number;
+            comment: null | string;
+            type: null | string;
+        };
+        ReadingsDto: {
+            /** Format: date-time */
+            fetchedAt: string;
+            rows: components["schemas"]["ReadingDto"][];
+        };
+        RecipeDetailDto: {
+            recipe: components["schemas"]["RecipeDto"];
+            ingredients: components["schemas"]["IngredientLine"][];
+        };
+        RecipeDto: {
+            id: string;
+            name: string;
+            styleName: null | string;
+            styleCategory: null | string;
+            styleCategoryNumber: null | string;
+            styleLetter: null | string;
+            styleGuide: null | string;
+            /** Format: double */
+            batchSizeL: null | number;
+            /** Format: double */
+            og: null | number;
+            /** Format: double */
+            fg: null | number;
+            /** Format: double */
+            abv: null | number;
+            /** Format: double */
+            ibu: null | number;
+            /** Format: double */
+            colour: null | number;
+            upstream: components["schemas"]["UpstreamRecipe"];
+            overrides: components["schemas"]["OverrideDto"][];
+            hasDrift: boolean;
+            /** Format: date-time */
+            syncedAt: string;
+        };
+        RefreshResult: {
+            started: boolean;
+            alreadyRunning: boolean;
+            provider: components["schemas"]["ProviderStatus"];
         };
         ReorderRequest: {
             ids: string[];
@@ -1692,6 +1999,19 @@ export interface components {
             undoneCommandId: string;
             /** Format: int32 */
             rowsReverted: number;
+        };
+        UpstreamBatch: {
+            name: string;
+            /** Format: date */
+            brewDate: null | string;
+            styleName: null | string;
+        };
+        UpstreamRecipe: {
+            name: string;
+            styleName: null | string;
+        };
+        VersionOnlyRequest: {
+            version: string;
         };
         VersionRequest: {
             version: string;
@@ -4732,6 +5052,361 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommandEnvelopeOfQueueItemDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    integrations_refresh: {
+        parameters: {
+            query?: {
+                wait?: boolean;
+            };
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefreshResult"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    brewfather_batches_list: {
+        parameters: {
+            query?: {
+                status?: string;
+                q?: string;
+                linked?: boolean;
+                includeHidden?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchDto"][];
+                };
+            };
+        };
+    };
+    brewfather_batches_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchDetailDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    brewfather_batches_brew: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfBrewDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    brewfather_recipes_list: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeDto"][];
+                };
+            };
+        };
+    };
+    brewfather_recipes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeDetailDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    brewfather_inventory_list: {
+        parameters: {
+            query?: {
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryItemDto"][];
+                };
+            };
+        };
+    };
+    overrides_list: {
+        parameters: {
+            query?: {
+                entityType?: string;
+                entityId?: string;
+                drifted?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverrideDto"][];
+                };
+            };
+        };
+    };
+    overrides_set: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverrideRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfOverrideDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    overrides_keep: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionOnlyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfOverrideDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    overrides_clear: {
+        parameters: {
+            query: {
+                version: string;
+            };
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfOverrideDto"];
                 };
             };
             /** @description Not Found */

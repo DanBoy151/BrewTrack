@@ -138,7 +138,7 @@ describe('ConnectivityBanner', () => {
     await useStatusStore().refresh()
 
     const banner = await screen.findByRole('status')
-    expect(banner).toHaveTextContent('Brewfather is having problems.')
+    expect(banner).toHaveTextContent('Brewfather is having problems, and there is no data to show yet.')
     expect(banner).not.toHaveTextContent('showing data')
   })
 

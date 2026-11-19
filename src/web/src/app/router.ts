@@ -20,6 +20,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()) {
         meta: { wide: true },
       },
       { path: '/taps', name: 'taps', component: () => import('../features/taps/TapBoardPage.vue'), meta: { wide: true } },
+      { path: '/batches', name: 'batches', component: () => import('../features/brewfather/BatchesPage.vue'), meta: { wide: true } },
       { path: '/settings', name: 'settings', component: () => import('../features/settings/SettingsPage.vue') },
       { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('./NotFoundPage.vue') },
     ],

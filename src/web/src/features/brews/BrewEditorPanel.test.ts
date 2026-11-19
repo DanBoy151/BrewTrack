@@ -149,7 +149,7 @@ describe('saving', () => {
 
     expect(emitted().save).toEqual([[{
       name: 'Pale Ale v2', style: 'Best Bitter', colour: '#3F6BB5', volumeL: 23.5, notes: 'Dry hop on day 4',
-      fermenterId: 'f1', startWeek: '2026-11-23', durationWeeks: 3,
+      fermenterId: 'f1', startWeek: '2026-11-23', durationWeeks: 3, bfBatchId: null, bfRecipeId: null,
     }]])
   })
 
@@ -304,7 +304,7 @@ describe('creating a brew', () => {
 
     expect(emitted().save).toEqual([[{
       name: 'New brew', style: null, colour: '#E9A23B', volumeL: null, notes: null,
-      fermenterId: null, startWeek: null, durationWeeks: null,
+      fermenterId: null, startWeek: null, durationWeeks: null, bfBatchId: null, bfRecipeId: null,
     }]])
   })
 

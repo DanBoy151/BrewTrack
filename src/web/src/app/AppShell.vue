@@ -33,6 +33,7 @@ onUnmounted(() => status.stop())
       <RouterLink to="/brews">Brews</RouterLink>
       <RouterLink to="/kegs">Kegs</RouterLink>
       <RouterLink to="/taps">Taps</RouterLink>
+      <RouterLink to="/batches">Brewfather</RouterLink>
       <RouterLink to="/settings">Settings</RouterLink>
     </nav>
     <button

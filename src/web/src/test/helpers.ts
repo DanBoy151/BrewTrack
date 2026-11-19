@@ -27,6 +27,8 @@ export interface ProviderFixture {
   state: string
   lastSuccessAt: string | null
   lastError: string | null
+  syncing?: boolean
+  lastAttemptAt?: string | null
 }
 
 export interface MockApi {
