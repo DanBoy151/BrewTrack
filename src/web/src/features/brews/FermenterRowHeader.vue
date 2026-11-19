@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { ref } from 'vue'
+import { useDismissable } from '../../shared/useDismissable'
 import UnitDisplay from '../../shared/ui/UnitDisplay.vue'
 import type { Fermenter } from './brewsApi'
 
@@ -10,19 +11,7 @@ const emit = defineEmits<{ edit: []; retire: []; restore: []; up: []; down: [] }
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 
-// The menu closes when the user clicks or taps anywhere outside it, and when focus moves out of it by keyboard.
-function onOutside(event: Event) {
-  if (root.value && !root.value.contains(event.target as Node)) open.value = false
-}
-function onFocusOut(event: FocusEvent) {
-  const next = event.relatedTarget as Node | null
-  if (next && root.value && !root.value.contains(next)) open.value = false
-}
-watch(open, (isOpen) => {
-  if (isOpen) document.addEventListener('pointerdown', onOutside, true)
-  else document.removeEventListener('pointerdown', onOutside, true)
-})
-onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside, true))
+const { onFocusOut } = useDismissable(root, open)
 
 function choose(action: 'edit' | 'retire' | 'restore' | 'up' | 'down') {
   open.value = false

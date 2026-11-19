@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { cleanUp, createFermenter, openCalendar, unique } from './calendar-helpers'
+import { brewBlock, cleanUp, createBrew, createFermenter, openCalendar, unique, week } from './calendar-helpers'
 
 test.afterEach(({ request }) => cleanUp(request))
 
@@ -79,4 +79,21 @@ test('the fermenter menu is in front of the rows below it', async ({ page, reque
   }
   await page.getByRole('menuitem', { name: 'Edit' }).click()   // and it can be used
   await expect(page.getByRole('dialog', { name: 'Fermenters' })).toBeVisible()
+})
+
+test('the brew menu closes when the user clicks elsewhere on the screen, without clicking its icon again', async ({ page, request }) => {
+  const f = await createFermenter(request, unique('Bucket'))
+  const brew = await createBrew(request, unique('Pale Ale'), { fermenterId: f.id, startWeek: week(1), durationWeeks: 3 })
+  await openCalendar(page)
+
+  await brewBlock(page, brew.name).getByRole('button', { name: 'Brew actions' }).click()
+  await expect(page.getByRole('menu')).toBeVisible()
+  await page.locator('.filler').click({ position: { x: 400, y: 20 } })
+  await expect(page.getByRole('menu')).toHaveCount(0)
+
+  // Also when the press lands on something that stops it bubbling, such as another block's resize handle.
+  await brewBlock(page, brew.name).getByRole('button', { name: 'Brew actions' }).click()
+  await expect(page.getByRole('menu')).toBeVisible()
+  await page.getByRole('button', { name: 'Fermenters…' }).click()
+  await expect(page.getByRole('menu')).toHaveCount(0)
 })

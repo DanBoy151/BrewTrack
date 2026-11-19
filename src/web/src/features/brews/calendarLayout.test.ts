@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
 import { beforeEach, describe, expect, it } from 'vitest'
+import BrewBlock from './BrewBlock.vue'
+import ColourPicker from './ColourPicker.vue'
 import FermenterRowHeader from './FermenterRowHeader.vue'
 import WeekGrid from './WeekGrid.vue'
 import type { Fermenter } from './brewsApi'
@@ -145,5 +147,49 @@ describe('the name column', () => {
 
     expect(document.querySelector('.filler')).toBeInTheDocument()
     expect(document.querySelectorAll('.filler .bg-cell')).toHaveLength(2)
+  })
+})
+
+describe('the other menus close on an outside click too', () => {
+  const base = { start: 2, duration: 3, weekCount: 12, lane: 0, kind: '12w' as const, position: 'Bucket A, weeks 48 to 50' }
+  const block = { id: 'b1', name: 'Pale Ale', style: null, colour: '#3F6BB5', isDone: false }
+
+  it('the brew menu closes when the user clicks elsewhere, even where a press is stopped from bubbling', async () => {
+    render(BrewBlock, { props: { ...base, brew: block } })
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Brew actions' }))
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+
+    const stopper = document.createElement('div')   // like a drag handle, which stops the press from bubbling
+    stopper.addEventListener('pointerdown', (e) => e.stopPropagation())
+    document.body.appendChild(stopper)
+    await fireEvent.pointerDown(stopper)
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    stopper.remove()
+  })
+
+  it('the brew menu stays open for a press inside it, and closes with Escape', async () => {
+    render(BrewBlock, { props: { ...base, brew: block } })
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Brew actions' }))
+
+    await fireEvent.pointerDown(screen.getByRole('menu'))
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+    await fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('the colour popup closes on an outside click and stays for a click on its own swatches', async () => {
+    render(ColourPicker, { props: { modelValue: '#3F6BB5' } })
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /Colour/ }))
+    await fireEvent.pointerDown(screen.getByLabelText('Hex'))
+    expect(screen.getByRole('dialog', { name: 'Choose a colour' })).toBeInTheDocument()
+
+    await user.click(document.body)
+
+    expect(screen.queryByRole('dialog', { name: 'Choose a colour' })).not.toBeInTheDocument()
   })
 })
