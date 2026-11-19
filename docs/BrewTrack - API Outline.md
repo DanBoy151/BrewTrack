@@ -551,6 +551,25 @@ The calendar's `layers.deadlines` now lists a marker per brew-by, condition-by, 
 
 ---
 
+## 11c. Ingredients (step 5, as built)
+
+| Method | Path | Purpose | Notes |
+|--------|------|---------|-------|
+| `GET` | `/api/ingredients/report` | The report for a year, or every year | Query `year`. Returns `years` (those with a counted batch, newest first), `batches` (how many count) and `categories`: for each of `malt`, `hop`, `yeast`, `adjunct`, `style` a list of rows `{ ref, name, assigned, batches, totals[{unit, amount}], variants[] }`. `ref` is `g:<group id>` or `k:<normalised name>`. Amounts are grams and millilitres. |
+| `GET` | `/api/ingredients/lines` | The batch lines behind one row | Query `category`, `ref`, `year`. Each line has the batch, its date, the name as written, the amount (canonical and as Brewfather has it) and the inventory id. For styles the lines are the batches. |
+| `GET` | `/api/ingredients/needs-grouping` | Names with no group yet, across every counted batch | Shrinks as names are assigned. |
+| `GET` | `/api/ingredients/charts` | Pie chart data | Query `year`. `styles` by batches and `hops` by grams, largest first. The screen gathers small slices under Other. |
+| `POST` | `/api/ingredients/rederive` | Rebuild the usage from the stored snapshots | For after a rule change. Not an undoable change. The first report after an upgrade does this by itself. |
+| `GET`, `POST` | `/api/ingredients/groups` | List (query `category`), create | `POST` takes `category` and `name`. A repeated name is `GROUP_EXISTS`. |
+| `PUT`, `DELETE` | `/api/ingredients/groups/{id}` | Rename, delete | Both need the `version`. A group with names is `GROUP_HAS_NAMES`. |
+| `POST` | `/api/ingredients/groups/{id}/merge` | Merge into another group | Body `targetId`. Same category only. Moves every name, removes the source, and undoes as one command. |
+| `POST` | `/api/ingredients/aliases` | Assign a name to a group | Body `category`, `name`, `groupId`. With no group the name gets a group of its own (or the existing group of that name). Moves the name if it was in another group. |
+| `DELETE` | `/api/ingredients/aliases/{id}` | Take a name out of its group | The group stays. |
+
+The sync now fills `ingredient_usage` as it fills the cache. Every group and name change is a command with an audit row and an undo.
+
+---
+
 ## 12. Step Mapping
 
 | Step | Endpoints delivered |

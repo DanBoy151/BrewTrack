@@ -101,7 +101,7 @@ brewtrack/
 | Export and import | Versioned JSON export, and import as a full replace with an automatic export first, one transaction, all or nothing (V19). Works on the empty table set and grows with each stage. |
 | Shared logic | ISO-week helper (backend and frontend, same test vectors), metric/imperial conversion, week values stored as Monday dates. |
 | Frontend | Vue 3 + TypeScript + Vite, Pinia, Vue Router, app shell, Lager Slate tokens with light, dark and system modes, settings page (units, theme, sync interval and others as they arrive), connectivity banner and "cannot reach BrewTrack" screen, generated TypeScript client, `UnitDisplay`, installable PWA shell (app shell only, no data cache). |
-| UI kit decision | Choose the component library and chart library (Architecture section 5 leaves these open). Proposed: decide before stage 1 starts, since `WeekGrid` is custom either way. **Decided in stage 1:** no component library (small components over the Lager Slate tokens). The chart library is still open and is due before stage 5. |
+| UI kit decision | Choose the component library and chart library (Architecture section 5 leaves these open). Proposed: decide before stage 1 starts, since `WeekGrid` is custom either way. **Decided in stage 1:** no component library (small components over the Lager Slate tokens). **Chart library decided before stage 5: ECharts.** |
 
 ### Tests
 
@@ -272,6 +272,13 @@ Decisions taken while building: reads recalculate every date that is not manual 
 ### Exit criteria
 The yearly ingredient and style lists are produced automatically from Brewfather, and the numbers are explainable down to the batch line.
 
+### Stage 5 as built
+
+Built: usage derived from the raw batch snapshots (one row per ingredient line, with the inventory item kept as a secondary reference), name normalisation, groups and names you maintain (assign, rename, merge, delete, each undoable), the needs-grouping list, reports per year and overall for malts, hops, yeast, adjuncts and salts, and styles, the batch lines behind every total, overrides of a batch date or style applied at read with edited and changed-in-Brewfather marks, the pie charts for styles and hops, metric and imperial display, and export format 3 with an upgrader from version 2. Test counts: 467 backend unit, 360 integration, 687 frontend, 54 end to end.
+
+Decisions taken while building: the chart library is **ECharts**, loaded on first use as separate files (about 1 MB in all, kept by the service worker so the page works offline), with only the pie, tooltip and canvas parts included, and every chart has a legend in words beside it; usage is stored per line, not merged, so a number can be traced to a batch line; overrides are applied when the report is read, so they need no re-derive; styles are counted in batches; a bracket that holds a digit is kept when names are normalised; the migration seeds hop spellings only, not malts; the Archived status counts like Completed, and the hidden and archived flags are not filters.
+
+
 ---
 
 ## 9. Stage 6: Home dashboard
@@ -331,7 +338,7 @@ KegKing, Docmost and other sources. Sized when stage 6 is done.
 | # | Decision | Proposed |
 |---|----------|----------|
 | 1 | Where the code is hosted and which CI to use (this decides the pipeline syntax). | Whatever you already use for the repository. |
-| 2 | UI component library (PrimeVue or Vuetify) and chart library (Chart.js or ECharts). | **Component library: none, decided in stage 1** (see the release notes). **Chart library:** decide before stage 5. |
+| 2 | UI component library (PrimeVue or Vuetify) and chart library (Chart.js or ECharts). | **Component library: none, decided in stage 1** (see the release notes). **Chart library: ECharts, decided before stage 5.** |
 | 3 | Test tool choices in section 2.1 (xUnit, Vitest, Testing Library, MSW, Testcontainers, Playwright). | Accept as listed. |
 | 4 | Coverage guide of about 80% on domain and handler code, with no blanket gate. | Accept. |
 | 5 | Whether end-to-end tests run nightly only or on every pull request. | Nightly and before release. |
