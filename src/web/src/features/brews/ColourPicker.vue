@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { useDismissable } from '../../shared/useDismissable'
 import { PALETTE } from './palette'
 
 /** A swatch that opens a popup with the palette as quick choices and a free hex input (UI Design, section 4.2). */
@@ -7,6 +8,8 @@ const props = defineProps<{ modelValue: string }>()
 const emit = defineEmits<{ 'update:modelValue': [colour: string] }>()
 
 const open = ref(false)
+const root = ref<HTMLElement | null>(null)
+const { onFocusOut } = useDismissable(root, open)
 const hex = ref(props.modelValue)
 const invalid = ref(false)
 
@@ -29,7 +32,7 @@ function onHex(event: Event) {
 </script>
 
 <template>
-  <div class="colour-picker">
+  <div ref="root" class="colour-picker" @focusout="onFocusOut">
     <button
       type="button"
       class="swatch-button"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useDismissable } from '../../shared/useDismissable'
 import { textColourFor } from './contrast'
 import { blockLabelParts, type RangeKind } from './grid'
 import type { DragMode } from './dragController'
@@ -48,6 +49,8 @@ const emit = defineEmits<{
 
 const LANE_HEIGHT_REM = 2.75
 const menuOpen = ref(false)
+const root = ref<HTMLElement | null>(null)
+const { onFocusOut } = useDismissable(root, menuOpen)
 
 const clippedLeft = computed(() => props.start < 0)
 const clippedRight = computed(() => props.start + props.duration > props.weekCount)
@@ -96,7 +99,9 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete') {
 
 <template>
   <div
+    ref="root"
     class="brew-block"
+    @focusout="onFocusOut"
     :class="{
       selected,
       faded,
@@ -247,6 +252,8 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete') {
 }
 .menu-button {
   flex: none;
+  /* Keeps clear of the resize handle on the right edge, which would otherwise take clicks meant for the button. */
+  margin-right: 0.5rem;
   padding: 0 0.35rem;
   background: transparent;
   border: none;

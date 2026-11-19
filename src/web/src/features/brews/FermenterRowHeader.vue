@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useDismissable } from '../../shared/useDismissable'
 import UnitDisplay from '../../shared/ui/UnitDisplay.vue'
 import type { Fermenter } from './brewsApi'
 
@@ -8,6 +9,9 @@ defineProps<{ fermenter: Fermenter; canMoveUp: boolean; canMoveDown: boolean }>(
 const emit = defineEmits<{ edit: []; retire: []; restore: []; up: []; down: [] }>()
 
 const open = ref(false)
+const root = ref<HTMLElement | null>(null)
+
+const { onFocusOut } = useDismissable(root, open)
 
 function choose(action: 'edit' | 'retire' | 'restore' | 'up' | 'down') {
   open.value = false
@@ -20,7 +24,7 @@ function choose(action: 'edit' | 'retire' | 'restore' | 'up' | 'down') {
 </script>
 
 <template>
-  <div class="header" :class="{ retired: !!fermenter.retiredAt }">
+  <div ref="root" class="header" :class="{ retired: !!fermenter.retiredAt }" @focusout="onFocusOut" @keydown.esc="open = false">
     <div class="top">
       <span class="name" :title="fermenter.name">{{ fermenter.name }}</span>
       <button type="button" class="menu-button" :aria-label="`Actions for ${fermenter.name}`" aria-haspopup="true" :aria-expanded="open" @click="open = !open">⋮</button>
@@ -31,7 +35,7 @@ function choose(action: 'edit' | 'retire' | 'restore' | 'up' | 'down') {
       <span v-if="fermenter.pressureCapable" title="Pressure capable" aria-label="Pressure capable">⏚</span>
       <span v-if="fermenter.retiredAt" class="tag">Retired</span>
     </div>
-    <div v-if="open" class="menu" role="menu" @keydown.esc.stop="open = false">
+    <div v-if="open" class="menu" role="menu">
       <button type="button" role="menuitem" @click="choose('edit')">Edit</button>
       <button v-if="!fermenter.retiredAt" type="button" role="menuitem" :disabled="!canMoveUp" @click="choose('up')">Move up</button>
       <button v-if="!fermenter.retiredAt" type="button" role="menuitem" :disabled="!canMoveDown" @click="choose('down')">Move down</button>
@@ -44,6 +48,7 @@ function choose(action: 'edit' | 'retire' | 'restore' | 'up' | 'down') {
 <style scoped>
 .header {
   position: relative;
+  min-width: 0;
   padding: 0.4rem 0.6rem;
   display: grid;
   gap: 0.15rem;
@@ -51,18 +56,23 @@ function choose(action: 'edit' | 'retire' | 'restore' | 'up' | 'down') {
   height: 100%;
 }
 .top {
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.25rem;
 }
 .name {
+  min-width: 0;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .meta {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
   display: flex;
   gap: 0.4rem;
   color: var(--muted);
@@ -80,6 +90,7 @@ function choose(action: 'edit' | 'retire' | 'restore' | 'up' | 'down') {
   padding: 0 0.3rem;
 }
 .menu-button {
+  flex: none;
   padding: 0 0.4rem;
   border: none;
   background: transparent;
