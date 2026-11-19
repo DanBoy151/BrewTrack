@@ -62,3 +62,21 @@ test('the name column can be resized and a long name is cut off rather than runn
   const after = await page.locator('.header .corner').first().boundingBox()
   expect(Math.abs(after!.width - narrower!.width)).toBeLessThan(2)
 })
+
+test('the fermenter menu is in front of the rows below it', async ({ page, request }) => {
+  const first = await createFermenter(request, unique('Top bucket'))
+  await createFermenter(request, unique('Second bucket'))
+  await createFermenter(request, unique('Third bucket'))
+  await openCalendar(page)
+
+  await page.getByRole('button', { name: `Actions for ${first.name}` }).click()
+
+  // Every item of the menu is the thing under its own centre: nothing from the rows below is on top of it.
+  for (const item of await page.getByRole('menuitem').all()) {
+    const box = (await item.boundingBox())!
+    const onTop = await item.evaluate((el, p) => document.elementFromPoint(p.x, p.y)?.closest('[role="menu"]') !== null, { x: box.x + box.width / 2, y: box.y + box.height / 2 })
+    expect(onTop).toBe(true)
+  }
+  await page.getByRole('menuitem', { name: 'Edit' }).click()   // and it can be used
+  await expect(page.getByRole('dialog', { name: 'Fermenters' })).toBeVisible()
+})

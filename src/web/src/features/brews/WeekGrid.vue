@@ -345,6 +345,10 @@ defineExpose({ getGeometry, scroller })
   min-width: 0;
   border-right: 1px solid var(--line-strong);
 }
+.row-header:has(.menu) {
+  /* A row header with its menu open rises above the rows below it, whose sticky headers would otherwise paint over the menu. */
+  z-index: 20;
+}
 .row.retired .row-header,
 .row.retired .cells {
   background: var(--surface-2);
