@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { monthSpans, weekNumberLabel, dayOfMonth, type GridGeometry } from './grid'
 
 /**
@@ -35,10 +35,73 @@ const emit = defineEmits<{
   'cell-press': [event: PointerEvent, rowIndex: number]
 }>()
 
+const LABEL_KEY = 'brewtrack.calendar.labelWidth'
+const LABEL_MIN = 96
+const LABEL_MAX = 420
+const LABEL_STEP = 16
+
 const LANE_HEIGHT_REM = 2.75
 const ROW_PADDING_REM = 0.5
 
 const scroller = ref<HTMLElement | null>(null)
+
+/** The width of the name column in pixels, or null for the default. The user drags the edge of the column to change it. */
+const labelWidth = ref<number | null>(null)
+const labelStyle = computed(() => (labelWidth.value === null ? {} : { '--label-width': `${labelWidth.value}px` }))
+
+function clampLabel(px: number): number {
+  return Math.min(LABEL_MAX, Math.max(LABEL_MIN, Math.round(px)))
+}
+
+function storeLabel() {
+  try {
+    if (labelWidth.value !== null) localStorage.setItem(LABEL_KEY, String(labelWidth.value))
+  } catch {
+    // Not remembering the width is harmless.
+  }
+}
+
+function currentLabelPx(): number {
+  const el = scroller.value?.querySelector<HTMLElement>('.corner')
+  return labelWidth.value ?? el?.getBoundingClientRect().width ?? 168
+}
+
+function startResize(event: PointerEvent) {
+  const startX = event.clientX
+  const startWidth = currentLabelPx()
+  const target = event.currentTarget as HTMLElement
+  target.setPointerCapture?.(event.pointerId)
+  const move = (e: PointerEvent) => {
+    labelWidth.value = clampLabel(startWidth + e.clientX - startX)
+  }
+  const stop = () => {
+    target.removeEventListener('pointermove', move)
+    target.removeEventListener('pointerup', stop)
+    target.removeEventListener('pointercancel', stop)
+    storeLabel()
+  }
+  target.addEventListener('pointermove', move)
+  target.addEventListener('pointerup', stop)
+  target.addEventListener('pointercancel', stop)
+  event.preventDefault()
+}
+
+function resizeByKey(event: KeyboardEvent) {
+  const delta = event.key === 'ArrowLeft' ? -LABEL_STEP : event.key === 'ArrowRight' ? LABEL_STEP : 0
+  if (!delta) return
+  event.preventDefault()
+  labelWidth.value = clampLabel(currentLabelPx() + delta)
+  storeLabel()
+}
+
+onMounted(() => {
+  try {
+    const stored = Number(localStorage.getItem(LABEL_KEY))
+    if (Number.isFinite(stored) && stored > 0) labelWidth.value = clampLabel(stored)
+  } catch {
+    // The default width is used.
+  }
+})
 const cellsEls = ref<HTMLElement[]>([])
 
 const spans = computed(() => monthSpans(props.weeks))
@@ -72,11 +135,26 @@ defineExpose({ getGeometry, scroller })
 </script>
 
 <template>
-  <div class="week-grid" role="grid" :aria-rowcount="rows.length + 2" :aria-colcount="weeks.length + 1">
+  <div class="week-grid" role="grid" :aria-rowcount="rows.length + 2" :aria-colcount="weeks.length + 1" :style="labelStyle">
     <div ref="scroller" class="scroller">
       <div class="inner" :style="{ minWidth: innerMinWidth }">
         <div class="header" role="row">
-          <div class="corner sticky" role="columnheader">{{ cornerLabel }}</div>
+          <div class="corner sticky" role="columnheader">
+            <span class="corner-text">{{ cornerLabel }}</span>
+            <span
+              class="resize-handle"
+              role="separator"
+              aria-orientation="vertical"
+              :aria-label="`Resize the ${cornerLabel.toLowerCase()} column`"
+              :aria-valuenow="Math.round(labelWidth ?? 168)"
+              :aria-valuemin="LABEL_MIN"
+              :aria-valuemax="LABEL_MAX"
+              tabindex="0"
+              title="Drag to resize"
+              @pointerdown="startResize"
+              @keydown="resizeByKey"
+            />
+          </div>
           <div class="months" :style="{ gridTemplateColumns: columns }">
             <div
               v-for="s in spans"
@@ -139,6 +217,12 @@ defineExpose({ getGeometry, scroller })
           </div>
         </div>
         <slot name="footer" />
+        <div class="filler" aria-hidden="true">
+          <div class="filler-label sticky" />
+          <div class="bg filler-bg" :style="{ gridTemplateColumns: columns }">
+            <div v-for="(w, c) in weeks" :key="w.weekStart" class="bg-cell" :class="{ current: w.isCurrent, 'month-start': c > 0 && w.month !== weeks[c - 1].month }" />
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -147,6 +231,10 @@ defineExpose({ getGeometry, scroller })
 <style scoped>
 .week-grid {
   --label-width: 10.5rem;
+  display: flex;
+  flex-direction: column;
+  /* Fills the screen below the toolbar, so the grid does not stop short of the bottom. */
+  min-height: calc(100vh - 14rem);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 0.75rem;
@@ -154,13 +242,33 @@ defineExpose({ getGeometry, scroller })
   font-variant-numeric: tabular-nums;
 }
 .scroller {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   overflow-x: auto;
 }
 .inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.filler {
+  flex: 1;
+  min-height: 0;
   display: grid;
+  grid-template-columns: var(--label-width) 1fr;
+  border-top: 1px solid var(--line);
+}
+.filler-label {
+  border-right: 1px solid var(--line-strong);
+}
+.filler .filler-bg {
+  position: relative;
+  inset: auto;
 }
 .header,
 .row {
+  flex: none;
   display: grid;
   grid-template-columns: var(--label-width) 1fr;
 }
@@ -171,11 +279,38 @@ defineExpose({ getGeometry, scroller })
   background: var(--surface);
 }
 .header .corner {
+  position: sticky;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: visible;
   background: var(--surface-2);
   padding: 0.4rem 0.75rem;
   font-size: 0.8rem;
   color: var(--muted);
   border-right: 1px solid var(--line-strong);
+}
+.corner-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.resize-handle {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  bottom: 0;
+  width: 9px;
+  z-index: 6;
+  cursor: col-resize;
+  touch-action: none;
+}
+.resize-handle:hover,
+.resize-handle:focus-visible {
+  background: var(--accent);
+  opacity: 0.55;
+  outline: none;
 }
 .months,
 .weeks {
@@ -207,6 +342,7 @@ defineExpose({ getGeometry, scroller })
   border-top: 1px solid var(--line);
 }
 .row-header {
+  min-width: 0;
   border-right: 1px solid var(--line-strong);
 }
 .row.retired .row-header,
