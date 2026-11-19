@@ -435,6 +435,21 @@ These will get full definitions when their step starts. They are listed so step 
 | 5 | `ingredient_usage`, `ingredient_group`, `ingredient_alias` | `ingredient_usage` is derived from the cache and can be rebuilt, so it is **excluded from export**. `ingredient_group` and `ingredient_alias` are your maintained data and are **included**. |
 | 7 | `scale_reading` (phase 2) | Live KegKing volumes. Feeds `keg_fill.estimated_empty_at`. |
 
+
+### 8.1 Step 3 tables (as built)
+
+| Table | Holds | Notes |
+|-------|-------|-------|
+| `bf_batch` | One row per Brewfather batch: id (Brewfather's, as text), `batch_no`, `name` (the recipe's name, since a batch is just called "Batch"), `status`, `hidden`, `archived`, `brew_date` (a date in the configured time zone), style parts, sizes and gravities, `rev`, `timestamp_ms`, `content_hash`, `ingredients` (`jsonb`, merged lines), `synced_at` | Rebuilt by each sync. A row is rewritten only when the revision and timestamp change (the hash is the fallback when a revision is missing) or when the time zone changed the date. **Not exported.** |
+| `bf_recipe` | The same idea for recipes | **Not exported.** |
+| `bf_raw_snapshot` | The raw JSON of each cached batch and recipe, keyed by type and id | So the normaliser can be improved without calling Brewfather again. **Not exported.** |
+| `bf_inventory_item` | Type, id, name, amount, explicit unit, raw JSON | **Not exported.** |
+| `bf_reading` | Per batch, the readings as a `jsonb` array and when they were fetched | Fermenting batches every sync, Conditioning about daily. **Not exported.** |
+| `provider_health` | Per provider: `state`, `last_success_at`, `last_attempt_at`, `last_error`, `consecutive_failures` | Check constraint on `state`. **Not exported.** |
+| `override` | `entity_type` (`bf_batch` or `bf_recipe`), `entity_id` (text, no foreign key), `field`, `value`, `upstream_value`, `drift_value`, timestamps, version | Unique on `(entity_type, entity_id, field)`. **Exported**, since it is the user's data. `upstream_value` is what Brewfather said when the override was made, and `drift_value` is set when it has since said something else, until the user keeps their value (the baseline moves to the new value) or clears the override. |
+
+A brew's `bf_batch_id` and `bf_recipe_id` stay plain text with no foreign key. The application checks a tag against the cache when it is set, and the partial unique index on `bf_batch_id` (live brews only) is the backstop.
+
 ---
 
 ## 9. JSON Export and Import

@@ -32,9 +32,10 @@ services:
     environment:
       ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-brewtrack};Username=${POSTGRES_USER:-brewtrack};Password=${POSTGRES_PASSWORD}
       Platform__DefaultTimeZone: ${TZ:-UTC}
-      # Used from the Brewfather stage onward. Create the key with read scopes only. Server side only, never sent to the browser.
-      # BREWFATHER_USER_ID: ${BREWFATHER_USER_ID:-}
-      # BREWFATHER_API_KEY: ${BREWFATHER_API_KEY:-}
+      # Brewfather (stage 3). Create the key with read scopes only. Server side only, never sent to the browser.
+      # Leave these blank and BrewTrack simply does not sync: the Brewfather page says it is not set up.
+      BREWFATHER_USER_ID: ${BREWFATHER_USER_ID:-}
+      BREWFATHER_API_KEY: ${BREWFATHER_API_KEY:-}
     volumes:
       - backups:/data/backups
     healthcheck:
