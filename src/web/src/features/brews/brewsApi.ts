@@ -33,6 +33,9 @@ export interface BrewFields {
   fermenterId?: string | null
   startWeek?: IsoDate | null
   durationWeeks?: number | null
+  /** The Brewfather batch and recipe this brew is linked to. Blank means no link. */
+  bfBatchId?: string | null
+  bfRecipeId?: string | null
 }
 
 export interface FermenterFields {
@@ -56,7 +59,7 @@ function withNulls<T extends object, K extends string>(body: T, keys: readonly K
   return filled as T & Record<K, unknown>
 }
 
-const BREW_KEYS = ['style', 'colour', 'volumeL', 'notes', 'fermenterId', 'startWeek', 'durationWeeks'] as const
+const BREW_KEYS = ['style', 'colour', 'volumeL', 'notes', 'fermenterId', 'startWeek', 'durationWeeks', 'bfBatchId', 'bfRecipeId'] as const
 const FERMENTER_KEYS = ['notes'] as const
 
 /**

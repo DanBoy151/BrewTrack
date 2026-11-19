@@ -11,7 +11,7 @@ test('the API answers through the web proxy', async ({ request }) => {
   expect(status.status()).toBe(200)
   const body = await status.json()
   expect(body.appVersion).toBeTruthy()
-  expect(body.providers).toEqual([])
+  expect(body.providers.map((p: { id: string }) => p.id)).toEqual(['brewfather'])   // configured or not, it is listed
 })
 
 test('the app is served and routes inside the app load on a refresh', async ({ page }) => {

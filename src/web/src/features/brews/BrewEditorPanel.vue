@@ -4,6 +4,8 @@ import { addWeeks, isoWeekOf, mondayOf, type IsoDate } from '../../shared/isoWee
 import { volumeForInput, volumeToMetric } from '../../shared/units'
 import { useUnits } from '../../shared/useUnits'
 import type { Brew, BrewFields, Fermenter } from './brewsApi'
+import { brewfatherApi } from '../brewfather/brewfatherApi'
+import BrewfatherPicker from '../brewfather/BrewfatherPicker.vue'
 import ColourPicker from './ColourPicker.vue'
 import { PALETTE } from './palette'
 
@@ -21,6 +23,8 @@ export interface EditorDraft {
   durationWeeks: number | null
   volume: string
   notes: string
+  bfBatchId: string | null
+  bfRecipeId: string | null
 }
 
 const props = defineProps<{
@@ -62,6 +66,8 @@ function initialDraft(): EditorDraft {
     durationWeeks: b ? b.durationWeeks : props.prefill?.durationWeeks ?? null,
     volume,
     notes: b?.notes ?? '',
+    bfBatchId: b?.bfBatchId ?? null,
+    bfRecipeId: b?.bfRecipeId ?? null,
   }
 }
 
@@ -159,6 +165,8 @@ function fields(): BrewFields & { colour: string } {
     fermenterId: draft.fermenterId,
     startWeek: draft.startWeek,
     durationWeeks: draft.durationWeeks,
+    bfBatchId: draft.bfBatchId,
+    bfRecipeId: draft.bfRecipeId,
   }
 }
 
@@ -177,8 +185,56 @@ function close() {
   emit('close')
 }
 
+// ---- The Brewfather link ----------------------------------------------------------------------------------------
+
+/** What the linked batch and recipe are called, for display. They are looked up in the cached copy; a tag that is not there says so. */
+const bfLabels = reactive<{ batch: string | null; recipe: string | null }>({ batch: null, recipe: null })
+const picking = ref<'batch' | 'recipe' | null>(null)
+
+async function describeLinks() {
+  bfLabels.batch = null
+  bfLabels.recipe = null
+  if (draft.bfBatchId) {
+    try {
+      const b = (await brewfatherApi.batch(draft.bfBatchId)).batch
+      bfLabels.batch = `#${b.batchNo} ${b.name}`
+    } catch {
+      bfLabels.batch = 'a batch that is no longer in the Brewfather copy'
+    }
+  }
+  if (draft.bfRecipeId) {
+    try {
+      bfLabels.recipe = (await brewfatherApi.recipe(draft.bfRecipeId)).recipe.name
+    } catch {
+      bfLabels.recipe = 'a recipe that is no longer in the Brewfather copy'
+    }
+  }
+}
+
+function choose(item: { id: string; label: string }) {
+  if (picking.value === 'batch') {
+    draft.bfBatchId = item.id
+    bfLabels.batch = item.label
+  } else {
+    draft.bfRecipeId = item.id
+    bfLabels.recipe = item.label
+  }
+  picking.value = null
+}
+
+function unlink(kind: 'batch' | 'recipe') {
+  if (kind === 'batch') {
+    draft.bfBatchId = null
+    bfLabels.batch = null
+  } else {
+    draft.bfRecipeId = null
+    bfLabels.recipe = null
+  }
+}
+
 function cancelChanges() {
   Object.assign(draft, original)
+  void describeLinks()   // the Brewfather link is back, so its names are looked up again
   emit('draft', null)
   emit('cancelChanges')
 }
@@ -186,6 +242,7 @@ function cancelChanges() {
 watch(draft, () => emit('draft', { ...draft }), { deep: true, immediate: true })
 
 onMounted(async () => {
+  void describeLinks()
   await nextTick()
   nameInput.value?.focus()
   if (isNew.value) nameInput.value?.select()
@@ -277,6 +334,24 @@ onMounted(async () => {
         <li v-for="n in overlapNotes" :key="n"><span aria-hidden="true">⚠</span> {{ n }}</li>
       </ul>
 
+      <fieldset class="brewfather" aria-label="Brewfather">
+        <legend>Brewfather</legend>
+        <div class="link-row">
+          <span class="what">Batch</span>
+          <span v-if="draft.bfBatchId" class="linked" data-testid="linked-batch">{{ bfLabels.batch ?? 'Looking…' }}</span>
+          <span v-else class="muted">Not linked</span>
+          <button type="button" @click="picking = 'batch'">{{ draft.bfBatchId ? 'Change…' : 'Link a batch…' }}</button>
+          <button v-if="draft.bfBatchId" type="button" aria-label="Unlink the batch" @click="unlink('batch')">Unlink</button>
+        </div>
+        <div class="link-row">
+          <span class="what">Recipe</span>
+          <span v-if="draft.bfRecipeId" class="linked" data-testid="linked-recipe">{{ bfLabels.recipe ?? 'Looking…' }}</span>
+          <span v-else class="muted">Not linked</span>
+          <button type="button" @click="picking = 'recipe'">{{ draft.bfRecipeId ? 'Change…' : 'Link a recipe…' }}</button>
+          <button v-if="draft.bfRecipeId" type="button" aria-label="Unlink the recipe" @click="unlink('recipe')">Unlink</button>
+        </div>
+      </fieldset>
+
       <label>
         Notes
         <textarea v-model="draft.notes" rows="3" />
@@ -293,10 +368,33 @@ onMounted(async () => {
         <button type="submit" class="primary">Done</button>
       </footer>
     </form>
+    <BrewfatherPicker v-if="picking" :kind="picking" :current-brew-id="brew?.id ?? null" @choose="choose" @close="picking = null" />
   </aside>
 </template>
 
 <style scoped>
+.brewfather {
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem 0.6rem;
+}
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  align-items: center;
+}
+.link-row .what {
+  width: 3.5rem;
+  color: var(--muted);
+}
+.link-row .linked {
+  flex: 1;
+  font-weight: 600;
+}
+
 .editor {
   position: fixed;
   top: 0;

@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using BrewTrack.Api.Common;
+using BrewTrack.Api.Integrations;
 using BrewTrack.Api.Persistence;
 using BrewTrack.Api.Platform.Audit;
 using BrewTrack.Api.Platform.Commands;
@@ -11,8 +12,6 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BrewTrack.Api.Platform;
-
-public sealed record ProviderStatus(string Id, string Name, string State, DateTimeOffset? LastSuccessAt, string? LastError);
 
 public sealed record StatusResponse(string AppVersion, DateTimeOffset ServerTime, IReadOnlyList<ProviderStatus> Providers);
 
@@ -32,8 +31,8 @@ public static class PlatformEndpoints
 
         var api = app.MapGroup("/api").WithTags("Platform");
 
-        api.MapGet("/status", (IClock clock) =>
-                TypedResults.Ok(new StatusResponse(AppInfo.Version, clock.UtcNow, [])))
+        api.MapGet("/status", async (IClock clock, SyncCoordinator sync, CancellationToken ct) =>
+                TypedResults.Ok(new StatusResponse(AppInfo.Version, clock.UtcNow, await sync.AllAsync(ct))))
             .WithName("status_get");
 
         api.MapGet("/settings", async (SettingsService settings, CancellationToken ct) =>

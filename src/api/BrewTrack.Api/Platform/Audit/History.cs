@@ -50,9 +50,23 @@ public static class HistorySummary
             "tap" => Tap(row),
             "tap_assignment" => Assignment(row, names),
             "tap_queue_item" => QueueItem(row, names),
+            "override" => Override(row),
             _ => $"{Humanise(row.Command)}: {row.Action} {row.EntityType}",
         };
         return row.UndoOf is null ? text : $"Undid: {text}";
+    }
+
+    private static string Override(AuditRecord row)
+    {
+        var snapshot = row.After ?? row.Before;
+        var field = snapshot?["field"]?.GetValue<string>() ?? "a field";
+        var value = snapshot?["value"]?.GetValue<string>();
+        return row.Command switch
+        {
+            "KeepOverride" => $"Kept own {field} ({value}) after Brewfather changed it",
+            "ClearOverride" => $"Went back to Brewfather's {field}",
+            _ => row.Action == AuditActions.Create ? $"Set {field} to {value}, over Brewfather's" : $"Changed the {field} override to {value}",
+        };
     }
 
     private static string Name(AuditRecord row, string fallback) => (row.After ?? row.Before)?["name"]?.GetValue<string>() ?? fallback;

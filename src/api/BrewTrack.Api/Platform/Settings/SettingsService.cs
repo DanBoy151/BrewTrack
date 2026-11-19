@@ -16,6 +16,21 @@ public sealed class SettingsService(BrewTrackDb db, SettingsCatalog catalog, ICl
         return ToMap(rows);
     }
 
+    /// <summary>One setting as a number, or the default when it is not there.</summary>
+    public async Task<int> GetIntAsync(string key, CancellationToken cancellationToken)
+    {
+        var row = await db.Settings.AsNoTracking().FirstOrDefaultAsync(x => x.Key == key, cancellationToken);
+        if (row is not null && JsonDocument.Parse(row.Value).RootElement is { ValueKind: JsonValueKind.Number } n && n.TryGetInt32(out var value)) return value;
+        return catalog.Definitions.TryGetValue(key, out var def) && def.Default() is JsonValue d && d.TryGetValue<int>(out var fallback) ? fallback : 0;
+    }
+
+    /// <summary>One setting as text, or null when it is not there.</summary>
+    public async Task<string?> GetStringAsync(string key, CancellationToken cancellationToken)
+    {
+        var row = await db.Settings.AsNoTracking().FirstOrDefaultAsync(x => x.Key == key, cancellationToken);
+        return row is null ? null : JsonSerializer.Deserialize<string>(row.Value);
+    }
+
     public static Dictionary<string, JsonElement> ToMap(IEnumerable<SettingRow> rows) =>
         rows.OrderBy(r => r.Key, StringComparer.Ordinal)
             .ToDictionary(r => r.Key, r => JsonDocument.Parse(r.Value).RootElement.Clone());

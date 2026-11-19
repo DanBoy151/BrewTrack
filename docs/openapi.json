@@ -4401,6 +4401,538 @@
           }
         }
       }
+    },
+    "/api/integrations/{provider}/refresh": {
+      "post": {
+        "tags": [
+          "Brewfather"
+        ],
+        "operationId": "integrations_refresh",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "wait",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/brewfather/batches": {
+      "get": {
+        "tags": [
+          "Brewfather"
+        ],
+        "operationId": "brewfather_batches_list",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "linked",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "includeHidden",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BatchDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/brewfather/batches/{id}": {
+      "get": {
+        "tags": [
+          "Brewfather"
+        ],
+        "operationId": "brewfather_batches_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/brewfather/batches/{id}/brew": {
+      "post": {
+        "tags": [
+          "Brewfather"
+        ],
+        "operationId": "brewfather_batches_brew",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Command-Id",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandEnvelopeOfBrewDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/brewfather/recipes": {
+      "get": {
+        "tags": [
+          "Brewfather"
+        ],
+        "operationId": "brewfather_recipes_list",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecipeDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/brewfather/recipes/{id}": {
+      "get": {
+        "tags": [
+          "Brewfather"
+        ],
+        "operationId": "brewfather_recipes_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/brewfather/inventory": {
+      "get": {
+        "tags": [
+          "Brewfather"
+        ],
+        "operationId": "brewfather_inventory_list",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InventoryItemDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/overrides": {
+      "get": {
+        "tags": [
+          "Brewfather"
+        ],
+        "operationId": "overrides_list",
+        "parameters": [
+          {
+            "name": "entityType",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "drifted",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OverrideDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Brewfather"
+        ],
+        "operationId": "overrides_set",
+        "parameters": [
+          {
+            "name": "X-Command-Id",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverrideRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandEnvelopeOfOverrideDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/overrides/{id}/keep": {
+      "post": {
+        "tags": [
+          "Brewfather"
+        ],
+        "operationId": "overrides_keep",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Command-Id",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionOnlyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandEnvelopeOfOverrideDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/overrides/{id}": {
+      "delete": {
+        "tags": [
+          "Brewfather"
+        ],
+        "operationId": "overrides_clear",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Command-Id",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandEnvelopeOfOverrideDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4565,6 +5097,213 @@
               "string"
             ],
             "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "BatchDetailDto": {
+        "required": [
+          "batch",
+          "ingredients",
+          "readings"
+        ],
+        "type": "object",
+        "properties": {
+          "batch": {
+            "$ref": "#/components/schemas/BatchDto"
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IngredientLine"
+            }
+          },
+          "readings": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReadingsDto"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "BatchDto": {
+        "required": [
+          "id",
+          "batchNo",
+          "name",
+          "status",
+          "hidden",
+          "archived",
+          "brewDate",
+          "styleName",
+          "styleCategory",
+          "styleCategoryNumber",
+          "styleLetter",
+          "styleGuide",
+          "recipeId",
+          "batchSizeL",
+          "estimatedOg",
+          "estimatedFg",
+          "estimatedIbu",
+          "estimatedColour",
+          "measuredOg",
+          "measuredAbv",
+          "brewId",
+          "brewName",
+          "upstream",
+          "overrides",
+          "hasDrift",
+          "syncedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "batchNo": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "brewDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "styleName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "styleCategory": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "styleCategoryNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "styleLetter": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "styleGuide": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recipeId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "batchSizeL": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "estimatedOg": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "estimatedFg": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "estimatedIbu": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "estimatedColour": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "measuredOg": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "measuredAbv": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "brewId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "brewName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "upstream": {
+            "$ref": "#/components/schemas/UpstreamBatch"
+          },
+          "overrides": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverrideDto"
+            }
+          },
+          "hasDrift": {
+            "type": "boolean"
+          },
+          "syncedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false
@@ -4832,6 +5571,18 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "bfBatchId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bfRecipeId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -5051,6 +5802,18 @@
           },
           "version": {
             "type": "string"
+          },
+          "bfBatchId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bfRecipeId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -5669,6 +6432,37 @@
               },
               {
                 "$ref": "#/components/schemas/LookupDto"
+              }
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Warning"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "CommandEnvelopeOfOverrideDto": {
+        "required": [
+          "commandId",
+          "data",
+          "warnings"
+        ],
+        "type": "object",
+        "properties": {
+          "commandId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OverrideDto"
               }
             ]
           },
@@ -6453,6 +7247,95 @@
         },
         "additionalProperties": false
       },
+      "IngredientLine": {
+        "required": [
+          "kind",
+          "name",
+          "unit",
+          "amount",
+          "removedAmount",
+          "deducted",
+          "recipeAmount",
+          "local",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "removedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "deducted": {
+            "type": "boolean"
+          },
+          "recipeAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "local": {
+            "type": "boolean"
+          },
+          "lines": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "InventoryItemDto": {
+        "required": [
+          "type",
+          "id",
+          "name",
+          "amount",
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "unit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "JsonElement": {},
       "KegDetailDto": {
         "required": [
@@ -6947,6 +7830,77 @@
         },
         "additionalProperties": false
       },
+      "OverrideDto": {
+        "required": [
+          "id",
+          "entityType",
+          "entityId",
+          "field",
+          "value",
+          "upstreamValue",
+          "driftValue",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entityType": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "upstreamValue": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "driftValue": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OverrideRequest": {
+        "required": [
+          "entityType",
+          "entityId",
+          "field",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "entityType": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -6990,7 +7944,9 @@
           "name",
           "state",
           "lastSuccessAt",
-          "lastError"
+          "lastError",
+          "syncing",
+          "lastAttemptAt"
         ],
         "type": "object",
         "properties": {
@@ -7015,6 +7971,16 @@
               "null",
               "string"
             ]
+          },
+          "syncing": {
+            "type": "boolean"
+          },
+          "lastAttemptAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         },
         "additionalProperties": false
@@ -7188,6 +8154,227 @@
           },
           "version": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReadingDto": {
+        "required": [
+          "at",
+          "sg",
+          "temp",
+          "comment",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sg": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "temp": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReadingsDto": {
+        "required": [
+          "fetchedAt",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "fetchedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadingDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "RecipeDetailDto": {
+        "required": [
+          "recipe",
+          "ingredients"
+        ],
+        "type": "object",
+        "properties": {
+          "recipe": {
+            "$ref": "#/components/schemas/RecipeDto"
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IngredientLine"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "RecipeDto": {
+        "required": [
+          "id",
+          "name",
+          "styleName",
+          "styleCategory",
+          "styleCategoryNumber",
+          "styleLetter",
+          "styleGuide",
+          "batchSizeL",
+          "og",
+          "fg",
+          "abv",
+          "ibu",
+          "colour",
+          "upstream",
+          "overrides",
+          "hasDrift",
+          "syncedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "styleName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "styleCategory": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "styleCategoryNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "styleLetter": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "styleGuide": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "batchSizeL": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "og": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "fg": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "abv": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "ibu": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "colour": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "upstream": {
+            "$ref": "#/components/schemas/UpstreamRecipe"
+          },
+          "overrides": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OverrideDto"
+            }
+          },
+          "hasDrift": {
+            "type": "boolean"
+          },
+          "syncedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RefreshResult": {
+        "required": [
+          "started",
+          "alreadyRunning",
+          "provider"
+        ],
+        "type": "object",
+        "properties": {
+          "started": {
+            "type": "boolean"
+          },
+          "alreadyRunning": {
+            "type": "boolean"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/ProviderStatus"
           }
         },
         "additionalProperties": false
@@ -7499,6 +8686,64 @@
         },
         "additionalProperties": false
       },
+      "UpstreamBatch": {
+        "required": [
+          "name",
+          "brewDate",
+          "styleName"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "brewDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "styleName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpstreamRecipe": {
+        "required": [
+          "name",
+          "styleName"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "styleName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "VersionOnlyRequest": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "VersionRequest": {
         "required": [
           "version"
@@ -7564,6 +8809,9 @@
     },
     {
       "name": "Taps"
+    },
+    {
+      "name": "Brewfather"
     }
   ]
 }

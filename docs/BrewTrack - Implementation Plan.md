@@ -1,6 +1,6 @@
 # BrewTrack - Implementation Plan
 
-Version: 0.3 (stages 0 to 2 built)
+Version: 0.4 (stages 0 to 3 built)
 Date: 2026-11-19
 Purpose: turn the delivery roadmap (High Level Architecture, section 10) into stages, say what is built in each, and say how each stage is tested at three levels: backend, frontend and integration.
 Inputs: `BrewTrack - High Level Architecture.md` (v0.3), `BrewTrack - Data Model.md`, `BrewTrack - API Outline.md`, `BrewTrack - Brew Calendar UI Design.md`, `BrewTrack - Brewfather Spike Findings.md` (v0.2).
@@ -21,7 +21,7 @@ This is a draft. Items marked **Proposed** are my suggestions for you to accept 
 | 0 | Foundation and delivery setup (**built**) | L | none |
 | 1 | Brew calendar and fermenters (**built**) | L | 0 |
 | 2 | Kegs and taps (**built**) | L | 1 |
-| 3 | Brewfather integration | L | 0 (and the spike close-out); needed by 4 and 5 |
+| 3 | Brewfather integration (**built**) | L | 0 (and the spike close-out); needed by 4 and 5 |
 | 4 | Competitions, BOTY and notifications | M | 1, 3 |
 | 5 | Ingredient dashboard | M | 3 |
 | 6 | Home dashboard | S | 1 to 5 |
@@ -208,6 +208,10 @@ From `BrewTrack - Brewfather Spike Findings.md`, section 5: confirm Q1 against b
 
 ### Exit criteria
 Sync runs on its schedule within the call budget (16 to 38 calls per sync with today's data), the banner is honest, overrides work, and the whole stage passes against the fixtures without touching the real API.
+
+### Built
+
+All the items above are built, with the tests above at all four levels (393 backend unit, 305 integration, 618 frontend, 43 end to end across stages 0 to 3), and nothing in them calls the real Brewfather. What differs from the plan is listed in the release notes. Open from the spike close-out, none of which blocks the code: confirm Q1 against batches where you deviated from the recipe, make the one Archived call (the adapter stores `hidden` and `_archived` as flags either way), check the key's scopes, compare a few dates and the inventory counts with the app, and revoke the spike key. The three fixture choices were settled conservatively and are in the release notes, so they are easy to change.
 
 ---
 

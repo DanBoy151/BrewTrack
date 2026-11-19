@@ -4,7 +4,11 @@ A self-hosted web app for running a home brewery: a brew planning calendar, keg 
 
 > **No login.** BrewTrack has no authentication, so it must stay on your home network. Never port-forward it. See [docker-compose.yml](docker-compose.yml) for how to expose it to your own devices safely.
 
-**Status:** stages 0 to 2 of the [implementation plan](docs/BrewTrack%20-%20Implementation%20Plan.md) are built. You can plan brews on a weekly grid with drag and drop, keep a keg grid with fills and loans, run a tap board with a queue per tap, undo mistakes and export your data, on desktop and tablet. Brewfather, competitions and the rest arrive stage by stage. See the [release notes](docs/Release%20Notes.md).
+**Status:** stages 0 to 3 of the [implementation plan](docs/BrewTrack%20-%20Implementation%20Plan.md) are built. You can plan brews on a weekly grid with drag and drop, keep a keg grid with fills and loans, run a tap board with a queue per tap, keep a read-only copy of your Brewfather batches and recipes with your own edits over it, undo mistakes and export your data, on desktop and tablet. Competitions and the ingredient dashboard arrive next. See the [release notes](docs/Release%20Notes.md).
+
+## Brewfather
+
+BrewTrack keeps a read-only copy of your Brewfather batches, recipes and inventory. To turn it on, create an API key in Brewfather (Settings, API keys) with read scopes only, put `BREWFATHER_USER_ID` and `BREWFATHER_API_KEY` in `.env`, and restart. Without a key BrewTrack works as before and the Brewfather page says it is not set up. The key stays on the server and is never returned by the API or written to a log. Syncs run every 3 hours (Settings) and from the Refresh button.
 
 ## Run it
 
@@ -43,7 +47,7 @@ Migrations run when the API starts. To add one: `dotnet ef migrations add <Name>
 | Backend unit | `dotnet test tests/unit/BrewTrack.UnitTests` | No database. |
 | Backend integration | `dotnet test tests/integration/BrewTrack.IntegrationTests` | Real PostgreSQL 16 via Testcontainers, so Docker must be running. Includes the OpenAPI contract test. |
 | Frontend | `cd src/web && npm test` | Vitest, Vue Test Utils, Testing Library, mock API (MSW). Also `npm run lint` and `npm run typecheck`. |
-| End to end | `docker compose up -d --build --wait`, then `cd tests/e2e && npm ci && npx playwright install chromium && npx playwright test` | Drives the whole stack in a browser: a desktop project with a mouse and a tablet project with touch. Each test tidies up after itself, so the suite can be run repeatedly against the same stack. |
+| End to end | `docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait`, then `cd tests/e2e && npm ci && npx playwright install chromium && npx playwright test` | Drives the whole stack in a browser: a desktop project with a mouse and a tablet project with touch. The extra compose file adds a stand-in for Brewfather that replays the sanitised fixtures, so the real Brewfather is never called. Each test tidies up after itself, so the suite can be run repeatedly against the same stack. |
 
 ### Changing the API
 

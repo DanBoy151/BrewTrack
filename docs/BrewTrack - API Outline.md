@@ -148,7 +148,7 @@ Read models (`/api/calendar`, `/api/keg-grid`, `/api/tap-board`) exist for the t
 | Method | Path | Purpose | Notes |
 |--------|------|---------|-------|
 | `GET` | `/health` | Liveness for Docker | Returns `200` when the process and database respond. No auth, not under `/api`. |
-| `GET` | `/api/status` | App version, server time, provider list | Providers are empty until step 3. Drives the status banner (G2). |
+| `GET` | `/api/status` | App version, server time, provider list | Lists each provider with its health and whether it is syncing (section 11a). Drives the status banner (G2). |
 | `GET` | `/api/settings` | All settings as `{ "key": value }` | Keys listed in the Data Model, section 3.1. |
 | `PATCH` | `/api/settings` | Change one or more settings | Body is a partial `{ "key": value }` map. Unknown keys and wrong value types return `400`. One command. |
 | `GET` | `/api/history` | Audit log, newest first | Filters: `entityType`, `entityId`, `commandId`. Cursor paging: `before` (audit id) and `limit` (default 50, maximum 200). |
@@ -444,6 +444,8 @@ Errors:
 | `KEG_RETIRED` | `409` | The keg is retired, so it cannot take a fill or a loan. Restore it first. |
 | `LOCATION_RETIRED`, `TYPE_RETIRED` | `409` | A tap cannot be put in, or given, a retired location or type. |
 | `TAP_ALREADY_HAS_KEG` | `409` | `assign` with `replace=false` on a tap that has a keg. |
+| `BATCH_ALREADY_LINKED` | `409` | A batch can belong to one live brew only. |
+| `NO_DRIFT` | `409` | `keep` on an override that Brewfather has not changed. |
 | `IMPORT_*` | `400` or `409` | See section 9. |
 
 ---
@@ -504,6 +506,25 @@ Errors: `IMPORT_FORMAT_UNSUPPORTED` (newer than this app), `IMPORT_INVALID` (wit
 | 5 Ingredients | `/api/ingredients/usage?year=`, `/api/ingredient-groups`, `/api/ingredient-aliases`, chart data endpoints. |
 | 6 Dashboard | `/api/dashboard`, composed from the other read models. |
 | 7 Phase 2 | KegKing and Docmost adapters feed existing fields (`estimatedEmptyAt`, `volumeRemainingL`). |
+
+---
+
+## 11a. Brewfather (step 3, as built)
+
+| Method | Path | Purpose | Notes |
+|--------|------|---------|-------|
+| `POST` | `/api/integrations/{provider}/refresh` | Start a sync now | Answers at once with `{ started, alreadyRunning, provider }`. `?wait=true` waits for the sync to finish. One sync runs at a time. `404` for an unknown provider. An unconfigured provider answers `started: false`. |
+| `GET` | `/api/brewfather/batches` | The cached batches, newest first | Query `status`, `q` (name, style or `#number`), `linked`, `includeHidden`. Each carries the effective values, `upstream` (what Brewfather says for the overridable fields), its `overrides`, `hasDrift`, and `brewId` of the brew it is linked to. |
+| `GET` | `/api/brewfather/batches/{id}` | One batch | Adds the merged ingredient lines and the readings (oldest first, with when they were fetched). |
+| `POST` | `/api/brewfather/batches/{id}/brew` | A brew from the batch | Returns the brew already linked to it if there is one (no change, no audit row). Otherwise creates one with source `from_batch`. |
+| `GET` | `/api/brewfather/recipes`, `/recipes/{id}` | The cached recipes | Query `q`. |
+| `GET` | `/api/brewfather/inventory` | The cached inventory | Query `type` (`fermentables`, `hops`, `miscs`, `yeasts`). Units are explicit. |
+| `GET` | `/api/overrides` | Overrides | Query `entityType`, `entityId`, `drifted`. |
+| `PUT` | `/api/overrides` | Set or change an override | `{ entityType, entityId, field, value }`. Overridable: batch `name`, `brewDate`, `styleName`; recipe `name`, `styleName`. |
+| `POST` | `/api/overrides/{id}/keep` | Keep my value after Brewfather changed it | `version`. `409` `NO_DRIFT` when there is nothing to resolve. |
+| `DELETE` | `/api/overrides/{id}` | Clear an override (or accept Brewfather's new value) | query `version`. |
+
+`GET /api/status` lists each provider with `state` (`unknown`, `healthy`, `degraded`, `down`, `unconfigured`), `lastSuccessAt`, `lastAttemptAt`, `lastError` and `syncing`. `PUT` and `POST /api/brews` take `bfBatchId` and `bfRecipeId` (blank clears the link). A tag must be in the cache (`400` otherwise, with a message to refresh), and a batch belongs to one live brew (`409` `BATCH_ALREADY_LINKED`).
 
 ---
 

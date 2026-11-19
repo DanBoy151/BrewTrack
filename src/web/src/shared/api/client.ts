@@ -5,6 +5,8 @@ import { NetworkError, toApiError } from './errors'
 export type StatusResponse = components['schemas']['StatusResponse']
 export type ImportPreview = components['schemas']['ImportPreview']
 export type ImportResult = components['schemas']['ImportResult']
+export type ProviderStatus = components['schemas']['ProviderStatus']
+export type RefreshResult = components['schemas']['RefreshResult']
 
 /** Settings as the API returns them: setting key to JSON value. */
 export type SettingsMap = Record<string, unknown>
@@ -33,6 +35,10 @@ export async function call<T>(run: () => Promise<{ data?: T; error?: unknown; re
 
 export const api = {
   status: () => call(() => client().GET('/api/status')),
+
+  /** Starts a sync and answers at once. The status endpoint says when it has finished. */
+  refreshProvider: (provider: string): Promise<RefreshResult> =>
+    call(() => client().POST('/api/integrations/{provider}/refresh', { params: { path: { provider }, query: {} } })),
 
   async settings(): Promise<SettingsMap> {
     return (await call(() => client().GET('/api/settings'))) as unknown as SettingsMap

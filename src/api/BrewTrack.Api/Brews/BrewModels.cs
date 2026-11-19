@@ -56,11 +56,11 @@ public sealed record ReorderRequest(IReadOnlyList<Guid> Ids);
 
 public sealed record BrewCreateRequest(
     string Name, string? Style, string? Colour, decimal? VolumeL, string? Notes,
-    Guid? FermenterId, DateOnly? StartWeek, int? DurationWeeks);
+    Guid? FermenterId, DateOnly? StartWeek, int? DurationWeeks, string? BfBatchId = null, string? BfRecipeId = null);
 
 public sealed record BrewUpdateRequest(
     string Name, string? Style, string Colour, decimal? VolumeL, string? Notes,
-    Guid? FermenterId, DateOnly? StartWeek, int? DurationWeeks, string Version);
+    Guid? FermenterId, DateOnly? StartWeek, int? DurationWeeks, string Version, string? BfBatchId = null, string? BfRecipeId = null);
 
 public sealed record BrewMoveRequest(Guid FermenterId, DateOnly StartWeek, string Version);
 

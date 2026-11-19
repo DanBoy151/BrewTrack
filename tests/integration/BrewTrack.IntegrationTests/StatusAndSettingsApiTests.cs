@@ -18,13 +18,16 @@ public class StatusAndSettingsApiTests(PostgresFixture postgres) : ApiTestBase(p
     }
 
     [Fact]
-    public async Task Status_reports_version_server_time_and_no_providers_yet()
+    public async Task Status_reports_version_server_time_and_brewfather_as_not_yet_synced()
     {
         var status = await GetJsonAsync("/api/status");
 
         status.GetProperty("appVersion").GetString().ShouldNotBeNullOrWhiteSpace();
         status.GetProperty("serverTime").GetDateTimeOffset().ShouldBe(Clock.UtcNow);
-        status.GetProperty("providers").GetArrayLength().ShouldBe(0);
+        var provider = status.GetProperty("providers").EnumerateArray().Single();
+        provider.GetProperty("id").GetString().ShouldBe("brewfather");
+        provider.GetProperty("state").GetString().ShouldBe("unknown");   // configured, but never synced
+        provider.GetProperty("syncing").GetBoolean().ShouldBeFalse();
     }
 
     [Fact]
