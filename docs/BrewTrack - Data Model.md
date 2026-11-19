@@ -450,6 +450,21 @@ These will get full definitions when their step starts. They are listed so step 
 
 A brew's `bf_batch_id` and `bf_recipe_id` stay plain text with no foreign key. The application checks a tag against the cache when it is set, and the partial unique index on `bf_batch_id` (live brews only) is the backstop.
 
+### 8.2 Step 4 tables (as built)
+
+| Table | Holds | Notes |
+|-------|-------|-------|
+| `competition` | `name`, `location`, `website`, `entry_fee` and `fee_currency` (a three-letter code, optional), `max_entries`, `shipping_details`, `eligible_styles` (typed by hand, C4), `entry_deadline`, `judging_date`, `shipping_deadline` (the anchor, V6), `condition_by` and `brew_by` each with `*_is_manual`, `counts_toward_boty`, `notes`, `retired_at` | Archived, never deleted. Names may repeat across years. The two derived dates are stored, but **reads recalculate every date that is not manual** from the current shipping date and lead settings, so a changed setting never leaves a stale date. A date the user typed is never recalculated (V21). Brew-by is condition-by (whichever applies) minus its lead. Check constraints on the fee and entry limit. The season year (C10) is the year of `judging_date`, else `shipping_deadline`, else `entry_deadline`, else the year it was added. |
+| `competition_entry` | `competition_id`, `brew_id` (both `RESTRICT`), `category`, `status` (`planned`, `entered`, `judged`), `medal` (`gold`, `silver`, `bronze` or null), `placing`, `score`, `result_notes`, `notes`, `retired_at` | Withdrawn, never deleted, and a withdrawn entry does not count. A medal, placing, score or result note is only allowed when `status` is `judged`. A beer can be in several competitions and a competition can have several entries (C5). An entry made from a Brewfather batch makes a brew from it when there is none (V14). |
+| `scoresheet_link` | `entry_id`, `url` (http or https), `title` | Removed outright, since it only makes sense with its entry. Unique on `(entry_id, url)`. The PDFs stay in Google Drive (V7). |
+| `notification` | `kind` (`brew_by`, `condition_by`, `package_by`, `entry_deadline`, `shipping_deadline`, `keg_loan_return`), `source_type`, `source_id`, `due_date`, `title`, `detail`, `created_at`, `shown_at` | Unique on `(kind, source_id, due_date)`, so an edited date makes a new row and the old one stays. Written by the evaluator, so it is not audited or undoable. Exported, so a pop-up that was shown stays shown after a restore. |
+
+**Export format version 2.** The four tables above join the export. A version 1 file has none of them, so the import upgrader adds each as an empty table.
+
+**Notification rules.** The evaluator creates a reminder when a deadline is today or later and within `notifications.lead_days` (default 7, V17). It never creates one for a deadline that has passed (V23). A pop-up shows once: it is marked shown as soon as it is on screen. A passed deadline stays in the list without a pop-up. The evaluator runs every 15 minutes and whenever notifications are read, so a deadline that came into range while the app was closed is shown on the next open. Sources are active competitions (brew-by, condition-by, entry and shipping deadlines), the last day of each scheduled brew's fermenter block (package-by, V20), and the expected return date of each open keg loan.
+
+**Brewer of the Year.** Only competitions with `counts_toward_boty` count, by the points in `competition.boty_points` (default 3, 2, 1). A season is a calendar year (C10). The medal tally counts every competition, filtered by season and competition, or all time (C11).
+
 ---
 
 ## 9. JSON Export and Import

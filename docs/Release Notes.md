@@ -1,5 +1,25 @@
 # BrewTrack - Release Notes
 
+## Stage 4: Competitions, Brewer of the Year and reminders
+
+**What you can do now**
+
+- **Competitions.** Add a competition with its dates, fee, entry limit, eligible styles and shipping details. **Brew by** and **Condition by** are proposed from the shipping (drop-off) deadline, three weeks back each (the lead weeks are in Settings). Type a date to change it: it is marked **Edited** and is never recalculated, even if the shipping date moves. **Reset to proposed** hands it back. Archive a competition when it is over; its medals still count.
+- **Entries and results.** Enter a beer from your brews, or from a Brewfather batch you never planned in the app (a brew is made from it). A beer can be in several competitions and a competition can take several entries. Record a medal, a placing, a score and the judges' notes, and link any number of scoresheets (the PDFs stay in Google Drive). Withdraw an entry and it stops counting. You are warned, not stopped, when you go over the entry limit, enter the same beer twice or enter after the deadline.
+- **Medal tally.** Gold, silver and bronze, filtered by year, by competition or all time. A placing counts the same as a medal.
+- **Brewer of the Year.** Points per medal (3, 2, 1 by default, changeable in Settings) for the season you pick (a season is a calendar year). A competition marked as not counting (for example AABC) still shows its medals in the tally but earns no points.
+- **Deadlines on the brew calendar.** A **Deadlines** row above the fermenters flags each brew-by, condition-by, shipping and entry date in its week. Hide it with the **Deadlines** checkbox (remembered in this browser). The Competitions page is the separate view.
+- **Reminders.** When a deadline is within a week (Settings), a pop-up appears once. It also covers the end of each brew's fermenter block (package by) and keg loans that are due back. The **Reminders** page lists them all, and a deadline that has passed stays there without popping up again.
+- Competitions, entries, scoresheet links and reminders are in the JSON export. A file exported before this stage still imports.
+
+**For developers**
+
+- New tables (migration `Competitions`): `competition`, `competition_entry`, `scoresheet_link`, `notification`, all exported. Export format version is now 2, with an upgrader from version 1 that adds the four tables empty.
+- New endpoints: `/api/competitions` (with `reset-deadlines`, `retire`, `restore`), `/api/competition-entries` (with `result`, `retire`, `restore`), `/api/scoresheet-links`, `/api/medals`, `/api/boty`, `/api/notifications` and `/api/notifications/shown`. The calendar's `layers.deadlines` is filled. `docs/openapi.json` and the TypeScript client are updated.
+- Dates that are not typed are recalculated on every read from the current shipping date and settings, so a changed lead setting never leaves a stale date. Notifications are evaluated every 15 minutes and whenever they are read; a deadline that has passed never gets a new one.
+- "Create a brew from a batch" is now a shared `BrewFromBatch` service that entries use too.
+- Tests: 412 backend unit (was 393), 335 integration (was 305), 650 frontend (was 631 after the calendar fixes), 51 end to end (was 46).
+
 ## Stage 3: Brewfather integration
 
 **What you can do now**
