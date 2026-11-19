@@ -19,6 +19,8 @@ import HistoryDrawer from './HistoryDrawer.vue'
 import { assignLanes } from './lanes'
 import { nextPaletteColour } from './palette'
 import RangeSwitcher from './RangeSwitcher.vue'
+import DeadlineLayer from '../competitions/DeadlineLayer.vue'
+import { deadlinesOf } from '../competitions/competitionsApi'
 import ToastHost from './ToastHost.vue'
 import UndoBar from './UndoBar.vue'
 import UnscheduledTray from './UnscheduledTray.vue'
@@ -38,6 +40,26 @@ const managerOpen = ref(false)
 const managerAdd = ref(false)
 const historyOpen = ref(false)
 const trayOpen = ref(false)
+
+// The competition deadlines layer (UI Design, section 3). Whether it shows is remembered in this browser.
+const DEADLINES_KEY = 'brewtrack.calendar.showDeadlines'
+function readShowDeadlines(): boolean {
+  try {
+    return localStorage.getItem(DEADLINES_KEY) !== 'false'
+  } catch {
+    return true
+  }
+}
+const showDeadlines = ref(readShowDeadlines())
+function setShowDeadlines(value: boolean) {
+  showDeadlines.value = value
+  try {
+    localStorage.setItem(DEADLINES_KEY, String(value))
+  } catch {
+    // Not remembering the choice is harmless.
+  }
+}
+const deadlineMarkers = computed(() => deadlinesOf(store.calendar?.layers.deadlines))
 const lastPointer = ref<PointerKind>('mouse')
 const announcement = ref('')
 const dragPreview = ref<(Preview & { brewId: string | null }) | null>(null)
@@ -492,6 +514,10 @@ onUnmounted(() => {
         <button v-if="store.overlapCount > 0" type="button" class="overlap-count" @click="scrollToFirstOverlap">
           ⚠ {{ store.overlapCount }} overlap{{ store.overlapCount === 1 ? '' : 's' }}
         </button>
+        <label v-if="deadlineMarkers.length > 0 || !showDeadlines" class="layer-toggle">
+          <input type="checkbox" :checked="showDeadlines" @change="setShowDeadlines(($event.target as HTMLInputElement).checked)" />
+          Deadlines
+        </label>
         <span class="spacer" />
         <UndoBar :can-undo="store.canUndo" :can-redo="store.canRedo" @undo="store.undo()" @redo="store.redo()" @history="historyOpen = true" />
       </div>
@@ -554,6 +580,9 @@ onUnmounted(() => {
             @delete="store.deleteBrew($event)"
           />
         </template>
+        <template v-if="showDeadlines && deadlineMarkers.length > 0" #deadlines>
+          <DeadlineLayer :markers="deadlineMarkers" :weeks="store.calendar.weeks" />
+        </template>
         <template #footer>
           <div class="add-row">
             <button type="button" @click="openManager(true)">＋ Add fermenter</button>
@@ -607,6 +636,11 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.layer-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
 .calendar-page {
   display: grid;
   gap: 0.75rem;

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using BrewTrack.Api.Brews;
+using BrewTrack.Api.Competitions;
 using BrewTrack.Api.Common;
 using BrewTrack.Api.Integrations;
 using BrewTrack.Api.Kegs;
@@ -55,6 +56,7 @@ public static class ServiceRegistration
 
         // Platform: export and import. Each module registers its tables after the ones it depends on.
         services.AddSingleton<IExportTable, AuditLogExportTable>();
+        services.AddSingleton<IImportUpgrader, V1ToV2Upgrader>();
         services.AddScoped<ExportService>();
         services.AddScoped<ImportService>();
 
@@ -96,6 +98,9 @@ public static class ServiceRegistration
 
         // Brewfather and the other providers (stage 3).
         services.AddIntegrations();
+
+        // Competitions, Brewer of the Year and notifications (stage 4).
+        services.AddCompetitions();
 
         return services;
     }

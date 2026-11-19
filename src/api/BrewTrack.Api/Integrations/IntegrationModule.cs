@@ -32,6 +32,7 @@ public static class IntegrationModule
         services.AddHostedService(sp => sp.GetRequiredService<SyncScheduler>());
 
         services.AddScoped<IntegrationReader>();
+        services.AddScoped<BrewFromBatch>();
         services.AddScoped<IntegrationValidators>();
         foreach (var command in new[] { typeof(SetOverrideCommand), typeof(KeepOverrideCommand), typeof(ClearOverrideCommand) })
             services.AddScoped(typeof(IValidator<>).MakeGenericType(command), sp => sp.GetRequiredService<IntegrationValidators>());

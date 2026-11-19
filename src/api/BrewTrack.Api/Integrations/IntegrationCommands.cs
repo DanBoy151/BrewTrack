@@ -114,15 +114,19 @@ public sealed class ClearOverrideHandler(BrewTrackDb db) : ICommandHandler<Clear
     }
 }
 
-public sealed class CreateBrewFromBatchHandler(BrewTrackDb db, BrewSupport support) : ICommandHandler<CreateBrewFromBatchCommand, BrewDto>
+/// <summary>
+/// Finds the live brew linked to a cached batch, or makes one (V14). Shared by "create a brew from a batch" and by competition
+/// entries, which accept a batch when the beer was never planned in the app.
+/// </summary>
+public sealed class BrewFromBatch(BrewTrackDb db)
 {
-    public async Task<BrewDto> HandleAsync(CreateBrewFromBatchCommand command, CommandScope scope, CancellationToken ct)
+    /// <returns>The brew, and whether it was just created. A brew that already exists is returned untouched, with nothing audited.</returns>
+    public async Task<(BrewRow Brew, bool Created)> EnsureAsync(string batchId, CommandScope scope, CancellationToken ct)
     {
-        var monday = await support.CurrentMondayAsync(ct);
-        var linked = await db.Brews.FirstOrDefaultAsync(b => b.BfBatchId == command.BatchId && b.DeletedAt == null, ct);
-        if (linked is not null) return BrewDto.From(linked, monday);   // already there: nothing to create, nothing to audit
+        var linked = await db.Brews.FirstOrDefaultAsync(b => b.BfBatchId == batchId && b.DeletedAt == null, ct);
+        if (linked is not null) return (linked, false);
 
-        var batch = await db.BfBatches.AsNoTracking().FirstOrDefaultAsync(b => b.Id == command.BatchId, ct)
+        var batch = await db.BfBatches.AsNoTracking().FirstOrDefaultAsync(b => b.Id == batchId, ct)
             ?? throw AppException.NotFound("That batch is not in the Brewfather copy.");
         var overrides = await db.Overrides.AsNoTracking().Where(o => o.EntityType == OverrideTargets.Batch && o.EntityId == batch.Id).ToListAsync(ct);
         string? Effective(string field) => OverlayRules.Effective(OverlayRules.BatchValue(batch, field), overrides.FirstOrDefault(o => o.Field == field));
@@ -144,6 +148,16 @@ public sealed class CreateBrewFromBatchHandler(BrewTrackDb db, BrewSupport suppo
         db.Brews.Add(row);
         scope.Record("brew", row.Id, AuditActions.Create, null, RowJson.Brew(row));
         await db.SaveChangesAsync(ct);
-        return BrewDto.From(row, monday);
+        return (row, true);
+    }
+}
+
+public sealed class CreateBrewFromBatchHandler(BrewFromBatch fromBatch, BrewSupport support) : ICommandHandler<CreateBrewFromBatchCommand, BrewDto>
+{
+    public async Task<BrewDto> HandleAsync(CreateBrewFromBatchCommand command, CommandScope scope, CancellationToken ct)
+    {
+        var monday = await support.CurrentMondayAsync(ct);
+        var (brew, _) = await fromBatch.EnsureAsync(command.BatchId, scope, ct);
+        return BrewDto.From(brew, monday);
     }
 }

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BrewTrack.Api.Brews;
 
 /// <summary>The read side of the brews module: the calendar read model and the plain lists (API Outline, section 5).</summary>
-public sealed class BrewReader(BrewTrackDb db, BrewSupport support)
+public sealed class BrewReader(BrewTrackDb db, BrewSupport support, IEnumerable<IDeadlineLayerSource> deadlineSources)
 {
     public async Task<CalendarResponse> GetCalendarAsync(DateOnly from, DateOnly to, bool includeRetired, CancellationToken cancellationToken)
     {
@@ -48,6 +48,9 @@ public sealed class BrewReader(BrewTrackDb db, BrewSupport support)
         var overlaps = BrewRules.OverlapGroups(brewRows.Select(b => (b.Id, b.Slot!.Value)))
             .Select(g => new CalendarOverlap(g.FermenterId, g.BrewIds, g.FromWeek, g.ToWeek)).ToList();
 
+        var deadlines = new List<object>();
+        foreach (var source in deadlineSources) deadlines.AddRange(await source.DeadlinesAsync(from, rangeEnd, cancellationToken));
+
         return new CalendarResponse(
             from, to, weeks,
             fermenterRows.Select(FermenterDto.From).ToList(),
@@ -55,7 +58,7 @@ public sealed class BrewReader(BrewTrackDb db, BrewSupport support)
             overlaps,
             unscheduled.Select(b => BrewDto.From(b, today)).ToList(),
             unscheduled.Count,
-            new CalendarLayers([]));
+            new CalendarLayers(deadlines));
     }
 
     public async Task<IReadOnlyList<FermenterDto>> ListFermentersAsync(bool includeRetired, CancellationToken cancellationToken)

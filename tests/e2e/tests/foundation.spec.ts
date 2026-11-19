@@ -58,7 +58,7 @@ test('export downloads a versioned JSON file', async ({ page }) => {
   const chunks: Buffer[] = []
   for await (const chunk of stream) chunks.push(chunk as Buffer)
   const exported = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-  expect(exported.format_version).toBe(1)
+  expect(exported.format_version).toBe(2)
   expect(Object.keys(exported.settings)).toContain('units.system')
 })
 

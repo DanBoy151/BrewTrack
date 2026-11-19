@@ -35,6 +35,7 @@ public sealed class ApiFactory(string connectionString, FakeClock clock, string 
         builder.UseSetting("Backup:Directory", BackupDirectory);
         builder.UseSetting("Platform:DefaultTimeZone", "UTC");
         builder.UseSetting("Sync:SchedulerEnabled", "false");   // the tests run syncs by hand
+        builder.UseSetting("Notifications:SchedulerEnabled", "false");   // the tests evaluate by hand
         builder.UseSetting("Brewfather:BaseUrl", "http://brewfather-stub.test/v2");
         builder.UseSetting("Brewfather:MaxCallsPerHour", maxCallsPerHour.ToString());
         if (brewfather)

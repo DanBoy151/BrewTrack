@@ -239,6 +239,13 @@ All the items above are built, with the tests above at all four levels (393 back
 ### Exit criteria
 The competition spreadsheet is replaced, and deadlines appear on the calendar and notify once.
 
+### Stage 4 as built
+
+Built: competitions with the deadline chain, entries (from a brew or a cached batch), results and scoresheet links, the medal tally, Brewer of the Year, the deadlines layer on the brew calendar (toggle remembered in the browser, and the separate view is the Competitions page), the reminders pop-up and list, and export format 2 with an upgrader from version 1. Test counts: 412 backend unit, 335 integration, 650 frontend, 51 end to end.
+
+Decisions taken while building: reads recalculate every date that is not manual (a changed lead setting never leaves a stale date); notifications are evaluated every 15 minutes and on read rather than hooked into every command; a deadline that has already passed never gets a new reminder (V23).
+
+
 ---
 
 ## 8. Stage 5: Ingredient dashboard

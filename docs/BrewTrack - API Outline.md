@@ -528,6 +528,29 @@ Errors: `IMPORT_FORMAT_UNSUPPORTED` (newer than this app), `IMPORT_INVALID` (wit
 
 ---
 
+## 11b. Competitions (step 4, as built)
+
+| Method | Path | Purpose | Notes |
+|--------|------|---------|-------|
+| `GET` | `/api/competitions` | The competitions, newest season first | Query `includeRetired`, `year`. Each carries the dates that apply, the proposed ones, whether each derived date is manual, and `entryCount`. |
+| `POST` | `/api/competitions` | Add one | `conditionBy` and `brewBy` are only dates the user typed. Null means use the proposed date. |
+| `GET`, `PUT` | `/api/competitions/{id}` | Read, edit | `PUT` needs the `version`. A date sent is manual, and a date left null follows the shipping deadline. |
+| `POST` | `/api/competitions/{id}/retire`, `/restore` | Archive, bring back | |
+| `POST` | `/api/competitions/{id}/reset-deadlines` | Hand dates back to the calculation | Body `fields`: `conditionBy`, `brewBy`. |
+| `GET`, `POST` | `/api/competition-entries` | List, enter a beer | Query `competitionId`, `brewId`, `includeRetired`. `POST` takes a `brewId` or a `bfBatchId` (a brew is made from the batch if there is none). Warns `COMPETITION_ENTRY_LIMIT`, `ENTRY_DUPLICATE` and `ENTRY_DEADLINE_PASSED`, never blocks. |
+| `GET`, `PUT` | `/api/competition-entries/{id}` | Read, edit | A judged entry stays judged. |
+| `PUT` | `/api/competition-entries/{id}/result` | Record or clear a result | Medal, placing, score, notes. With nothing in it the result is cleared and the entry goes back to `entered`. |
+| `POST` | `/api/competition-entries/{id}/retire`, `/restore` | Withdraw, bring back | |
+| `POST`, `DELETE` | `/api/scoresheet-links`, `/{id}` | Add or remove a link | http or https only. A repeated link is `SCORESHEET_EXISTS`. |
+| `GET` | `/api/medals` | The medal tally | Query `year`, `competitionId`. No filter is all time. Lists the seasons that have a competition. |
+| `GET` | `/api/boty` | Brewer of the Year | Query `year` (default the current year). Only competitions that count. |
+| `GET` | `/api/notifications` | The reminders | Query `popups=true` for those still due a pop-up. Evaluates the deadlines first. |
+| `POST` | `/api/notifications/shown` | Mark pop-ups shown | Body `ids`. |
+
+The calendar's `layers.deadlines` now lists a marker per brew-by, condition-by, shipping and entry date of each active competition in view, each with its `weekStart`.
+
+---
+
 ## 12. Step Mapping
 
 | Step | Endpoints delivered |

@@ -24,6 +24,16 @@ public sealed class SettingsService(BrewTrackDb db, SettingsCatalog catalog, ICl
         return catalog.Definitions.TryGetValue(key, out var def) && def.Default() is JsonValue d && d.TryGetValue<int>(out var fallback) ? fallback : 0;
     }
 
+    /// <summary>Points per medal for Brewer of the Year, or 3, 2, 1 when the setting is missing.</summary>
+    public async Task<Competitions.BotyPoints> GetBotyPointsAsync(CancellationToken cancellationToken)
+    {
+        var row = await db.Settings.AsNoTracking().FirstOrDefaultAsync(x => x.Key == "competition.boty_points", cancellationToken);
+        if (row is null) return Competitions.BotyPoints.Default;
+        var root = JsonDocument.Parse(row.Value).RootElement;
+        int Read(string name, int fallback) => root.TryGetProperty(name, out var p) && p.TryGetInt32(out var n) ? n : fallback;
+        return new Competitions.BotyPoints(Read("gold", 3), Read("silver", 2), Read("bronze", 1));
+    }
+
     /// <summary>One setting as text, or null when it is not there.</summary>
     public async Task<string?> GetStringAsync(string key, CancellationToken cancellationToken)
     {

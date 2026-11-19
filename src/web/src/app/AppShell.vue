@@ -2,6 +2,8 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { useSettingsStore } from '../features/settings/settingsStore'
+import NotificationHost from '../features/competitions/NotificationHost.vue'
+import { useNotificationStore } from '../features/competitions/notificationStore'
 import ConnectivityBanner from './ConnectivityBanner.vue'
 import UnreachableScreen from './UnreachableScreen.vue'
 import { useStatusStore } from './statusStore'
@@ -11,6 +13,7 @@ const route = useRoute()
 const status = useStatusStore()
 const settings = useSettingsStore()
 const theme = useThemeStore()
+const notifications = useNotificationStore()
 
 const themeLabel = computed(() => ({ system: 'System', light: 'Light', dark: 'Dark' })[theme.preference])
 
@@ -33,7 +36,9 @@ onUnmounted(() => status.stop())
       <RouterLink to="/brews">Brews</RouterLink>
       <RouterLink to="/kegs">Kegs</RouterLink>
       <RouterLink to="/taps">Taps</RouterLink>
+      <RouterLink to="/competitions">Competitions</RouterLink>
       <RouterLink to="/batches">Brewfather</RouterLink>
+      <RouterLink to="/notifications" aria-label="Reminders">Reminders<span v-if="notifications.upcomingCount > 0" class="count">{{ notifications.upcomingCount }}</span></RouterLink>
       <RouterLink to="/settings">Settings</RouterLink>
     </nav>
     <button
@@ -46,6 +51,7 @@ onUnmounted(() => status.stop())
     </button>
   </header>
   <ConnectivityBanner />
+  <NotificationHost v-if="status.reachable" />
   <main :class="{ wide: route.meta.wide === true }">
     <UnreachableScreen v-if="!status.reachable" />
     <RouterView v-else />
@@ -77,6 +83,15 @@ nav a {
   text-decoration: none;
   padding: 0.25rem 0.5rem;
   border-radius: 0.4rem;
+}
+nav .count {
+  margin-left: 0.35rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 0.6rem;
+  padding: 0 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 nav a.router-link-exact-active {
   color: var(--accent);
