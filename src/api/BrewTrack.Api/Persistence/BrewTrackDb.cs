@@ -1,4 +1,5 @@
 using BrewTrack.Api.Brews;
+using BrewTrack.Api.Competitions;
 using BrewTrack.Api.Integrations;
 using BrewTrack.Api.Kegs;
 using BrewTrack.Api.Taps;
@@ -49,6 +50,14 @@ public sealed class BrewTrackDb(DbContextOptions<BrewTrackDb> options) : DbConte
     public DbSet<ProviderHealthRow> ProviderHealth => Set<ProviderHealthRow>();
 
     public DbSet<OverrideRow> Overrides => Set<OverrideRow>();
+
+    public DbSet<CompetitionRow> Competitions => Set<CompetitionRow>();
+
+    public DbSet<CompetitionEntryRow> CompetitionEntries => Set<CompetitionEntryRow>();
+
+    public DbSet<ScoresheetLinkRow> ScoresheetLinks => Set<ScoresheetLinkRow>();
+
+    public DbSet<NotificationRow> Notifications => Set<NotificationRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -122,6 +131,65 @@ public sealed class BrewTrackDb(DbContextOptions<BrewTrackDb> options) : DbConte
         ConfigureKegs(modelBuilder);
         ConfigureTaps(modelBuilder);
         ConfigureIntegrations(modelBuilder);
+        ConfigureCompetitions(modelBuilder);
+    }
+
+    private static void ConfigureCompetitions(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<CompetitionRow>(e =>
+        {
+            e.ToTable("competition", t =>
+            {
+                t.HasCheckConstraint("ck_competition_fee", "entry_fee IS NULL OR entry_fee >= 0");
+                t.HasCheckConstraint("ck_competition_max_entries", "max_entries IS NULL OR max_entries > 0");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Name).IsRequired();
+            e.Property(x => x.EntryFee).HasPrecision(8, 2);
+            e.Property(x => x.Version).IsRowVersion();
+        });
+
+        modelBuilder.Entity<CompetitionEntryRow>(e =>
+        {
+            e.ToTable("competition_entry", t =>
+            {
+                t.HasCheckConstraint("ck_competition_entry_status", "status in ('planned','entered','judged')");
+                t.HasCheckConstraint("ck_competition_entry_medal", "medal IS NULL OR medal in ('gold','silver','bronze')");
+                t.HasCheckConstraint("ck_competition_entry_result_judged",
+                    "status = 'judged' OR (medal IS NULL AND \"placing\" IS NULL AND score IS NULL AND result_notes IS NULL)");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Score).HasPrecision(5, 2);
+            e.Property(x => x.Version).IsRowVersion();
+            e.HasOne<CompetitionRow>().WithMany().HasForeignKey(x => x.CompetitionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<BrewRow>().WithMany().HasForeignKey(x => x.BrewId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.CompetitionId);
+            e.HasIndex(x => x.BrewId);
+        });
+
+        modelBuilder.Entity<ScoresheetLinkRow>(e =>
+        {
+            e.ToTable("scoresheet_link");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Url).IsRequired();
+            e.HasOne<CompetitionEntryRow>().WithMany().HasForeignKey(x => x.EntryId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.EntryId, x.Url }).IsUnique();
+        });
+
+        modelBuilder.Entity<NotificationRow>(e =>
+        {
+            e.ToTable("notification", t => t.HasCheckConstraint("ck_notification_kind",
+                "kind in ('brew_by','condition_by','package_by','entry_deadline','shipping_deadline','keg_loan_return')"));
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Kind).IsRequired();
+            e.Property(x => x.SourceType).IsRequired();
+            e.Property(x => x.Title).IsRequired();
+            e.HasIndex(x => new { x.Kind, x.SourceId, x.DueDate }).IsUnique().HasDatabaseName("ux_notification_deadline");
+        });
     }
 
     private static void ConfigureKegs(ModelBuilder modelBuilder)

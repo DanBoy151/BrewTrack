@@ -187,6 +187,283 @@ namespace BrewTrack.Api.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BrewTrack.Api.Competitions.CompetitionEntryRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BrewId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("brew_id");
+
+                    b.Property<string>("Category")
+                        .HasColumnType("text")
+                        .HasColumnName("category");
+
+                    b.Property<Guid>("CompetitionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("competition_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Medal")
+                        .HasColumnType("text")
+                        .HasColumnName("medal");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<int?>("Placing")
+                        .HasColumnType("integer")
+                        .HasColumnName("placing");
+
+                    b.Property<string>("ResultNotes")
+                        .HasColumnType("text")
+                        .HasColumnName("result_notes");
+
+                    b.Property<DateTimeOffset?>("RetiredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retired_at");
+
+                    b.Property<decimal?>("Score")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("score");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_competition_entry");
+
+                    b.HasIndex("BrewId")
+                        .HasDatabaseName("ix_competition_entry_brew_id");
+
+                    b.HasIndex("CompetitionId")
+                        .HasDatabaseName("ix_competition_entry_competition_id");
+
+                    b.ToTable("competition_entry", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_competition_entry_medal", "medal IS NULL OR medal in ('gold','silver','bronze')");
+
+                            t.HasCheckConstraint("ck_competition_entry_result_judged", "status = 'judged' OR (medal IS NULL AND \"placing\" IS NULL AND score IS NULL AND result_notes IS NULL)");
+
+                            t.HasCheckConstraint("ck_competition_entry_status", "status in ('planned','entered','judged')");
+                        });
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Competitions.CompetitionRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly?>("BrewBy")
+                        .HasColumnType("date")
+                        .HasColumnName("brew_by");
+
+                    b.Property<bool>("BrewByIsManual")
+                        .HasColumnType("boolean")
+                        .HasColumnName("brew_by_is_manual");
+
+                    b.Property<DateOnly?>("ConditionBy")
+                        .HasColumnType("date")
+                        .HasColumnName("condition_by");
+
+                    b.Property<bool>("ConditionByIsManual")
+                        .HasColumnType("boolean")
+                        .HasColumnName("condition_by_is_manual");
+
+                    b.Property<bool>("CountsTowardBoty")
+                        .HasColumnType("boolean")
+                        .HasColumnName("counts_toward_boty");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("EligibleStyles")
+                        .HasColumnType("text")
+                        .HasColumnName("eligible_styles");
+
+                    b.Property<DateOnly?>("EntryDeadline")
+                        .HasColumnType("date")
+                        .HasColumnName("entry_deadline");
+
+                    b.Property<decimal?>("EntryFee")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasColumnName("entry_fee");
+
+                    b.Property<string>("FeeCurrency")
+                        .HasColumnType("text")
+                        .HasColumnName("fee_currency");
+
+                    b.Property<DateOnly?>("JudgingDate")
+                        .HasColumnType("date")
+                        .HasColumnName("judging_date");
+
+                    b.Property<string>("Location")
+                        .HasColumnType("text")
+                        .HasColumnName("location");
+
+                    b.Property<int?>("MaxEntries")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_entries");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<DateTimeOffset?>("RetiredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retired_at");
+
+                    b.Property<DateOnly?>("ShippingDeadline")
+                        .HasColumnType("date")
+                        .HasColumnName("shipping_deadline");
+
+                    b.Property<string>("ShippingDetails")
+                        .HasColumnType("text")
+                        .HasColumnName("shipping_details");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("Website")
+                        .HasColumnType("text")
+                        .HasColumnName("website");
+
+                    b.HasKey("Id")
+                        .HasName("pk_competition");
+
+                    b.ToTable("competition", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_competition_fee", "entry_fee IS NULL OR entry_fee >= 0");
+
+                            t.HasCheckConstraint("ck_competition_max_entries", "max_entries IS NULL OR max_entries > 0");
+                        });
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Competitions.NotificationRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Detail")
+                        .HasColumnType("text")
+                        .HasColumnName("detail");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset?>("ShownAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("shown_at");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_type");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notification");
+
+                    b.HasIndex("Kind", "SourceId", "DueDate")
+                        .IsUnique()
+                        .HasDatabaseName("ux_notification_deadline");
+
+                    b.ToTable("notification", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_notification_kind", "kind in ('brew_by','condition_by','package_by','entry_deadline','shipping_deadline','keg_loan_return')");
+                        });
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Competitions.ScoresheetLinkRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entry_id");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("text")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("url");
+
+                    b.HasKey("Id")
+                        .HasName("pk_scoresheet_link");
+
+                    b.HasIndex("EntryId", "Url")
+                        .IsUnique()
+                        .HasDatabaseName("ix_scoresheet_link_entry_id_url");
+
+                    b.ToTable("scoresheet_link", (string)null);
+                });
+
             modelBuilder.Entity("BrewTrack.Api.Integrations.BfBatchRow", b =>
                 {
                     b.Property<string>("Id")
@@ -1114,6 +1391,33 @@ namespace BrewTrack.Api.Persistence.Migrations
                         .HasForeignKey("FermenterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_brew_fermenter_fermenter_id");
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Competitions.CompetitionEntryRow", b =>
+                {
+                    b.HasOne("BrewTrack.Api.Brews.BrewRow", null)
+                        .WithMany()
+                        .HasForeignKey("BrewId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_competition_entry_brew_brew_id");
+
+                    b.HasOne("BrewTrack.Api.Competitions.CompetitionRow", null)
+                        .WithMany()
+                        .HasForeignKey("CompetitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_competition_entry_competition_competition_id");
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Competitions.ScoresheetLinkRow", b =>
+                {
+                    b.HasOne("BrewTrack.Api.Competitions.CompetitionEntryRow", null)
+                        .WithMany()
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_scoresheet_link_competition_entry_entry_id");
                 });
 
             modelBuilder.Entity("BrewTrack.Api.Kegs.KegFillRow", b =>

@@ -37,6 +37,13 @@ public sealed record CalendarOverlap(Guid FermenterId, IReadOnlyList<Guid> BrewI
 
 public sealed record CalendarLayers(IReadOnlyList<object> Deadlines);
 
+/// <summary>Supplies the deadline markers for the weeks in view. The competitions module implements it, so the brews module does not depend on it.</summary>
+public interface IDeadlineLayerSource
+{
+    /// <param name="toExclusive">The first day after the last week shown.</param>
+    Task<IReadOnlyList<object>> DeadlinesAsync(DateOnly from, DateOnly toExclusive, CancellationToken cancellationToken);
+}
+
 public sealed record CalendarResponse(
     DateOnly From, DateOnly To, IReadOnlyList<CalendarWeek> Weeks, IReadOnlyList<FermenterDto> Fermenters,
     IReadOnlyList<BrewDto> Brews, IReadOnlyList<CalendarOverlap> Overlaps, IReadOnlyList<BrewDto> Unscheduled,

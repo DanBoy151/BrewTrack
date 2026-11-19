@@ -17,9 +17,9 @@ public class ExportImportTests
     private static JsonObject Document(int version) => new() { ["format_version"] = version };
 
     [Fact]
-    public void The_current_export_format_is_version_1()
+    public void The_current_export_format_is_version_2()
     {
-        ExportFormat.CurrentVersion.ShouldBe(1);
+        ExportFormat.CurrentVersion.ShouldBe(2);
     }
 
     [Fact]

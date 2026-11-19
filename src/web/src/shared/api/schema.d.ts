@@ -1092,10 +1092,270 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/competitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["competitions_list"];
+        put?: never;
+        post: operations["competitions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competitions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["competitions_get"];
+        put: operations["competitions_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competitions/{id}/reset-deadlines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["competitions_reset_deadlines"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competitions/{id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["competitions_retire"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competitions/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["competitions_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competition-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["competition_entries_list"];
+        put?: never;
+        post: operations["competition_entries_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competition-entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["competition_entries_get"];
+        put: operations["competition_entries_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competition-entries/{id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["competition_entries_result"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competition-entries/{id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["competition_entries_retire"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/competition-entries/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["competition_entries_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scoresheet-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["scoresheet_links_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scoresheet-links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["scoresheet_links_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/medals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["medals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["boty_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notifications_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/shown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["notifications_shown"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AnonymousTypeOfint: {
+            /** Format: int32 */
+            marked: number;
+        };
         AssignmentDto: {
             /** Format: uuid */
             id: string;
@@ -1233,6 +1493,38 @@ export interface components {
             retiredAt: null | string;
             version: string;
         };
+        BotyDto: {
+            /** Format: int32 */
+            year: number;
+            pointsPerMedal: components["schemas"]["BotyPoints"];
+            /** Format: int32 */
+            totalPoints: number;
+            medals: components["schemas"]["MedalCounts"];
+            /** Format: int32 */
+            competitions: number;
+            entries: components["schemas"]["BotyEntryDto"][];
+            years: number[];
+        };
+        BotyEntryDto: {
+            /** Format: uuid */
+            entryId: string;
+            /** Format: uuid */
+            competitionId: string;
+            competitionName: string;
+            brewName: string;
+            category: null | string;
+            medal: string;
+            /** Format: int32 */
+            points: number;
+        };
+        BotyPoints: {
+            /** Format: int32 */
+            gold: number;
+            /** Format: int32 */
+            silver: number;
+            /** Format: int32 */
+            bronze: number;
+        };
         BrewCreateRequest: {
             name: string;
             style: null | string;
@@ -1366,10 +1658,22 @@ export interface components {
             data: null | components["schemas"]["ClearResult"];
             warnings: components["schemas"]["Warning"][];
         };
+        CommandEnvelopeOfCompetitionDto: {
+            /** Format: uuid */
+            commandId: string;
+            data: null | components["schemas"]["CompetitionDto"];
+            warnings: components["schemas"]["Warning"][];
+        };
         CommandEnvelopeOfDictionaryOfstringAndJsonElement: {
             /** Format: uuid */
             commandId: string;
             data: null | Record<string, never>;
+            warnings: components["schemas"]["Warning"][];
+        };
+        CommandEnvelopeOfEntryDto: {
+            /** Format: uuid */
+            commandId: string;
+            data: null | components["schemas"]["EntryDto"];
             warnings: components["schemas"]["Warning"][];
         };
         CommandEnvelopeOfFermenterDto: {
@@ -1450,6 +1754,12 @@ export interface components {
             data: null | components["schemas"]["QueueItemDto"];
             warnings: components["schemas"]["Warning"][];
         };
+        CommandEnvelopeOfScoresheetDto: {
+            /** Format: uuid */
+            commandId: string;
+            data: null | components["schemas"]["ScoresheetDto"];
+            warnings: components["schemas"]["Warning"][];
+        };
         CommandEnvelopeOfTapDto: {
             /** Format: uuid */
             commandId: string;
@@ -1462,9 +1772,144 @@ export interface components {
             data: null | components["schemas"]["UndoResult"];
             warnings: components["schemas"]["Warning"][];
         };
+        CompetitionDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            location: null | string;
+            website: null | string;
+            /** Format: double */
+            entryFee: null | number;
+            feeCurrency: null | string;
+            /** Format: int32 */
+            maxEntries: null | number;
+            shippingDetails: null | string;
+            eligibleStyles: null | string;
+            /** Format: date */
+            entryDeadline: null | string;
+            /** Format: date */
+            judgingDate: null | string;
+            /** Format: date */
+            shippingDeadline: null | string;
+            /** Format: date */
+            conditionBy: null | string;
+            conditionByIsManual: boolean;
+            /** Format: date */
+            proposedConditionBy: null | string;
+            /** Format: date */
+            brewBy: null | string;
+            brewByIsManual: boolean;
+            /** Format: date */
+            proposedBrewBy: null | string;
+            countsTowardBoty: boolean;
+            notes: null | string;
+            /** Format: int32 */
+            seasonYear: number;
+            /** Format: int32 */
+            entryCount: number;
+            /** Format: date-time */
+            retiredAt: null | string;
+            version: string;
+        };
+        CompetitionRequest: {
+            name: string;
+            location: null | string;
+            website: null | string;
+            /** Format: double */
+            entryFee: null | number;
+            feeCurrency: null | string;
+            /** Format: int32 */
+            maxEntries: null | number;
+            shippingDetails: null | string;
+            eligibleStyles: null | string;
+            /** Format: date */
+            entryDeadline: null | string;
+            /** Format: date */
+            judgingDate: null | string;
+            /** Format: date */
+            shippingDeadline: null | string;
+            /** Format: date */
+            conditionBy: null | string;
+            /** Format: date */
+            brewBy: null | string;
+            countsTowardBoty: null | boolean;
+            notes: null | string;
+        };
+        CompetitionUpdateRequest: {
+            name: string;
+            location: null | string;
+            website: null | string;
+            /** Format: double */
+            entryFee: null | number;
+            feeCurrency: null | string;
+            /** Format: int32 */
+            maxEntries: null | number;
+            shippingDetails: null | string;
+            eligibleStyles: null | string;
+            /** Format: date */
+            entryDeadline: null | string;
+            /** Format: date */
+            judgingDate: null | string;
+            /** Format: date */
+            shippingDeadline: null | string;
+            /** Format: date */
+            conditionBy: null | string;
+            /** Format: date */
+            brewBy: null | string;
+            countsTowardBoty: null | boolean;
+            notes: null | string;
+            version: string;
+        };
         EmptyFillRequest: {
             /** Format: date */
             emptiedWeek: null | string;
+            version: string;
+        };
+        EntryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            competitionId: string;
+            competitionName: string;
+            /** Format: int32 */
+            seasonYear: number;
+            countsTowardBoty: boolean;
+            /** Format: uuid */
+            brewId: string;
+            brewName: string;
+            colour: null | string;
+            category: null | string;
+            status: string;
+            medal: null | string;
+            /** Format: int32 */
+            placing: null | number;
+            /** Format: double */
+            score: null | number;
+            resultNotes: null | string;
+            notes: null | string;
+            /** Format: int32 */
+            points: number;
+            scoresheets: components["schemas"]["ScoresheetDto"][];
+            /** Format: date-time */
+            retiredAt: null | string;
+            version: string;
+        };
+        EntryRequest: {
+            /** Format: uuid */
+            competitionId: string;
+            /** Format: uuid */
+            brewId: null | string;
+            bfBatchId: null | string;
+            category: null | string;
+            status: null | string;
+            notes: null | string;
+        };
+        EntryUpdateRequest: {
+            /** Format: uuid */
+            competitionId: string;
+            category: null | string;
+            status: string;
+            notes: null | string;
             version: string;
         };
         FermenterDto: {
@@ -1783,6 +2228,54 @@ export interface components {
             name: string;
             version: string;
         };
+        MedalCounts: {
+            /** Format: int32 */
+            gold: number;
+            /** Format: int32 */
+            silver: number;
+            /** Format: int32 */
+            bronze: number;
+            /** Format: int32 */
+            total?: number;
+        };
+        MedalRow: {
+            /** Format: uuid */
+            competitionId: string;
+            competitionName: string;
+            /** Format: int32 */
+            seasonYear: number;
+            countsTowardBoty: boolean;
+            medals: components["schemas"]["MedalCounts"];
+        };
+        MedalTallyDto: {
+            /** Format: int32 */
+            year: null | number;
+            /** Format: uuid */
+            competitionId: null | string;
+            totals: components["schemas"]["MedalCounts"];
+            byCompetition: components["schemas"]["MedalRow"][];
+            years: number[];
+        };
+        NotificationDto: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            sourceType: string;
+            /** Format: uuid */
+            sourceId: string;
+            /** Format: date */
+            dueDate: string;
+            title: string;
+            detail: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            shownAt: null | string;
+            /** Format: int32 */
+            daysLeft: number;
+            passed: boolean;
+            popUp: boolean;
+        };
         OnTapDto: {
             /** Format: uuid */
             tapId: string;
@@ -1922,10 +2415,40 @@ export interface components {
         ReorderRequest: {
             ids: string[];
         };
+        ResetDeadlinesRequest: {
+            fields: string[];
+            version: string;
+        };
+        ResultRequest: {
+            medal: null | string;
+            /** Format: int32 */
+            placing: null | number;
+            /** Format: double */
+            score: null | number;
+            resultNotes: null | string;
+            version: string;
+        };
         ReturnLoanRequest: {
             /** Format: date */
             returnedOn: null | string;
             version: string;
+        };
+        ScoresheetDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            entryId: string;
+            url: string;
+            title: null | string;
+        };
+        ScoresheetRequest: {
+            /** Format: uuid */
+            entryId: string;
+            url: string;
+            title: null | string;
+        };
+        ShownRequest: {
+            ids: string[];
         };
         SplitFillItem: {
             /** Format: uuid */
@@ -5425,6 +5948,784 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    competitions_list: {
+        parameters: {
+            query?: {
+                includeRetired?: boolean;
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionDto"][];
+                };
+            };
+        };
+    };
+    competitions_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompetitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfCompetitionDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    competitions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    competitions_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompetitionUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfCompetitionDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    competitions_reset_deadlines: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetDeadlinesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfCompetitionDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    competitions_retire: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfCompetitionDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    competitions_restore: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfCompetitionDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    competition_entries_list: {
+        parameters: {
+            query?: {
+                competitionId?: string;
+                brewId?: string;
+                includeRetired?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryDto"][];
+                };
+            };
+        };
+    };
+    competition_entries_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfEntryDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    competition_entries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    competition_entries_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfEntryDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    competition_entries_result: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResultRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfEntryDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    competition_entries_retire: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfEntryDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    competition_entries_restore: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfEntryDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    scoresheet_links_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScoresheetRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfScoresheetDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    scoresheet_links_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfScoresheetDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    medals_get: {
+        parameters: {
+            query?: {
+                year?: number;
+                competitionId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedalTallyDto"];
+                };
+            };
+        };
+    };
+    boty_get: {
+        parameters: {
+            query?: {
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotyDto"];
+                };
+            };
+        };
+    };
+    notifications_list: {
+        parameters: {
+            query?: {
+                popups?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationDto"][];
+                };
+            };
+        };
+    };
+    notifications_shown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShownRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnonymousTypeOfint"];
                 };
             };
         };

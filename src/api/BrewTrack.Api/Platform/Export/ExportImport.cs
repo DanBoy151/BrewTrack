@@ -23,7 +23,7 @@ public static class AppInfo
 public static class ExportFormat
 {
     /// <summary>Raised whenever a table or column changes incompatibly. An upgrader is added for each step.</summary>
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 }
 
 public sealed class BackupOptions
@@ -37,6 +37,24 @@ public interface IImportUpgrader
     int FromVersion { get; }
 
     void Upgrade(JsonObject document);
+}
+
+/// <summary>
+/// Version 1 to 2 (stage 4): competitions, entries, scoresheet links and notifications arrive. An older file has none of them,
+/// so each becomes an empty table, and the file then reads exactly like a current one.
+/// </summary>
+public sealed class V1ToV2Upgrader : IImportUpgrader
+{
+    public static readonly string[] NewTables = ["competition", "competition_entry", "scoresheet_link", "notification"];
+
+    public int FromVersion => 1;
+
+    public void Upgrade(JsonObject document)
+    {
+        var data = document["data"] as JsonObject ?? new JsonObject();
+        document["data"] = data;
+        foreach (var table in NewTables) data[table] ??= new JsonArray();
+    }
 }
 
 public static class ImportUpgrades
