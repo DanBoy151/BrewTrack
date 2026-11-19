@@ -1,0 +1,383 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { isoWeekOf } from '../../shared/isoWeek'
+import SessionHistory from '../../shared/ui/SessionHistory.vue'
+import SessionToasts from '../../shared/ui/SessionToasts.vue'
+import UnitDisplay from '../../shared/ui/UnitDisplay.vue'
+import { textColourFor } from '../brews/contrast'
+import UndoBar from '../brews/UndoBar.vue'
+import FillDialog from './FillDialog.vue'
+import KegManager from './KegManager.vue'
+import KegPanel from './KegPanel.vue'
+import { kegsApi, type GridCell, type GridRow, type GridWeek, type Keg, type KegFill, type KegLoan } from './kegsApi'
+import { useKegStore } from './kegStore'
+import LoanDialog from './LoanDialog.vue'
+
+/**
+ * The keg grid (UI Design, keg screens): a row per keg and a column per week, eight weeks at a time. A cell is empty,
+ * newly filled (the week the beer went in) or occupied (the weeks after). Clicking a cell opens its fill, or starts a new
+ * fill for that keg and week. Everything here is also reachable by keyboard, because every cell is a button.
+ */
+const store = useKegStore()
+
+const managerOpen = ref(false)
+const managerAdd = ref(false)
+const historyOpen = ref(false)
+const panelKeg = ref<Keg | null>(null)
+const fillDialog = ref<{ keg: Keg; fill: KegFill | null; week: string | null; key: number } | null>(null)
+const loanDialog = ref<{ keg: Keg; loan: KegLoan | null; key: number } | null>(null)
+let dialogKey = 0
+
+const rangeLabel = computed(() => {
+  const w = store.weeks
+  if (w.length === 0) return ''
+  const first = isoWeekOf(w[0].weekStart)
+  const last = isoWeekOf(w[w.length - 1].weekStart)
+  return first.year === last.year ? `W${first.week}–W${last.week} ${first.year}` : `W${first.week} ${first.year} – W${last.week} ${last.year}`
+})
+
+const STATE_TEXT: Record<string, string> = { empty: 'empty', newlyFilled: 'newly filled', occupied: 'occupied' }
+
+function weekNumber(week: GridWeek): string {
+  return `W${week.isoWeek}`
+}
+
+function shortDate(week: GridWeek): string {
+  return new Date(`${week.weekStart}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).replace(',', '')
+}
+
+function cellLabel(row: GridRow, cell: GridCell, week: GridWeek): string {
+  const base = `${row.keg.name}, week ${week.isoWeek}, ${STATE_TEXT[cell.state] ?? cell.state}`
+  const beer = cell.beer ? ` with ${cell.beer}` : ''
+  return `${base}${beer}${cell.overlap ? ', overlaps another fill' : ''}`
+}
+
+function cellStyle(cell: GridCell) {
+  if (cell.state === 'empty') return {}
+  const colour = cell.colour ?? '#8A8F98'
+  return cell.state === 'newlyFilled'
+    ? { background: colour, color: textColourFor(colour) }
+    : { background: `color-mix(in srgb, ${colour} 45%, var(--surface))`, color: 'var(--text)' }
+}
+
+async function openCell(row: GridRow, cell: GridCell) {
+  if (cell.fillId) {
+    try {
+      const fill = await kegsApi.fill(cell.fillId)
+      fillDialog.value = { keg: row.keg, fill, week: null, key: ++dialogKey }
+    } catch {
+      store.pushToast({ kind: 'error', text: 'Could not open that fill.' })
+    }
+  } else {
+    fillDialog.value = { keg: row.keg, fill: null, week: cell.weekStart, key: ++dialogKey }
+  }
+}
+
+async function openLoan(row: GridRow) {
+  try {
+    const [loan] = await kegsApi.loans({ kegId: row.keg.id, open: true })
+    loanDialog.value = { keg: row.keg, loan: loan ?? null, key: ++dialogKey }
+  } catch {
+    store.pushToast({ kind: 'error', text: 'Could not open that loan.' })
+  }
+}
+
+function fromPanel(action: 'editFill' | 'newFill' | 'loan', value?: KegFill | KegLoan | null) {
+  const keg = panelKeg.value
+  if (!keg) return
+  if (action === 'editFill') fillDialog.value = { keg, fill: value as KegFill, week: null, key: ++dialogKey }
+  else if (action === 'newFill') fillDialog.value = { keg, fill: null, week: null, key: ++dialogKey }
+  else loanDialog.value = { keg, loan: (value as KegLoan | null) ?? null, key: ++dialogKey }
+}
+
+function openManager(add = false) {
+  managerAdd.value = add
+  managerOpen.value = true
+}
+
+async function closeManager() {
+  managerOpen.value = false
+  await store.load()
+}
+
+// Ctrl+Z and Ctrl+Shift+Z, as on the calendar, unless the user is typing in a field.
+function onKey(event: KeyboardEvent) {
+  const target = event.target as HTMLElement | null
+  if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
+  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return
+  event.preventDefault()
+  if (event.shiftKey) void store.redo()
+  else void store.undo()
+}
+
+onMounted(async () => {
+  window.addEventListener('keydown', onKey)
+  store.initialise()
+  await store.load()
+})
+onUnmounted(() => window.removeEventListener('keydown', onKey))
+</script>
+
+<template>
+  <section class="page kegs">
+    <header class="toolbar">
+      <h1>Kegs</h1>
+      <div class="nav">
+        <button type="button" @click="store.goToToday()">Today</button>
+        <button type="button" aria-label="Previous weeks" @click="store.shift(-4)">◀</button>
+        <button type="button" aria-label="Next weeks" @click="store.shift(4)">▶</button>
+        <span class="label" data-testid="range-label" aria-live="polite">{{ rangeLabel }}</span>
+      </div>
+      <label class="check"><input type="checkbox" :checked="store.showRetired" @change="store.setShowRetired(($event.target as HTMLInputElement).checked)" /> Show retired</label>
+      <span class="spacer" />
+      <button type="button" @click="openManager()">Kegs…</button>
+      <UndoBar :can-undo="store.canUndo" :can-redo="store.canRedo" @undo="store.undo()" @redo="store.redo()" @history="historyOpen = true" />
+    </header>
+
+    <p v-if="store.loadError" class="field-error" role="alert">
+      {{ store.loadError }} <button type="button" @click="store.load()">Retry</button>
+    </p>
+    <p v-else-if="!store.grid" class="muted">Loading…</p>
+
+    <div v-else-if="store.rows.length === 0" class="empty card">
+      <h2>No kegs yet</h2>
+      <p class="muted">Add your kegs, then record what is in them week by week.</p>
+      <button type="button" class="primary" @click="openManager(true)">＋ Add keg</button>
+    </div>
+
+    <div v-else class="scroller">
+      <table class="grid" role="grid" aria-label="Keg grid">
+        <thead>
+          <tr>
+            <th scope="col" class="corner">Keg</th>
+            <th v-for="w in store.weeks" :key="w.weekStart" scope="col" class="week" :class="{ current: w.isCurrent }" :aria-current="w.isCurrent ? 'date' : undefined">
+              <span class="wk">{{ weekNumber(w) }}</span>{{ ' ' }}<span class="date muted">{{ shortDate(w) }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in store.rows" :key="row.keg.id" :class="{ retired: !!row.keg.retiredAt }" :aria-label="row.keg.name">
+            <th scope="row" class="keg">
+              <button type="button" class="name" :aria-label="`${row.keg.name} details`" @click="panelKeg = row.keg">{{ row.keg.name }}</button>
+              <span class="meta muted">{{ row.keg.type }} · <UnitDisplay kind="volume" :value="row.keg.volumeL" /></span>
+              <span class="chips">
+                <button v-if="row.loan" type="button" class="chip loan" :class="{ overdue: row.loan.overdue }" @click="openLoan(row)">
+                  {{ row.loan.overdue ? 'Overdue' : 'On loan' }}: {{ row.loan.borrower }}
+                </button>
+                <span v-if="row.onTap" class="chip tap">On {{ row.onTap.tapName }}</span>
+                <span v-if="row.keg.retiredAt" class="chip">Retired</span>
+              </span>
+            </th>
+            <td v-for="(cell, i) in row.cells" :key="cell.weekStart" :class="{ current: store.weeks[i]?.isCurrent }">
+              <button
+                type="button"
+                class="cell"
+                :class="cell.state"
+                :style="cellStyle(cell)"
+                :aria-label="cellLabel(row, cell, store.weeks[i])"
+                @click="openCell(row, cell)"
+              >
+                <span v-if="cell.state === 'newlyFilled'" class="beer">{{ cell.beer }}</span>
+                <span v-if="cell.overlap" class="overlap" title="Two fills cover this week" aria-hidden="true">⚠</span>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p v-if="store.overdueCount > 0" class="overdue-note" role="status">
+      {{ store.overdueCount }} keg{{ store.overdueCount === 1 ? ' is' : 's are' }} overdue to come back.
+    </p>
+
+    <KegPanel v-if="panelKeg" :key="panelKeg.id" :keg="panelKeg" @close="panelKeg = null" @edit-fill="(f) => fromPanel('editFill', f)" @new-fill="fromPanel('newFill')" @loan="(l) => fromPanel('loan', l)" />
+    <FillDialog v-if="fillDialog" :key="fillDialog.key" :keg="fillDialog.keg" :fill="fillDialog.fill" :week="fillDialog.week" @close="fillDialog = null" />
+    <LoanDialog v-if="loanDialog" :key="loanDialog.key" :keg="loanDialog.keg" :loan="loanDialog.loan" @close="loanDialog = null" />
+    <KegManager v-if="managerOpen" :start-adding="managerAdd" @close="closeManager" />
+    <SessionHistory
+      v-if="historyOpen"
+      :entity-types="['keg', 'keg_fill', 'keg_loan']"
+      :latest-command-id="store.undoStack[store.undoStack.length - 1]"
+      :can-undo="store.canUndo"
+      title="Keg history"
+      @close="historyOpen = false"
+      @undo="store.undo()"
+    />
+    <SessionToasts :toasts="store.toasts" @dismiss="store.dismissToast" @undo="store.undo" @reload="store.load()" />
+  </section>
+</template>
+
+<style scoped>
+.page {
+  display: grid;
+  gap: 0.75rem;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+h1,
+h2 {
+  margin: 0;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.label {
+  margin-left: 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+.check {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.spacer {
+  flex: 1;
+}
+.empty {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  padding: 1.25rem;
+}
+.scroller {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+.grid {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 52rem;
+  table-layout: fixed;
+}
+.grid th,
+.grid td {
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  padding: 0;
+}
+.corner,
+.keg {
+  width: 13rem;
+  text-align: left;
+  padding: 0.4rem 0.6rem;
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+.week {
+  padding: 0.3rem 0.2rem;
+  text-align: center;
+  font-weight: 600;
+}
+.week .wk,
+.week .date {
+  display: block;
+  font-size: 0.85rem;
+}
+.week .date {
+  font-weight: 400;
+}
+.week.current,
+td.current {
+  background: var(--accent-soft);
+}
+.keg {
+  display: grid;
+  gap: 0.15rem;
+  font-weight: 400;
+}
+.keg .name {
+  justify-self: start;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: underline;
+}
+.meta {
+  font-size: 0.85rem;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.chip {
+  font-size: 0.78rem;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  min-height: 0;
+}
+.chip.overdue {
+  border-color: var(--warn-line);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-weight: 600;
+}
+tr.retired .keg {
+  background: var(--surface-2);
+}
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  width: 100%;
+  height: 3rem;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.8rem;
+  overflow: hidden;
+  position: relative;
+  padding: 0 0.2rem;
+}
+.cell.newlyFilled {
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--text);
+}
+.cell .beer {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cell:hover:not(:disabled) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.overlap {
+  color: var(--warn);
+  font-weight: 700;
+}
+.overdue-note {
+  margin: 0;
+  color: var(--warn);
+}
+@media (max-width: 40rem) {
+  .corner,
+  .keg {
+    width: 9rem;
+  }
+  .cell {
+    height: 44px;
+  }
+  button {
+    min-height: 44px;
+  }
+  .chip {
+    min-height: 0;
+  }
+}
+</style>

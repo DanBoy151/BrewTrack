@@ -286,6 +286,8 @@ Keg grid cells (K3), per keg and ISO week:
 | Occupied | The week is after `filled_week` and inside the fill's occupied range. |
 | Empty | No fill covers the week. |
 
+Constraints: all three week columns are Mondays, `expected_empty_week` and `emptied_week` are not before `filled_week`, and `(status = 'emptied') = (emptied_week IS NOT NULL)`, so a fill is emptied exactly when it has an emptied week.
+
 Two fills overlapping on the same keg is **not blocked** (there is no lifecycle, K4). The grid shows a warning marker, like the calendar does.
 
 Indexes: `(keg_id, filled_week)`, `(brew_id)`.

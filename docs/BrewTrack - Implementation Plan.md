@@ -1,7 +1,7 @@
 # BrewTrack - Implementation Plan
 
-Version: 0.2 (stages 0 and 1 built)
-Date: 2026-11-18
+Version: 0.3 (stages 0 to 2 built)
+Date: 2026-11-19
 Purpose: turn the delivery roadmap (High Level Architecture, section 10) into stages, say what is built in each, and say how each stage is tested at three levels: backend, frontend and integration.
 Inputs: `BrewTrack - High Level Architecture.md` (v0.3), `BrewTrack - Data Model.md`, `BrewTrack - API Outline.md`, `BrewTrack - Brew Calendar UI Design.md`, `BrewTrack - Brewfather Spike Findings.md` (v0.2).
 
@@ -20,7 +20,7 @@ This is a draft. Items marked **Proposed** are my suggestions for you to accept 
 |-------|-------------|------|------------|
 | 0 | Foundation and delivery setup (**built**) | L | none |
 | 1 | Brew calendar and fermenters (**built**) | L | 0 |
-| 2 | Kegs and taps | L | 1 |
+| 2 | Kegs and taps (**built**) | L | 1 |
 | 3 | Brewfather integration | L | 0 (and the spike close-out); needed by 4 and 5 |
 | 4 | Competitions, BOTY and notifications | M | 1, 3 |
 | 5 | Ingredient dashboard | M | 3 |
@@ -167,6 +167,14 @@ You can plan, move, lengthen and shorten brews, add and retire fermenters, undo 
 
 ### Exit criteria
 The keg and tap parts of the spreadsheet are replaced, and a round trip through export and import loses nothing.
+
+### Built
+
+All the items above are built, with the tests above at all four levels (273 backend unit, 255 integration, 558 frontend, 35 end to end across stages 0 to 2). What differs from the plan is listed in the release notes. In short: lists reorder with arrow buttons, the split-a-batch command has no screen yet, and a queue item's date is set when the beer is queued. Choices made on the way:
+
+- **One command session for the new screens**, instead of copying the calendar store's undo and toast code twice.
+- **Generic snapshot, undo and export code** (`Platform/Rows`) for the eight tables, so each table costs a row class and a few lines of rules, and undo and export behave the same for all of them.
+- **The tap board's drag is its own small state machine** (`KegDragController`), with the same mouse threshold and touch hold as the calendar's, and a picker dialog as the touch-friendly alternative.
 
 ---
 
