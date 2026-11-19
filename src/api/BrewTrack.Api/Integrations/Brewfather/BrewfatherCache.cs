@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BrewTrack.Api.Ingredients;
 using BrewTrack.Api.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,6 +29,7 @@ public static class BrewfatherCache
         // ---- Batches ---------------------------------------------------------------------------------------------
         var existing = await db.BfBatches.ToDictionaryAsync(x => x.Id, cancellationToken);
         var seen = new HashSet<string>();
+        var usage = (await db.IngredientUsage.ToListAsync(cancellationToken)).ToLookup(u => u.BatchId);
         int added = 0, updated = 0;
         foreach (var raw in data.Batches)
         {
@@ -49,12 +51,14 @@ public static class BrewfatherCache
                 added++;
             }
             await UpsertRawAsync(db, OverrideTargets.Batch, n.Id, raw, now, cancellationToken);
+            IngredientDerivation.Replace(db, n.Id, raw, usage[n.Id], now);   // the ingredient dashboard reads these (stage 5)
             drift += Drift(overrides, OverrideTargets.Batch, n.Id, f => OverlayRules.BatchValue(row, f), now);
         }
         var gone = existing.Values.Where(b => !seen.Contains(b.Id)).ToList();
         foreach (var batch in gone)
         {
             db.BfBatches.Remove(batch);
+            db.IngredientUsage.RemoveRange(usage[batch.Id]);
             await RemoveRawAsync(db, OverrideTargets.Batch, batch.Id, cancellationToken);
             var readings = await db.BfReadings.FindAsync([batch.Id], cancellationToken);
             if (readings is not null) db.BfReadings.Remove(readings);

@@ -487,7 +487,7 @@ public class CompetitionApiTests(PostgresFixture postgres) : KegApiTestBase(post
         preview.StatusCode.ShouldBe(HttpStatusCode.OK, await preview.Content.ReadAsStringAsync());
         var body = await ReadAsync(preview);
         body.GetProperty("upgradedFrom").GetInt32().ShouldBe(1);
-        body.GetProperty("formatVersion").GetInt32().ShouldBe(2);
+        body.GetProperty("formatVersion").GetInt32().ShouldBe(3);
     }
 
     [Fact]

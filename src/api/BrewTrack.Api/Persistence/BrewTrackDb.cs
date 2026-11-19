@@ -1,5 +1,6 @@
 using BrewTrack.Api.Brews;
 using BrewTrack.Api.Competitions;
+using BrewTrack.Api.Ingredients;
 using BrewTrack.Api.Integrations;
 using BrewTrack.Api.Kegs;
 using BrewTrack.Api.Taps;
@@ -58,6 +59,12 @@ public sealed class BrewTrackDb(DbContextOptions<BrewTrackDb> options) : DbConte
     public DbSet<ScoresheetLinkRow> ScoresheetLinks => Set<ScoresheetLinkRow>();
 
     public DbSet<NotificationRow> Notifications => Set<NotificationRow>();
+
+    public DbSet<IngredientUsageRow> IngredientUsage => Set<IngredientUsageRow>();
+
+    public DbSet<IngredientGroupRow> IngredientGroups => Set<IngredientGroupRow>();
+
+    public DbSet<IngredientAliasRow> IngredientAliases => Set<IngredientAliasRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -132,6 +139,41 @@ public sealed class BrewTrackDb(DbContextOptions<BrewTrackDb> options) : DbConte
         ConfigureTaps(modelBuilder);
         ConfigureIntegrations(modelBuilder);
         ConfigureCompetitions(modelBuilder);
+        ConfigureIngredients(modelBuilder);
+    }
+
+    private static void ConfigureIngredients(ModelBuilder modelBuilder)
+    {
+        const string categories = "category in ('malt','hop','yeast','adjunct','style')";
+
+        modelBuilder.Entity<IngredientUsageRow>(e =>
+        {
+            e.ToTable("ingredient_usage", t => t.HasCheckConstraint("ck_ingredient_usage_category", "category in ('malt','hop','yeast','adjunct')"));
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.HasIndex(x => x.BatchId);
+            e.HasIndex(x => new { x.Category, x.Key });
+        });
+
+        modelBuilder.Entity<IngredientGroupRow>(e =>
+        {
+            e.ToTable("ingredient_group", t => t.HasCheckConstraint("ck_ingredient_group_category", categories));
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Version).IsRowVersion();
+            e.HasIndex(x => new { x.Category, x.Name }).IsUnique();
+        });
+
+        modelBuilder.Entity<IngredientAliasRow>(e =>
+        {
+            e.ToTable("ingredient_alias", t => t.HasCheckConstraint("ck_ingredient_alias_category", categories));
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Version).IsRowVersion();
+            e.HasOne<IngredientGroupRow>().WithMany().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.Category, x.Key }).IsUnique();
+            e.HasIndex(x => x.GroupId);
+        });
     }
 
     private static void ConfigureCompetitions(ModelBuilder modelBuilder)
