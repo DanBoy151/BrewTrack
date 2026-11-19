@@ -52,7 +52,7 @@ public class ExportImportApiTests(PostgresFixture fixture) : ApiTestBase(fixture
         response.Content.Headers.ContentDisposition!.DispositionType.ShouldBe("attachment");
         response.Content.Headers.ContentDisposition.FileNameStar.ShouldBe("brewtrack-2026-11-18.json");
         var doc = JsonNode.Parse(await response.Content.ReadAsStringAsync())!.AsObject();
-        doc["format_version"]!.GetValue<int>().ShouldBe(2);
+        doc["format_version"]!.GetValue<int>().ShouldBe(3);
         doc["app_version"]!.GetValue<string>().ShouldNotBeNullOrWhiteSpace();
         doc["exported_at"]!.GetValue<string>().ShouldStartWith("2026-11-18T09:00:00");
         doc["settings"]!.AsObject().Count.ShouldBe(10);
@@ -83,7 +83,7 @@ public class ExportImportApiTests(PostgresFixture fixture) : ApiTestBase(fixture
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var preview = await ReadAsync(response);
         preview.GetProperty("previewToken").GetString().ShouldNotBeNullOrWhiteSpace();
-        preview.GetProperty("formatVersion").GetInt32().ShouldBe(2);
+        preview.GetProperty("formatVersion").GetInt32().ShouldBe(3);
         preview.GetProperty("upgradedFrom").ValueKind.ShouldBe(JsonValueKind.Null);
         preview.GetProperty("willReplace").GetProperty("settings").GetInt32().ShouldBe(10);
         preview.GetProperty("willReplace").GetProperty("audit_log").GetInt32().ShouldBe(1);
@@ -207,7 +207,7 @@ public class ExportImportApiTests(PostgresFixture fixture) : ApiTestBase(fixture
     public async Task A_file_from_a_newer_format_is_refused()
     {
         var document = await ExportAsync();
-        document["format_version"] = 3;
+        document["format_version"] = 4;
 
         var response = await PreviewAsync(document);
 

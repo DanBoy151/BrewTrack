@@ -1348,13 +1348,185 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ingredients/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ingredients_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingredients/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ingredients_lines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingredients/needs-grouping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ingredients_needs_grouping"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingredients/charts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ingredients_charts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingredients/rederive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ingredients_rederive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingredients/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ingredient_groups_list"];
+        put?: never;
+        post: operations["ingredient_groups_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingredients/groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ingredient_groups_rename"];
+        post?: never;
+        delete: operations["ingredient_groups_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingredients/groups/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ingredient_groups_merge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingredients/aliases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ingredient_aliases_assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingredients/aliases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["ingredient_aliases_unassign"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AliasDto: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            version: string;
+        };
         AnonymousTypeOfint: {
             /** Format: int32 */
             marked: number;
+        };
+        AssignAliasRequest: {
+            category: string;
+            name: string;
+            /** Format: uuid */
+            groupId: null | string;
         };
         AssignmentDto: {
             /** Format: uuid */
@@ -1633,6 +1805,17 @@ export interface components {
             month: string;
             isCurrent: boolean;
         };
+        ChartsDto: {
+            /** Format: int32 */
+            year: null | number;
+            styles: components["schemas"]["ChartSlice"][];
+            hops: components["schemas"]["ChartSlice"][];
+        };
+        ChartSlice: {
+            name: string;
+            /** Format: double */
+            value: number;
+        };
         ClearRequest: {
             /** Format: date-time */
             at: null | string;
@@ -1680,6 +1863,12 @@ export interface components {
             /** Format: uuid */
             commandId: string;
             data: null | components["schemas"]["FermenterDto"];
+            warnings: components["schemas"]["Warning"][];
+        };
+        CommandEnvelopeOfGroupDto: {
+            /** Format: uuid */
+            commandId: string;
+            data: null | components["schemas"]["GroupDto"];
             warnings: components["schemas"]["Warning"][];
         };
         CommandEnvelopeOfIReadOnlyListOfFermenterDto: {
@@ -2015,6 +2204,18 @@ export interface components {
             isoWeek: number;
             isCurrent: boolean;
         };
+        GroupDto: {
+            /** Format: uuid */
+            id: string;
+            category: string;
+            name: string;
+            aliases: components["schemas"]["AliasDto"][];
+            version: string;
+        };
+        GroupRequest: {
+            category: string;
+            name: string;
+        };
         HistoryCommandDetail: {
             /** Format: uuid */
             commandId: string;
@@ -2256,6 +2457,19 @@ export interface components {
             byCompetition: components["schemas"]["MedalRow"][];
             years: number[];
         };
+        MergeGroupsRequest: {
+            /** Format: uuid */
+            targetId: string;
+        };
+        NeedsGroupingDto: {
+            category: string;
+            key: string;
+            name: string;
+            /** Format: int32 */
+            batches: number;
+            totals: components["schemas"]["Total"][];
+            variants: string[];
+        };
         NotificationDto: {
             /** Format: uuid */
             id: string;
@@ -2407,13 +2621,42 @@ export interface components {
             /** Format: date-time */
             syncedAt: string;
         };
+        RederiveResult: {
+            /** Format: int32 */
+            batches: number;
+            /** Format: int32 */
+            lines: number;
+        };
         RefreshResult: {
             started: boolean;
             alreadyRunning: boolean;
             provider: components["schemas"]["ProviderStatus"];
         };
+        RenameGroupRequest: {
+            name: string;
+            version: string;
+        };
         ReorderRequest: {
             ids: string[];
+        };
+        ReportDto: {
+            /** Format: int32 */
+            year: null | number;
+            years: number[];
+            /** Format: int32 */
+            batches: number;
+            categories: {
+                [key: string]: components["schemas"]["ReportRowDto"][];
+            };
+        };
+        ReportRowDto: {
+            ref: string;
+            name: string;
+            assigned: boolean;
+            /** Format: int32 */
+            batches: number;
+            totals: components["schemas"]["Total"][];
+            variants: string[];
         };
         ResetDeadlinesRequest: {
             fields: string[];
@@ -2517,6 +2760,11 @@ export interface components {
             notes: null | string;
             version: string;
         };
+        Total: {
+            unit: string;
+            /** Format: double */
+            amount: number;
+        };
         UndoResult: {
             /** Format: uuid */
             undoneCommandId: string;
@@ -2532,6 +2780,23 @@ export interface components {
         UpstreamRecipe: {
             name: string;
             styleName: null | string;
+        };
+        UsageLineDto: {
+            batchId: string;
+            /** Format: int32 */
+            batchNo: null | number;
+            batchName: string;
+            /** Format: date */
+            brewDate: null | string;
+            name: string;
+            /** Format: double */
+            amount: number;
+            unit: string;
+            /** Format: double */
+            sourceAmount: number;
+            sourceUnit: null | string;
+            inventoryId: null | string;
+            local: boolean;
         };
         VersionOnlyRequest: {
             version: string;
@@ -6726,6 +6991,411 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnonymousTypeOfint"];
+                };
+            };
+        };
+    };
+    ingredients_report: {
+        parameters: {
+            query?: {
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDto"];
+                };
+            };
+        };
+    };
+    ingredients_lines: {
+        parameters: {
+            query: {
+                category: string;
+                ref: string;
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageLineDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ingredients_needs_grouping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NeedsGroupingDto"][];
+                };
+            };
+        };
+    };
+    ingredients_charts: {
+        parameters: {
+            query?: {
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartsDto"];
+                };
+            };
+        };
+    };
+    ingredients_rederive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RederiveResult"];
+                };
+            };
+        };
+    };
+    ingredient_groups_list: {
+        parameters: {
+            query?: {
+                category?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupDto"][];
+                };
+            };
+        };
+    };
+    ingredient_groups_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfGroupDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ingredient_groups_rename: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameGroupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfGroupDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ingredient_groups_delete: {
+        parameters: {
+            query: {
+                version: string;
+            };
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfGroupDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ingredient_groups_merge: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeGroupsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfGroupDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ingredient_aliases_assign: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignAliasRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfGroupDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ingredient_aliases_unassign: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Command-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandEnvelopeOfGroupDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

@@ -23,7 +23,7 @@ public static class AppInfo
 public static class ExportFormat
 {
     /// <summary>Raised whenever a table or column changes incompatibly. An upgrader is added for each step.</summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 }
 
 public sealed class BackupOptions
@@ -48,6 +48,24 @@ public sealed class V1ToV2Upgrader : IImportUpgrader
     public static readonly string[] NewTables = ["competition", "competition_entry", "scoresheet_link", "notification"];
 
     public int FromVersion => 1;
+
+    public void Upgrade(JsonObject document)
+    {
+        var data = document["data"] as JsonObject ?? new JsonObject();
+        document["data"] = data;
+        foreach (var table in NewTables) data[table] ??= new JsonArray();
+    }
+}
+
+/// <summary>
+/// Version 2 to 3 (stage 5): the ingredient groups and the names assigned to them arrive. An older file has neither, so each becomes an
+/// empty table. The usage rows are derived from the Brewfather snapshots and are not exported.
+/// </summary>
+public sealed class V2ToV3Upgrader : IImportUpgrader
+{
+    public static readonly string[] NewTables = ["ingredient_group", "ingredient_alias"];
+
+    public int FromVersion => 2;
 
     public void Upgrade(JsonObject document)
     {

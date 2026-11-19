@@ -464,6 +464,173 @@ namespace BrewTrack.Api.Persistence.Migrations
                     b.ToTable("scoresheet_link", (string)null);
                 });
 
+            modelBuilder.Entity("BrewTrack.Api.Ingredients.IngredientAliasRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("category");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ingredient_alias");
+
+                    b.HasIndex("GroupId")
+                        .HasDatabaseName("ix_ingredient_alias_group_id");
+
+                    b.HasIndex("Category", "Key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ingredient_alias_category_key");
+
+                    b.ToTable("ingredient_alias", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ingredient_alias_category", "category in ('malt','hop','yeast','adjunct','style')");
+                        });
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Ingredients.IngredientGroupRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("category");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ingredient_group");
+
+                    b.HasIndex("Category", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ingredient_group_category_name");
+
+                    b.ToTable("ingredient_group", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ingredient_group_category", "category in ('malt','hop','yeast','adjunct','style')");
+                        });
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Ingredients.IngredientUsageRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<double>("Amount")
+                        .HasColumnType("double precision")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("BatchId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("batch_id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("category");
+
+                    b.Property<DateTimeOffset>("DerivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("derived_at");
+
+                    b.Property<string>("InventoryId")
+                        .HasColumnType("text")
+                        .HasColumnName("inventory_id");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.Property<int>("LineNo")
+                        .HasColumnType("integer")
+                        .HasColumnName("line_no");
+
+                    b.Property<bool>("Local")
+                        .HasColumnType("boolean")
+                        .HasColumnName("local");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<double>("SourceAmount")
+                        .HasColumnType("double precision")
+                        .HasColumnName("source_amount");
+
+                    b.Property<string>("SourceUnit")
+                        .HasColumnType("text")
+                        .HasColumnName("source_unit");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("unit");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ingredient_usage");
+
+                    b.HasIndex("BatchId")
+                        .HasDatabaseName("ix_ingredient_usage_batch_id");
+
+                    b.HasIndex("Category", "Key")
+                        .HasDatabaseName("ix_ingredient_usage_category_key");
+
+                    b.ToTable("ingredient_usage", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ingredient_usage_category", "category in ('malt','hop','yeast','adjunct')");
+                        });
+                });
+
             modelBuilder.Entity("BrewTrack.Api.Integrations.BfBatchRow", b =>
                 {
                     b.Property<string>("Id")
@@ -1418,6 +1585,16 @@ namespace BrewTrack.Api.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_scoresheet_link_competition_entry_entry_id");
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Ingredients.IngredientAliasRow", b =>
+                {
+                    b.HasOne("BrewTrack.Api.Ingredients.IngredientGroupRow", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ingredient_alias_ingredient_group_group_id");
                 });
 
             modelBuilder.Entity("BrewTrack.Api.Kegs.KegFillRow", b =>
