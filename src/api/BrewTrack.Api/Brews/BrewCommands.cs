@@ -1,6 +1,9 @@
 using BrewTrack.Api.Common;
+using BrewTrack.Api.Kegs;
 using BrewTrack.Api.Persistence;
 using BrewTrack.Api.Platform.Commands;
+using BrewTrack.Api.Platform.Rows;
+using BrewTrack.Api.Taps;
 using Microsoft.EntityFrameworkCore;
 
 namespace BrewTrack.Api.Brews;
@@ -21,7 +24,8 @@ public sealed record UnscheduleBrewCommand(Guid Id, string Version) : ICommand<B
 
 public sealed record DuplicateBrewCommand(Guid Id) : ICommand<BrewDto>;
 
-public sealed record DeleteBrewCommand(Guid Id, string Version) : ICommand<BrewDto>;
+/// <param name="Force">Needed when keg fills still use the brew: their label keeps the name, and queue items for the brew are removed.</param>
+public sealed record DeleteBrewCommand(Guid Id, string Version, bool Force = false) : ICommand<BrewDto>;
 
 public sealed record RestoreBrewCommand(Guid Id, string Version) : ICommand<BrewDto>;
 
@@ -273,7 +277,7 @@ public sealed class DuplicateBrewHandler(BrewTrackDb db, BrewSupport support)
     }
 }
 
-public sealed class DeleteBrewHandler(BrewTrackDb db, BrewSupport support)
+public sealed class DeleteBrewHandler(BrewTrackDb db, BrewSupport support, TapSupport taps)
     : ICommandHandler<DeleteBrewCommand, BrewDto>
 {
     public async Task<BrewDto> HandleAsync(DeleteBrewCommand command, CommandScope scope, CancellationToken cancellationToken)
@@ -281,6 +285,24 @@ public sealed class DeleteBrewHandler(BrewTrackDb db, BrewSupport support)
         var row = await support.RequireBrewAsync(command.Id, cancellationToken);
         var today = await support.CurrentMondayAsync(cancellationToken);
         BrewSupport.CheckVersion(command.Version, row.Version, "brew", () => BrewDto.From(row, today));
+
+        var fills = await db.KegFills.Where(x => x.BrewId == row.Id).ToListAsync(cancellationToken);
+        if (fills.Count > 0 && !command.Force)
+        {
+            throw AppException.Conflict("BREW_HAS_KEG_FILLS", "This brew has been kegged",
+                $"{fills.Count} keg fill{(fills.Count == 1 ? "" : "s")} use {row.Name}. Delete it anyway with force=true: the fills keep the name.");
+        }
+
+        // The fills keep the beer's name once the brew is gone (Data Model, section 7.1), and a queued brew leaves its queues.
+        foreach (var fill in fills.Where(f => string.IsNullOrWhiteSpace(f.Label)))
+        {
+            var fillBefore = RowMapper<KegFillRow>.ToJson(fill);
+            fill.Label = row.Name;
+            fill.UpdatedAt = RowJson.Micro(scope.At);
+            scope.Record("keg_fill", fill.Id, AuditActions.Update, fillBefore, RowMapper<KegFillRow>.ToJson(fill));
+        }
+        await db.SaveChangesAsync(cancellationToken);
+        await taps.RemoveQueueItemsAsync(scope, await db.TapQueueItems.Where(x => x.BrewId == row.Id).ToListAsync(cancellationToken), cancellationToken);
 
         var before = RowJson.Brew(row);
         row.DeletedAt = RowJson.Micro(scope.At);

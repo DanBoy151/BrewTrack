@@ -1,4 +1,6 @@
 using BrewTrack.Api.Brews;
+using BrewTrack.Api.Kegs;
+using BrewTrack.Api.Taps;
 using Microsoft.EntityFrameworkCore;
 
 namespace BrewTrack.Api.Persistence;
@@ -16,6 +18,22 @@ public sealed class BrewTrackDb(DbContextOptions<BrewTrackDb> options) : DbConte
     public DbSet<FermenterRow> Fermenters => Set<FermenterRow>();
 
     public DbSet<BrewRow> Brews => Set<BrewRow>();
+
+    public DbSet<KegRow> Kegs => Set<KegRow>();
+
+    public DbSet<KegFillRow> KegFills => Set<KegFillRow>();
+
+    public DbSet<KegLoanRow> KegLoans => Set<KegLoanRow>();
+
+    public DbSet<TapLocationRow> TapLocations => Set<TapLocationRow>();
+
+    public DbSet<TapTypeRow> TapTypes => Set<TapTypeRow>();
+
+    public DbSet<TapRow> Taps => Set<TapRow>();
+
+    public DbSet<TapAssignmentRow> TapAssignments => Set<TapAssignmentRow>();
+
+    public DbSet<TapQueueItemRow> TapQueueItems => Set<TapQueueItemRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -84,6 +102,122 @@ public sealed class BrewTrackDb(DbContextOptions<BrewTrackDb> options) : DbConte
             e.HasOne<FermenterRow>().WithMany().HasForeignKey(x => x.FermenterId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.FermenterId, x.StartWeek });
             e.HasIndex(x => x.BfBatchId).IsUnique().HasFilter("bf_batch_id IS NOT NULL AND deleted_at IS NULL");
+        });
+
+        ConfigureKegs(modelBuilder);
+        ConfigureTaps(modelBuilder);
+    }
+
+    private static void ConfigureKegs(ModelBuilder modelBuilder)
+    {
+        const string monday = "extract(isodow from {0}) = 1";
+
+        modelBuilder.Entity<KegRow>(e =>
+        {
+            e.ToTable("keg", t => t.HasCheckConstraint("ck_keg_volume", "volume_l > 0"));
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Name).IsRequired();
+            e.Property(x => x.Type).IsRequired();
+            e.Property(x => x.VolumeL).HasPrecision(6, 2);
+            e.Property(x => x.Version).IsRowVersion();
+            // The unique name among active kegs is a lower(name) index created in the migration.
+        });
+
+        modelBuilder.Entity<KegFillRow>(e =>
+        {
+            e.ToTable("keg_fill", t =>
+            {
+                t.HasCheckConstraint("ck_keg_fill_volume", "volume_l > 0");
+                t.HasCheckConstraint("ck_keg_fill_beer", "brew_id IS NOT NULL OR label IS NOT NULL");
+                t.HasCheckConstraint("ck_keg_fill_status", "status in ('planned','filled','emptied')");
+                t.HasCheckConstraint("ck_keg_fill_filled_monday", string.Format(monday, "filled_week"));
+                t.HasCheckConstraint("ck_keg_fill_expected_monday", "expected_empty_week IS NULL OR " + string.Format(monday, "expected_empty_week"));
+                t.HasCheckConstraint("ck_keg_fill_emptied_monday", "emptied_week IS NULL OR " + string.Format(monday, "emptied_week"));
+                t.HasCheckConstraint("ck_keg_fill_emptied_state", "(status = 'emptied') = (emptied_week IS NOT NULL)");
+                t.HasCheckConstraint("ck_keg_fill_expected_order", "expected_empty_week IS NULL OR expected_empty_week >= filled_week");
+                t.HasCheckConstraint("ck_keg_fill_emptied_order", "emptied_week IS NULL OR emptied_week >= filled_week");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.VolumeL).HasPrecision(6, 2);
+            e.Property(x => x.Status).IsRequired().HasDefaultValue(FillStatus.Planned);
+            e.Property(x => x.Version).IsRowVersion();
+            e.HasOne<KegRow>().WithMany().HasForeignKey(x => x.KegId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<BrewRow>().WithMany().HasForeignKey(x => x.BrewId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.KegId, x.FilledWeek });
+            e.HasIndex(x => x.BrewId);
+        });
+
+        modelBuilder.Entity<KegLoanRow>(e =>
+        {
+            e.ToTable("keg_loan", t =>
+            {
+                t.HasCheckConstraint("ck_keg_loan_expected_return", "expected_return >= date_out");
+                t.HasCheckConstraint("ck_keg_loan_returned_on", "returned_on IS NULL OR returned_on >= date_out");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Borrower).IsRequired();
+            e.Property(x => x.Version).IsRowVersion();
+            e.HasOne<KegRow>().WithMany().HasForeignKey(x => x.KegId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.KegId).IsUnique().HasFilter("returned_on IS NULL").HasDatabaseName("ux_keg_loan_one_open");
+        });
+    }
+
+    private static void ConfigureTaps(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<TapLocationRow>(e =>
+        {
+            e.ToTable("tap_location");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Name).IsRequired();
+            e.Property(x => x.Version).IsRowVersion();
+        });
+
+        modelBuilder.Entity<TapTypeRow>(e =>
+        {
+            e.ToTable("tap_type");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Name).IsRequired();
+            e.Property(x => x.Version).IsRowVersion();
+        });
+
+        modelBuilder.Entity<TapRow>(e =>
+        {
+            e.ToTable("tap");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Name).IsRequired();
+            e.Property(x => x.Version).IsRowVersion();
+            e.HasOne<TapLocationRow>().WithMany().HasForeignKey(x => x.LocationId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<TapTypeRow>().WithMany().HasForeignKey(x => x.TypeId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<TapAssignmentRow>(e =>
+        {
+            e.ToTable("tap_assignment", t => t.HasCheckConstraint("ck_tap_assignment_period", "to_at IS NULL OR to_at >= from_at"));
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.HasOne<TapRow>().WithMany().HasForeignKey(x => x.TapId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<KegFillRow>().WithMany().HasForeignKey(x => x.KegFillId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.TapId).IsUnique().HasFilter("to_at IS NULL").HasDatabaseName("ux_tap_assignment_one_per_tap");
+            e.HasIndex(x => x.KegFillId).IsUnique().HasFilter("to_at IS NULL").HasDatabaseName("ux_tap_assignment_one_tap_per_fill");
+        });
+
+        modelBuilder.Entity<TapQueueItemRow>(e =>
+        {
+            e.ToTable("tap_queue_item");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Version).IsRowVersion();
+            e.HasOne<TapRow>().WithMany().HasForeignKey(x => x.TapId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<BrewRow>().WithMany().HasForeignKey(x => x.BrewId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<KegFillRow>().WithMany().HasForeignKey(x => x.KegFillId).OnDelete(DeleteBehavior.Restrict);
+            // Unique (tap_id, sort_order), deferrable so a reorder can renumber rows in one transaction: created in the migration.
+            e.HasIndex(x => x.BrewId);
         });
     }
 }

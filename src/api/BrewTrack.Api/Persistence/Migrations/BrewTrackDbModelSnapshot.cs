@@ -187,6 +187,218 @@ namespace BrewTrack.Api.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BrewTrack.Api.Kegs.KegFillRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("BrewId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("brew_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly?>("EmptiedWeek")
+                        .HasColumnType("date")
+                        .HasColumnName("emptied_week");
+
+                    b.Property<DateTimeOffset?>("EstimatedEmptyAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("estimated_empty_at");
+
+                    b.Property<DateOnly?>("ExpectedEmptyWeek")
+                        .HasColumnType("date")
+                        .HasColumnName("expected_empty_week");
+
+                    b.Property<DateOnly>("FilledWeek")
+                        .HasColumnType("date")
+                        .HasColumnName("filled_week");
+
+                    b.Property<Guid>("KegId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("keg_id");
+
+                    b.Property<string>("Label")
+                        .HasColumnType("text")
+                        .HasColumnName("label");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("planned")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<decimal>("VolumeL")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("volume_l");
+
+                    b.HasKey("Id")
+                        .HasName("pk_keg_fill");
+
+                    b.HasIndex("BrewId")
+                        .HasDatabaseName("ix_keg_fill_brew_id");
+
+                    b.HasIndex("KegId", "FilledWeek")
+                        .HasDatabaseName("ix_keg_fill_keg_id_filled_week");
+
+                    b.ToTable("keg_fill", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_keg_fill_beer", "brew_id IS NOT NULL OR label IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_keg_fill_emptied_monday", "emptied_week IS NULL OR extract(isodow from emptied_week) = 1");
+
+                            t.HasCheckConstraint("ck_keg_fill_emptied_order", "emptied_week IS NULL OR emptied_week >= filled_week");
+
+                            t.HasCheckConstraint("ck_keg_fill_emptied_state", "(status = 'emptied') = (emptied_week IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_keg_fill_expected_monday", "expected_empty_week IS NULL OR extract(isodow from expected_empty_week) = 1");
+
+                            t.HasCheckConstraint("ck_keg_fill_expected_order", "expected_empty_week IS NULL OR expected_empty_week >= filled_week");
+
+                            t.HasCheckConstraint("ck_keg_fill_filled_monday", "extract(isodow from filled_week) = 1");
+
+                            t.HasCheckConstraint("ck_keg_fill_status", "status in ('planned','filled','emptied')");
+
+                            t.HasCheckConstraint("ck_keg_fill_volume", "volume_l > 0");
+                        });
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Kegs.KegLoanRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Borrower")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("borrower");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("DateOut")
+                        .HasColumnType("date")
+                        .HasColumnName("date_out");
+
+                    b.Property<DateOnly>("ExpectedReturn")
+                        .HasColumnType("date")
+                        .HasColumnName("expected_return");
+
+                    b.Property<Guid>("KegId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("keg_id");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<DateOnly?>("ReturnedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("returned_on");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_keg_loan");
+
+                    b.HasIndex("KegId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_keg_loan_one_open")
+                        .HasFilter("returned_on IS NULL");
+
+                    b.ToTable("keg_loan", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_keg_loan_expected_return", "expected_return >= date_out");
+
+                            t.HasCheckConstraint("ck_keg_loan_returned_on", "returned_on IS NULL OR returned_on >= date_out");
+                        });
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Kegs.KegRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<DateTimeOffset?>("RetiredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retired_at");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<decimal>("VolumeL")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("volume_l");
+
+                    b.HasKey("Id")
+                        .HasName("pk_keg");
+
+                    b.ToTable("keg", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_keg_volume", "volume_l > 0");
+                        });
+                });
+
             modelBuilder.Entity("BrewTrack.Api.Persistence.AuditLogRow", b =>
                 {
                     b.Property<long>("Id")
@@ -280,6 +492,233 @@ namespace BrewTrack.Api.Persistence.Migrations
                     b.ToTable("setting", (string)null);
                 });
 
+            modelBuilder.Entity("BrewTrack.Api.Taps.TapAssignmentRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("FromAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("from_at");
+
+                    b.Property<Guid>("KegFillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("keg_fill_id");
+
+                    b.Property<Guid>("TapId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tap_id");
+
+                    b.Property<DateTimeOffset?>("ToAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("to_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tap_assignment");
+
+                    b.HasIndex("KegFillId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_tap_assignment_one_tap_per_fill")
+                        .HasFilter("to_at IS NULL");
+
+                    b.HasIndex("TapId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_tap_assignment_one_per_tap")
+                        .HasFilter("to_at IS NULL");
+
+                    b.ToTable("tap_assignment", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tap_assignment_period", "to_at IS NULL OR to_at >= from_at");
+                        });
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Taps.TapLocationRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset?>("RetiredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retired_at");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tap_location");
+
+                    b.ToTable("tap_location", (string)null);
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Taps.TapQueueItemRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BrewId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("brew_id");
+
+                    b.Property<DateOnly?>("IndicativeDate")
+                        .HasColumnType("date")
+                        .HasColumnName("indicative_date");
+
+                    b.Property<Guid?>("KegFillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("keg_fill_id");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<Guid>("TapId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tap_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tap_queue_item");
+
+                    b.HasIndex("BrewId")
+                        .HasDatabaseName("ix_tap_queue_item_brew_id");
+
+                    b.HasIndex("KegFillId")
+                        .HasDatabaseName("ix_tap_queue_item_keg_fill_id");
+
+                    b.HasIndex("TapId")
+                        .HasDatabaseName("ix_tap_queue_item_tap_id");
+
+                    b.ToTable("tap_queue_item", (string)null);
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Taps.TapRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("LocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("location_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<DateTimeOffset?>("RetiredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retired_at");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<Guid>("TypeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("type_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tap");
+
+                    b.HasIndex("LocationId")
+                        .HasDatabaseName("ix_tap_location_id");
+
+                    b.HasIndex("TypeId")
+                        .HasDatabaseName("ix_tap_type_id");
+
+                    b.ToTable("tap", (string)null);
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Taps.TapTypeRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset?>("RetiredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retired_at");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tap_type");
+
+                    b.ToTable("tap_type", (string)null);
+                });
+
             modelBuilder.Entity("BrewTrack.Api.Brews.BrewRow", b =>
                 {
                     b.HasOne("BrewTrack.Api.Brews.FermenterRow", null)
@@ -287,6 +726,89 @@ namespace BrewTrack.Api.Persistence.Migrations
                         .HasForeignKey("FermenterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_brew_fermenter_fermenter_id");
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Kegs.KegFillRow", b =>
+                {
+                    b.HasOne("BrewTrack.Api.Brews.BrewRow", null)
+                        .WithMany()
+                        .HasForeignKey("BrewId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_keg_fill_brew_brew_id");
+
+                    b.HasOne("BrewTrack.Api.Kegs.KegRow", null)
+                        .WithMany()
+                        .HasForeignKey("KegId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_keg_fill_keg_keg_id");
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Kegs.KegLoanRow", b =>
+                {
+                    b.HasOne("BrewTrack.Api.Kegs.KegRow", null)
+                        .WithMany()
+                        .HasForeignKey("KegId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_keg_loan_keg_keg_id");
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Taps.TapAssignmentRow", b =>
+                {
+                    b.HasOne("BrewTrack.Api.Kegs.KegFillRow", null)
+                        .WithMany()
+                        .HasForeignKey("KegFillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tap_assignment_keg_fill_keg_fill_id");
+
+                    b.HasOne("BrewTrack.Api.Taps.TapRow", null)
+                        .WithMany()
+                        .HasForeignKey("TapId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tap_assignment_tap_tap_id");
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Taps.TapQueueItemRow", b =>
+                {
+                    b.HasOne("BrewTrack.Api.Brews.BrewRow", null)
+                        .WithMany()
+                        .HasForeignKey("BrewId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tap_queue_item_brew_brew_id");
+
+                    b.HasOne("BrewTrack.Api.Kegs.KegFillRow", null)
+                        .WithMany()
+                        .HasForeignKey("KegFillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_tap_queue_item_keg_fill_keg_fill_id");
+
+                    b.HasOne("BrewTrack.Api.Taps.TapRow", null)
+                        .WithMany()
+                        .HasForeignKey("TapId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tap_queue_item_tap_tap_id");
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Taps.TapRow", b =>
+                {
+                    b.HasOne("BrewTrack.Api.Taps.TapLocationRow", null)
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tap_tap_location_location_id");
+
+                    b.HasOne("BrewTrack.Api.Taps.TapTypeRow", null)
+                        .WithMany()
+                        .HasForeignKey("TypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tap_tap_type_type_id");
                 });
 #pragma warning restore 612, 618
         }

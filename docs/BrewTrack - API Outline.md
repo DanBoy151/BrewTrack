@@ -305,6 +305,8 @@ Rules:
 - If the brew is given, the brew must exist and not be deleted (`404` otherwise).
 - `DELETE` is refused with `409` `FILL_HAS_TAP_HISTORY` when any tap assignment references the fill. Such a fill is marked `emptied` instead.
 - `estimatedEmptyAt` is read-only here and is written only by the KegKing adapter in phase 2.
+- A fill is `emptied` exactly when it has an `emptiedWeek`. Creating or editing a fill with status `emptied` and no `emptiedWeek` uses the current week (never before the fill week); any other status clears it. Neither `expectedEmptyWeek` nor `emptiedWeek` may be before `filledWeek`.
+- `PUT` takes the whole fill, including `kegId` (to move it to another active keg), `brewId`, `label`, `status` and `emptiedWeek`.
 
 ### 6.4 Keg loans
 
@@ -387,7 +389,7 @@ Retiring a location or type that active taps still use returns a `LOCATION_IN_US
 
 Errors:
 
-- `FILL_ALREADY_ON_TAP` (`409`): the fill is on another tap. The body names that tap. The client may retry with `moveFromTap=true`, which clears the other tap in the same command (dragging a keg from tap to tap).
+- `FILL_ALREADY_ON_TAP` (`409`): the fill is on another tap. The body names that tap, and `current` holds `tapId`, `tapName` and `fillId`. The client may retry with `moveFromTap=true`, which clears the other tap in the same command (dragging a keg from tap to tap).
 - `TAP_RETIRED` (`409`).
 - `TAP_ALREADY_HAS_KEG` is **not** an error for `assign`, because replacing is the normal case. It appears only if `replace=false` is sent, for a UI that wants to ask first.
 
@@ -438,6 +440,10 @@ Errors:
 | `FILL_HAS_TAP_HISTORY` | `409` | The fill cannot be deleted. |
 | `FILL_ALREADY_ON_TAP` | `409` | The fill is on another tap. |
 | `KEG_ALREADY_LOANED` | `409` | The keg already has an open loan. |
+| `LOAN_ALREADY_RETURNED` | `409` | The loan is already marked returned. |
+| `KEG_RETIRED` | `409` | The keg is retired, so it cannot take a fill or a loan. Restore it first. |
+| `LOCATION_RETIRED`, `TYPE_RETIRED` | `409` | A tap cannot be put in, or given, a retired location or type. |
+| `TAP_ALREADY_HAS_KEG` | `409` | `assign` with `replace=false` on a tap that has a keg. |
 | `IMPORT_*` | `400` or `409` | See section 9. |
 
 ---

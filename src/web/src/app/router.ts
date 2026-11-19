@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
 
-/** Routes grow with each stage: brews, kegs, taps, competitions, ingredients and the dashboard arrive later. */
+/** Routes grow with each stage: competitions, ingredients and the dashboard arrive later. */
 export function createAppRouter(history: RouterHistory = createWebHistory()) {
   return createRouter({
     history,
@@ -13,6 +13,13 @@ export function createAppRouter(history: RouterHistory = createWebHistory()) {
         // The calendar uses the full width of the screen.
         meta: { wide: true },
       },
+      {
+        path: '/kegs',
+        name: 'kegs',
+        component: () => import('../features/kegs/KegGridPage.vue'),
+        meta: { wide: true },
+      },
+      { path: '/taps', name: 'taps', component: () => import('../features/taps/TapBoardPage.vue'), meta: { wide: true } },
       { path: '/settings', name: 'settings', component: () => import('../features/settings/SettingsPage.vue') },
       { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('./NotFoundPage.vue') },
     ],

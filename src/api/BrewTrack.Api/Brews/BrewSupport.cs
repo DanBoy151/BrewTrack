@@ -10,11 +10,17 @@ namespace BrewTrack.Api.Brews;
 /// <summary>Lookups, the version check and the overlap warning, shared by the fermenter and brew handlers.</summary>
 public sealed class BrewSupport(BrewTrackDb db, IClock clock)
 {
-    public async Task<DateOnly> CurrentMondayAsync(CancellationToken cancellationToken)
+    public async Task<DateOnly> CurrentMondayAsync(CancellationToken cancellationToken) =>
+        LocalWeek.CurrentMonday(clock.UtcNow, await ZoneAsync(cancellationToken));
+
+    /// <summary>Today's date in the configured time zone, for loans and anything else measured in days.</summary>
+    public async Task<DateOnly> TodayAsync(CancellationToken cancellationToken) =>
+        LocalWeek.Today(clock.UtcNow, await ZoneAsync(cancellationToken));
+
+    private async Task<string?> ZoneAsync(CancellationToken cancellationToken)
     {
         var row = await db.Settings.AsNoTracking().FirstOrDefaultAsync(x => x.Key == "time.zone", cancellationToken);
-        var zone = row is null ? null : JsonSerializer.Deserialize<string>(row.Value);
-        return LocalWeek.CurrentMonday(clock.UtcNow, zone);
+        return row is null ? null : JsonSerializer.Deserialize<string>(row.Value);
     }
 
     public async Task<FermenterRow> RequireFermenterAsync(Guid id, CancellationToken cancellationToken) =>

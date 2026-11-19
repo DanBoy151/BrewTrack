@@ -4,7 +4,7 @@ A self-hosted web app for running a home brewery: a brew planning calendar, keg 
 
 > **No login.** BrewTrack has no authentication, so it must stay on your home network. Never port-forward it. See [docker-compose.yml](docker-compose.yml) for how to expose it to your own devices safely.
 
-**Status:** stage 1 (brew calendar and fermenters) of the [implementation plan](docs/BrewTrack%20-%20Implementation%20Plan.md) is built. You can plan brews on a weekly grid with drag and drop, add and retire fermenters, undo mistakes and export your data, on desktop and tablet. Kegs, taps and the rest arrive stage by stage. See the [release notes](docs/Release%20Notes.md).
+**Status:** stages 0 to 2 of the [implementation plan](docs/BrewTrack%20-%20Implementation%20Plan.md) are built. You can plan brews on a weekly grid with drag and drop, keep a keg grid with fills and loans, run a tap board with a queue per tap, undo mistakes and export your data, on desktop and tablet. Brewfather, competitions and the rest arrive stage by stage. See the [release notes](docs/Release%20Notes.md).
 
 ## Run it
 

@@ -31,6 +31,8 @@ onUnmounted(() => status.stop())
     <nav aria-label="Main">
       <RouterLink to="/">Home</RouterLink>
       <RouterLink to="/brews">Brews</RouterLink>
+      <RouterLink to="/kegs">Kegs</RouterLink>
+      <RouterLink to="/taps">Taps</RouterLink>
       <RouterLink to="/settings">Settings</RouterLink>
     </nav>
     <button
