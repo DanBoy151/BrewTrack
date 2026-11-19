@@ -25,6 +25,9 @@ public sealed record ReadingDto(DateTimeOffset At, double? Sg, double? Temp, str
 
 public sealed record ReadingsDto(DateTimeOffset FetchedAt, IReadOnlyList<ReadingDto> Rows);
 
+/// <summary>A batch in progress with its newest reading, for the dashboard. Readings are sparse manual entries, so only the latest is shown.</summary>
+public sealed record CurrentBatchDto(BatchDto Batch, ReadingDto? Latest, int ReadingCount, DateTimeOffset? ReadingsFetchedAt);
+
 public sealed record BatchDetailDto(BatchDto Batch, IReadOnlyList<IngredientLine> Ingredients, ReadingsDto? Readings);
 
 public sealed record RecipeDto(

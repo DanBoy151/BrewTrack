@@ -104,6 +104,7 @@ public static class ServiceRegistration
         // Competitions, Brewer of the Year and notifications (stage 4).
         services.AddCompetitions();
         services.AddIngredients();
+        services.AddScoped<Dashboard.DashboardService>();
 
         return services;
     }

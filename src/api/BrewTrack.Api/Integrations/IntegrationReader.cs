@@ -31,6 +31,23 @@ public sealed class IntegrationReader(BrewTrackDb db)
         return dtos;
     }
 
+    /// <summary>The batches being brewed, fermented or conditioned (hidden and archived ones left out), newest first, each with its latest reading.</summary>
+    public async Task<IReadOnlyList<CurrentBatchDto>> ListCurrentAsync(CancellationToken ct)
+    {
+        var rows = await db.BfBatches.AsNoTracking()
+            .Where(x => !x.Hidden && !x.Archived && InProgress.Contains(x.Status)).OrderByDescending(x => x.BatchNo).ToListAsync(ct);
+        var dtos = await ToDtosAsync(rows, ct);
+        var ids = rows.Select(r => r.Id).ToList();
+        var readings = (await db.BfReadings.AsNoTracking().Where(x => ids.Contains(x.BatchId)).ToListAsync(ct)).ToDictionary(x => x.BatchId, ParseReadings);
+        return dtos.Select(b =>
+        {
+            readings.TryGetValue(b.Id, out var r);
+            return new CurrentBatchDto(b, r?.Rows.LastOrDefault(), r?.Rows.Count ?? 0, r?.FetchedAt);
+        }).ToList();
+    }
+
+    public static readonly string[] InProgress = ["Brewing", "Fermenting", "Conditioning"];
+
     public async Task<BatchDetailDto> GetBatchAsync(string id, CancellationToken ct)
     {
         var row = await db.BfBatches.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw AppException.NotFound("That batch is not in the Brewfather copy.");

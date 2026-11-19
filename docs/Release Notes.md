@@ -1,5 +1,25 @@
 # BrewTrack - Release Notes
 
+## Stage 6: Home dashboard
+
+**What you can do now**
+
+- **Home screen.** The state of the brewery on one page, with no need to open another one. Everything on it is read-only, and each widget has a link to the page that owns the data.
+- **Providers.** How fresh the Brewfather copy is, with the Refresh button. The home screen reloads when a refresh finishes.
+- **Brew calendar.** This week and the next four: which brews are in which fermenter, which start that week, and any competition deadlines that fall in it.
+- **Taps.** What is on each tap, how much is left when a scale reading is known, and what is next in the queue.
+- **Kegs.** Kegs that should run out this week or in the next two (one that should have run out already stays on the list and says so), and kegs out on loan, overdue ones first.
+- **Competitions.** Deadlines in the next 60 days, with how far away each is, and your Brewer of the Year points for the season.
+- **Brewfather batches.** Batches being brewed, fermented or conditioned, each with the latest reading and how long ago it was taken ("SG 1.012, 18.5 C, 3 days ago"). Readings are typed in by hand, so this is a line of words, not a chart, and a reading a week old or more is shown as a warning.
+- **When Brewfather is down.** A banner says so, and the batches shown are the last saved copy. Everything else is still up to date.
+- **When one part fails.** That widget says it could not be read and the others carry on. If the whole page fails to load, it says so and offers Try again, keeping what was on screen.
+
+**For developers**
+
+- New endpoint `GET /api/dashboard` (API Outline section 11d). Six sections, each `{ state, data, error }`, built one after another from the module readers. No new tables, and nothing is written.
+- Small additions to the readers it uses: `KegReader.EmptySoonAsync`, `IntegrationReader.ListCurrentAsync` (batches in progress with the latest reading) and `CompetitionReader.MarkersAsync` (typed deadlines). `docs/openapi.json` and the TypeScript client are updated.
+- Tests: 477 backend unit (was 467), 370 integration (was 360), 715 frontend (was 687), 57 end to end (was 54). The integration tests check the dashboard against the module endpoints for the same data, in healthy and Brewfather-down states.
+
 ## Stage 5: Ingredient dashboard
 
 **What you can do now**

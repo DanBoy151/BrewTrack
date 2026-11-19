@@ -6630,6 +6630,26 @@
           }
         }
       }
+    },
+    "/api/dashboard": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "operationId": "dashboard_get",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7059,6 +7079,21 @@
           "syncedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "BatchesWidget": {
+        "required": [
+          "batches"
+        ],
+        "type": "object",
+        "properties": {
+          "batches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurrentBatchDto"
+            }
           }
         },
         "additionalProperties": false
@@ -8887,6 +8922,35 @@
         },
         "additionalProperties": false
       },
+      "CompetitionsWidget": {
+        "required": [
+          "deadlines",
+          "boty",
+          "deadlinesFrom",
+          "deadlinesTo"
+        ],
+        "type": "object",
+        "properties": {
+          "deadlines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeadlineMarker"
+            }
+          },
+          "boty": {
+            "$ref": "#/components/schemas/BotyDto"
+          },
+          "deadlinesFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "deadlinesTo": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
       "CompetitionUpdateRequest": {
         "required": [
           "name",
@@ -9008,6 +9072,128 @@
         },
         "additionalProperties": false
       },
+      "CurrentBatchDto": {
+        "required": [
+          "batch",
+          "latest",
+          "readingCount",
+          "readingsFetchedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "batch": {
+            "$ref": "#/components/schemas/BatchDto"
+          },
+          "latest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReadingDto"
+              }
+            ]
+          },
+          "readingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "readingsFetchedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DashboardResponse": {
+        "required": [
+          "generatedAt",
+          "today",
+          "currentMonday",
+          "providers",
+          "calendar",
+          "taps",
+          "kegs",
+          "competitions",
+          "batches"
+        ],
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "currentMonday": {
+            "type": "string",
+            "format": "date"
+          },
+          "providers": {
+            "$ref": "#/components/schemas/SectionOfIReadOnlyListOfProviderStatus"
+          },
+          "calendar": {
+            "$ref": "#/components/schemas/SectionOfCalendarResponse"
+          },
+          "taps": {
+            "$ref": "#/components/schemas/SectionOfTapBoardResponse"
+          },
+          "kegs": {
+            "$ref": "#/components/schemas/SectionOfKegsWidget"
+          },
+          "competitions": {
+            "$ref": "#/components/schemas/SectionOfCompetitionsWidget"
+          },
+          "batches": {
+            "$ref": "#/components/schemas/SectionOfBatchesWidget"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeadlineMarker": {
+        "required": [
+          "kind",
+          "date",
+          "weekStart",
+          "competitionId",
+          "competitionName",
+          "label",
+          "isManual"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "competitionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "competitionName": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "isManual": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "EmptyFillRequest": {
         "required": [
           "emptiedWeek",
@@ -9024,6 +9210,42 @@
           },
           "version": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "EmptySoonDto": {
+        "required": [
+          "fill",
+          "kegName",
+          "lastWeek",
+          "late",
+          "onTap"
+        ],
+        "type": "object",
+        "properties": {
+          "fill": {
+            "$ref": "#/components/schemas/KegFillDto"
+          },
+          "kegName": {
+            "type": "string"
+          },
+          "lastWeek": {
+            "type": "string",
+            "format": "date"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "onTap": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OnTapDto"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -10343,6 +10565,33 @@
         },
         "additionalProperties": false
       },
+      "KegsWidget": {
+        "required": [
+          "emptySoon",
+          "loans",
+          "emptySoonWeeks"
+        ],
+        "type": "object",
+        "properties": {
+          "emptySoon": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmptySoonDto"
+            }
+          },
+          "loans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KegLoanDto"
+            }
+          },
+          "emptySoonWeeks": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "KegUpdateRequest": {
         "required": [
           "name",
@@ -11552,6 +11801,185 @@
         },
         "additionalProperties": false
       },
+      "SectionOfBatchesWidget": {
+        "required": [
+          "state",
+          "data",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BatchesWidget"
+              }
+            ]
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "SectionOfCalendarResponse": {
+        "required": [
+          "state",
+          "data",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CalendarResponse"
+              }
+            ]
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "SectionOfCompetitionsWidget": {
+        "required": [
+          "state",
+          "data",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompetitionsWidget"
+              }
+            ]
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "SectionOfIReadOnlyListOfProviderStatus": {
+        "required": [
+          "state",
+          "data",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "data": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ProviderStatus"
+            }
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "SectionOfKegsWidget": {
+        "required": [
+          "state",
+          "data",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KegsWidget"
+              }
+            ]
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "SectionOfTapBoardResponse": {
+        "required": [
+          "state",
+          "data",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TapBoardResponse"
+              }
+            ]
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "ShownRequest": {
         "required": [
           "ids"
@@ -12056,6 +12484,9 @@
     },
     {
       "name": "Ingredients"
+    },
+    {
+      "name": "Dashboard"
     }
   ]
 }

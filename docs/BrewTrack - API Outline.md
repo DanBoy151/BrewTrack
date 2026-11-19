@@ -570,6 +570,27 @@ The sync now fills `ingredient_usage` as it fills the cache. Every group and nam
 
 ---
 
+## 11d. Dashboard (step 6, as built)
+
+| Method | Path | Purpose | Notes |
+|--------|------|---------|-------|
+| `GET` | `/api/dashboard` | Everything the home screen shows, in one read | Read-only. Returns `generatedAt`, `today` and `currentMonday` (in the display time zone) and six sections: `providers`, `calendar`, `taps`, `kegs`, `competitions`, `batches`. |
+
+**Sections.** Each section is `{ state, data, error }`. `state` is `ok` or `unavailable`. When a section cannot be built, `data` is null and `error` says so in plain words; the details go to the log and never to the client. The other sections still return, so one failure never blanks the page. Cancellation is not a failure.
+
+| Section | Data | Window and rules |
+|---------|------|------------------|
+| `providers` | The same list as `/api/status` | |
+| `calendar` | The calendar read model (`/api/calendar`), unchanged | This week and the next four (five Mondays), retired fermenters only while they have a brew in view. Includes the deadline flags. |
+| `taps` | The tap board (`/api/tap-board`), unchanged | Active locations and taps. |
+| `kegs` | `emptySoon` and `loans`, with `emptySoonWeeks` | Empty soon: filled (not planned, not emptied) fills whose last week is this week or within the next two. A fill whose expected week has passed but is not marked emptied is still listed, with `late: true`. Open-ended fills are left out. `loans` are the open loans (`/api/keg-loans?open=true`), each with its overdue flag. |
+| `competitions` | `deadlines` and `boty` | Deadlines from today for 60 days (brew by, condition by, ship by, entries close, for active competitions). `boty` is `/api/boty` for the current season. |
+| `batches` | `batches`: each `{ batch, latest, readingCount, readingsFetchedAt }` | Batches that are Brewing, Fermenting or Conditioning, not hidden or archived, newest first. `batch` is the same as the Brewfather batch list, so overrides apply. `latest` is the newest reading, or null. Read from the saved copy, so it works when Brewfather is down. |
+
+The dashboard stores nothing and writes no audit rows. Each section is built from the owning module's own reader, so the numbers cannot drift from the module pages; the integration tests compare them.
+
+---
+
 ## 12. Step Mapping
 
 | Step | Endpoints delivered |

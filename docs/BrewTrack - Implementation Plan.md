@@ -304,6 +304,13 @@ Decisions taken while building: the chart library is **ECharts**, loaded on firs
 ### Exit criteria
 The home screen answers "what is the state of my brewery" without opening another application.
 
+### Stage 6 as built
+
+Built: `GET /api/dashboard`, composed from the existing module readers with one section per widget that fails on its own (a failing section is reported as unavailable with a plain message and the rest still return); the home screen with six widgets (provider status with the refresh button, this week and the next four on the brew calendar with deadline flags, the tap board, kegs empty soon and loaned out or overdue, upcoming competition deadlines and Brewer of the Year points, and current Brewfather batches with their latest reading and its age); a degraded banner when Brewfather is down with the saved batches still shown; links through to the owning page from each widget; and the home screen reading again when a sync it started finishes. Test counts: 477 backend unit, 370 integration, 715 frontend, 57 end to end.
+
+Decisions taken while building: the dashboard is one request with independent sections, not six requests, so the page is consistent and a failure of one part is part of the answer; the calendar, tap board, loans and Brewer of the Year sections are the module read models unchanged, which is what makes drift testable; "empty soon" means this week or the next two (a constant in one place), and a fill past its expected week that is not marked emptied stays on the list, marked as late; deadlines look 60 days ahead; a fermentation summary is the latest reading with its age ("SG 1.012, 3 days ago"), turning to a warning at a week old, with no chart because the readings are sparse manual entries; the provider widget has no link because its refresh button is what it offers; the sections are built one after another because they share one database connection.
+
+
 ---
 
 ## 10. Stage 7: Phase 2 (indicative)
