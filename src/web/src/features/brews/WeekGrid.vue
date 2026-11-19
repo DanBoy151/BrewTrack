@@ -185,6 +185,21 @@ defineExpose({ getGeometry, scroller })
           </div>
         </div>
 
+        <div v-if="$slots.deadlines" class="row deadline-row" role="row" aria-label="Competition deadlines">
+          <div class="row-header sticky deadline-label" role="rowheader">Deadlines</div>
+          <div class="cells deadline-cells" data-testid="deadline-cells">
+            <div class="bg" :style="{ gridTemplateColumns: columns }" aria-hidden="true">
+              <div
+                v-for="(w, c) in weeks"
+                :key="w.weekStart"
+                class="bg-cell"
+                :class="{ current: w.isCurrent, 'month-start': c > 0 && w.month !== weeks[c - 1].month }"
+              />
+            </div>
+            <slot name="deadlines" />
+          </div>
+        </div>
+
         <div
           v-for="(row, i) in rows"
           :key="row.id"
@@ -340,6 +355,14 @@ defineExpose({ getGeometry, scroller })
 }
 .row {
   border-top: 1px solid var(--line);
+}
+.deadline-label {
+  display: flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 .row-header {
   min-width: 0;
