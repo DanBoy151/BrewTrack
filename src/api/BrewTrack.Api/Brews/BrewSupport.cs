@@ -75,6 +75,35 @@ public sealed class BrewSupport(BrewTrackDb db, IClock clock)
         }
     }
 
+    /// <summary>
+    /// Sets the Brewfather batch and recipe a brew is linked to (Data Model, section 7.2). There is no foreign key, so the tag is
+    /// checked against the cache here: it must be there, and a batch can belong to one live brew only. Blank means no link.
+    /// </summary>
+    public async Task ApplyTagsAsync(BrewRow row, string? batchId, string? recipeId, CancellationToken cancellationToken)
+    {
+        batchId = string.IsNullOrWhiteSpace(batchId) ? null : batchId.Trim();
+        recipeId = string.IsNullOrWhiteSpace(recipeId) ? null : recipeId.Trim();
+
+        if (batchId is not null && batchId != row.BfBatchId)
+        {
+            if (!await db.BfBatches.AnyAsync(b => b.Id == batchId, cancellationToken))
+                throw AppException.Validation(new Dictionary<string, string[]> { ["bfBatchId"] = ["That batch is not in the Brewfather copy. Refresh from Brewfather first."] });
+            var other = await db.Brews.AsNoTracking().FirstOrDefaultAsync(b => b.BfBatchId == batchId && b.DeletedAt == null && b.Id != row.Id, cancellationToken);
+            if (other is not null)
+            {
+                throw AppException.Conflict("BATCH_ALREADY_LINKED", "That batch is already linked",
+                    $"{other.Name} is already linked to that batch. A batch belongs to one brew.",
+                    new Dictionary<string, string[]> { ["bfBatchId"] = [$"Already linked to {other.Name}."] });
+            }
+        }
+        if (recipeId is not null && recipeId != row.BfRecipeId && !await db.BfRecipes.AnyAsync(r => r.Id == recipeId, cancellationToken))
+        {
+            throw AppException.Validation(new Dictionary<string, string[]> { ["bfRecipeId"] = ["That recipe is not in the Brewfather copy. Refresh from Brewfather first."] });
+        }
+        row.BfBatchId = batchId;
+        row.BfRecipeId = recipeId;
+    }
+
     public async Task<IReadOnlyList<(Guid Id, Slot Slot)>> ActiveSlotsAsync(Guid fermenterId, CancellationToken cancellationToken)
     {
         var rows = await db.Brews.AsNoTracking()

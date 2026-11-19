@@ -1,6 +1,7 @@
 using System.Text.Json;
 using BrewTrack.Api.Brews;
 using BrewTrack.Api.Common;
+using BrewTrack.Api.Integrations;
 using BrewTrack.Api.Kegs;
 using BrewTrack.Api.Persistence;
 using BrewTrack.Api.Platform.Audit;
@@ -92,6 +93,9 @@ public static class ServiceRegistration
 
         // Kegs and taps (stage 2).
         services.AddKegsAndTaps();
+
+        // Brewfather and the other providers (stage 3).
+        services.AddIntegrations();
 
         return services;
     }

@@ -187,6 +187,394 @@ namespace BrewTrack.Api.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BrewTrack.Api.Integrations.BfBatchRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Archived")
+                        .HasColumnType("boolean")
+                        .HasColumnName("archived");
+
+                    b.Property<int?>("BatchNo")
+                        .HasColumnType("integer")
+                        .HasColumnName("batch_no");
+
+                    b.Property<double?>("BatchSizeL")
+                        .HasColumnType("double precision")
+                        .HasColumnName("batch_size_l");
+
+                    b.Property<DateTimeOffset?>("BottlingAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("bottling_at");
+
+                    b.Property<DateOnly?>("BrewDate")
+                        .HasColumnType("date")
+                        .HasColumnName("brew_date");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content_hash");
+
+                    b.Property<double?>("EstimatedColour")
+                        .HasColumnType("double precision")
+                        .HasColumnName("estimated_colour");
+
+                    b.Property<double?>("EstimatedFg")
+                        .HasColumnType("double precision")
+                        .HasColumnName("estimated_fg");
+
+                    b.Property<double?>("EstimatedIbu")
+                        .HasColumnType("double precision")
+                        .HasColumnName("estimated_ibu");
+
+                    b.Property<double?>("EstimatedOg")
+                        .HasColumnType("double precision")
+                        .HasColumnName("estimated_og");
+
+                    b.Property<bool>("Hidden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("hidden");
+
+                    b.Property<string>("Ingredients")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("ingredients");
+
+                    b.Property<double?>("MeasuredAbv")
+                        .HasColumnType("double precision")
+                        .HasColumnName("measured_abv");
+
+                    b.Property<double?>("MeasuredOg")
+                        .HasColumnType("double precision")
+                        .HasColumnName("measured_og");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("RecipeId")
+                        .HasColumnType("text")
+                        .HasColumnName("recipe_id");
+
+                    b.Property<string>("Rev")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("rev");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<string>("StyleCategory")
+                        .HasColumnType("text")
+                        .HasColumnName("style_category");
+
+                    b.Property<string>("StyleCategoryNumber")
+                        .HasColumnType("text")
+                        .HasColumnName("style_category_number");
+
+                    b.Property<string>("StyleGuide")
+                        .HasColumnType("text")
+                        .HasColumnName("style_guide");
+
+                    b.Property<string>("StyleLetter")
+                        .HasColumnType("text")
+                        .HasColumnName("style_letter");
+
+                    b.Property<string>("StyleName")
+                        .HasColumnType("text")
+                        .HasColumnName("style_name");
+
+                    b.Property<DateTimeOffset>("SyncedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("synced_at");
+
+                    b.Property<long>("TimestampMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("timestamp_ms");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bf_batch");
+
+                    b.HasIndex("RecipeId")
+                        .HasDatabaseName("ix_bf_batch_recipe_id");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_bf_batch_status");
+
+                    b.ToTable("bf_batch", (string)null);
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Integrations.BfInventoryItemRow", b =>
+                {
+                    b.Property<string>("Type")
+                        .HasColumnType("text")
+                        .HasColumnName("type");
+
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
+                    b.Property<double?>("Amount")
+                        .HasColumnType("double precision")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Raw")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("raw");
+
+                    b.Property<DateTimeOffset>("SyncedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("synced_at");
+
+                    b.Property<string>("Unit")
+                        .HasColumnType("text")
+                        .HasColumnName("unit");
+
+                    b.HasKey("Type", "Id")
+                        .HasName("pk_bf_inventory_item");
+
+                    b.ToTable("bf_inventory_item", (string)null);
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Integrations.BfRawSnapshotRow", b =>
+                {
+                    b.Property<string>("EntityType")
+                        .HasColumnType("text")
+                        .HasColumnName("entity_type");
+
+                    b.Property<string>("EntityId")
+                        .HasColumnType("text")
+                        .HasColumnName("entity_id");
+
+                    b.Property<string>("Raw")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("raw");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("EntityType", "EntityId")
+                        .HasName("pk_bf_raw_snapshot");
+
+                    b.ToTable("bf_raw_snapshot", (string)null);
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Integrations.BfReadingRow", b =>
+                {
+                    b.Property<string>("BatchId")
+                        .HasColumnType("text")
+                        .HasColumnName("batch_id");
+
+                    b.Property<DateTimeOffset>("FetchedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fetched_at");
+
+                    b.Property<string>("Readings")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("readings");
+
+                    b.HasKey("BatchId")
+                        .HasName("pk_bf_reading");
+
+                    b.ToTable("bf_reading", (string)null);
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Integrations.BfRecipeRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
+                    b.Property<double?>("Abv")
+                        .HasColumnType("double precision")
+                        .HasColumnName("abv");
+
+                    b.Property<double?>("BatchSizeL")
+                        .HasColumnType("double precision")
+                        .HasColumnName("batch_size_l");
+
+                    b.Property<double?>("Colour")
+                        .HasColumnType("double precision")
+                        .HasColumnName("colour");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content_hash");
+
+                    b.Property<double?>("Fg")
+                        .HasColumnType("double precision")
+                        .HasColumnName("fg");
+
+                    b.Property<double?>("Ibu")
+                        .HasColumnType("double precision")
+                        .HasColumnName("ibu");
+
+                    b.Property<string>("Ingredients")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("ingredients");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<double?>("Og")
+                        .HasColumnType("double precision")
+                        .HasColumnName("og");
+
+                    b.Property<string>("Rev")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("rev");
+
+                    b.Property<string>("StyleCategory")
+                        .HasColumnType("text")
+                        .HasColumnName("style_category");
+
+                    b.Property<string>("StyleCategoryNumber")
+                        .HasColumnType("text")
+                        .HasColumnName("style_category_number");
+
+                    b.Property<string>("StyleGuide")
+                        .HasColumnType("text")
+                        .HasColumnName("style_guide");
+
+                    b.Property<string>("StyleLetter")
+                        .HasColumnType("text")
+                        .HasColumnName("style_letter");
+
+                    b.Property<string>("StyleName")
+                        .HasColumnType("text")
+                        .HasColumnName("style_name");
+
+                    b.Property<DateTimeOffset>("SyncedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("synced_at");
+
+                    b.Property<long>("TimestampMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("timestamp_ms");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bf_recipe");
+
+                    b.ToTable("bf_recipe", (string)null);
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Integrations.OverrideRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DriftValue")
+                        .HasColumnType("text")
+                        .HasColumnName("drift_value");
+
+                    b.Property<string>("EntityId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("entity_id");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("entity_type");
+
+                    b.Property<string>("Field")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("field");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpstreamValue")
+                        .HasColumnType("text")
+                        .HasColumnName("upstream_value");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("value");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_override");
+
+                    b.HasIndex("EntityType", "EntityId", "Field")
+                        .IsUnique()
+                        .HasDatabaseName("ix_override_entity_type_entity_id_field");
+
+                    b.ToTable("override", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_override_entity_type", "entity_type in ('bf_batch','bf_recipe')");
+                        });
+                });
+
+            modelBuilder.Entity("BrewTrack.Api.Integrations.ProviderHealthRow", b =>
+                {
+                    b.Property<string>("ProviderId")
+                        .HasColumnType("text")
+                        .HasColumnName("provider_id");
+
+                    b.Property<int>("ConsecutiveFailures")
+                        .HasColumnType("integer")
+                        .HasColumnName("consecutive_failures");
+
+                    b.Property<DateTimeOffset?>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_attempt_at");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("text")
+                        .HasColumnName("last_error");
+
+                    b.Property<DateTimeOffset?>("LastSuccessAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_success_at");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("state");
+
+                    b.HasKey("ProviderId")
+                        .HasName("pk_provider_health");
+
+                    b.ToTable("provider_health", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_provider_health_state", "state in ('unknown','healthy','degraded','down','unconfigured')");
+                        });
+                });
+
             modelBuilder.Entity("BrewTrack.Api.Kegs.KegFillRow", b =>
                 {
                     b.Property<Guid>("Id")

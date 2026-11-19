@@ -95,7 +95,7 @@ public static class BrewEndpoints
                 CommandExecutor executor, CancellationToken ct) =>
                 TypedResults.Created("/api/brews", await executor.ExecuteAsync<CreateBrewCommand, BrewDto>(
                     new CreateBrewCommand(body.Name, body.Style, body.Colour, body.VolumeL, body.Notes,
-                        body.FermenterId, body.StartWeek, body.DurationWeeks), commandId, ct)))
+                        body.FermenterId, body.StartWeek, body.DurationWeeks, body.BfBatchId, body.BfRecipeId), commandId, ct)))
             .WithName("brews_create")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -111,7 +111,7 @@ public static class BrewEndpoints
                 CommandExecutor executor, CancellationToken ct) =>
                 TypedResults.Ok(await executor.ExecuteAsync<UpdateBrewCommand, BrewDto>(
                     new UpdateBrewCommand(id, body.Name, body.Style, body.Colour, body.VolumeL, body.Notes,
-                        body.FermenterId, body.StartWeek, body.DurationWeeks, body.Version), commandId, ct)))
+                        body.FermenterId, body.StartWeek, body.DurationWeeks, body.Version, body.BfBatchId, body.BfRecipeId), commandId, ct)))
             .WithName("brews_update")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)

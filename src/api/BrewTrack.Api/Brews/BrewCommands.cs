@@ -10,11 +10,11 @@ namespace BrewTrack.Api.Brews;
 
 public sealed record CreateBrewCommand(
     string Name, string? Style, string? Colour, decimal? VolumeL, string? Notes,
-    Guid? FermenterId, DateOnly? StartWeek, int? DurationWeeks) : ICommand<BrewDto>;
+    Guid? FermenterId, DateOnly? StartWeek, int? DurationWeeks, string? BfBatchId = null, string? BfRecipeId = null) : ICommand<BrewDto>;
 
 public sealed record UpdateBrewCommand(
     Guid Id, string Name, string? Style, string Colour, decimal? VolumeL, string? Notes,
-    Guid? FermenterId, DateOnly? StartWeek, int? DurationWeeks, string Version) : ICommand<BrewDto>;
+    Guid? FermenterId, DateOnly? StartWeek, int? DurationWeeks, string Version, string? BfBatchId = null, string? BfRecipeId = null) : ICommand<BrewDto>;
 
 public sealed record MoveBrewCommand(Guid Id, Guid FermenterId, DateOnly StartWeek, string Version) : ICommand<BrewDto>;
 
@@ -116,6 +116,7 @@ public sealed class CreateBrewHandler(BrewTrackDb db, BrewSupport support)
             CreatedAt = at,
             UpdatedAt = at,
         };
+        await support.ApplyTagsAsync(row, command.BfBatchId, command.BfRecipeId, cancellationToken);
         db.Brews.Add(row);
         scope.Record("brew", row.Id, AuditActions.Create, null, RowJson.Brew(row));
         await db.SaveChangesAsync(cancellationToken);
@@ -148,6 +149,7 @@ public sealed class UpdateBrewHandler(BrewTrackDb db, BrewSupport support)
         row.FermenterId = command.FermenterId;
         row.StartWeek = command.StartWeek;
         row.DurationWeeks = command.DurationWeeks;
+        await support.ApplyTagsAsync(row, command.BfBatchId, command.BfRecipeId, cancellationToken);
 
         if (System.Text.Json.Nodes.JsonNode.DeepEquals(before, RowJson.Brew(row)))
             return BrewDto.From(row, today);   // nothing changed

@@ -1,0 +1,38 @@
+{
+ "id-0050": [
+  {
+   "time": 1793800000000,
+   "sg": 1.042,
+   "temp": null,
+   "comment": "",
+   "type": "manual",
+   "id": "manual"
+  },
+  {
+   "time": 1794000000000,
+   "sg": 1.012,
+   "temp": null,
+   "comment": "",
+   "type": "manual",
+   "id": "manual"
+  }
+ ],
+ "id-0030": [
+  {
+   "time": 1790000000000,
+   "sg": 1.05,
+   "temp": null,
+   "comment": "",
+   "type": "manual",
+   "id": "manual"
+  },
+  {
+   "time": 1790400000000,
+   "sg": 1.004,
+   "temp": null,
+   "comment": "",
+   "type": "manual",
+   "id": "manual"
+  }
+ ]
+}

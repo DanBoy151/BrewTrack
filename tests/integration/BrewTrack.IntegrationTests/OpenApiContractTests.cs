@@ -26,6 +26,8 @@ public class OpenApiContractTests(PostgresFixture postgres) : ApiTestBase(postgr
         "tap_locations_list", "tap_locations_create", "tap_locations_reorder", "tap_locations_update", "tap_locations_retire", "tap_locations_restore",
         "tap_types_list", "tap_types_create", "tap_types_reorder", "tap_types_update", "tap_types_retire", "tap_types_restore",
         "taps_list", "taps_create", "taps_reorder", "taps_update", "taps_retire", "taps_restore", "taps_assign", "taps_clear", "taps_history",
+        "integrations_refresh", "brewfather_batches_list", "brewfather_batches_get", "brewfather_batches_brew", "brewfather_recipes_list",
+        "brewfather_recipes_get", "brewfather_inventory_list", "overrides_list", "overrides_set", "overrides_keep", "overrides_clear",
         "tap_queue_get", "tap_queue_add", "tap_queue_reorder", "tap_queue_items_update", "tap_queue_items_remove",
         "fermenters_list", "fermenters_create", "fermenters_get", "fermenters_update", "fermenters_retire",
         "fermenters_restore", "fermenters_reorder",

@@ -1,4 +1,5 @@
 using BrewTrack.Api.Brews;
+using BrewTrack.Api.Integrations;
 using BrewTrack.Api.Kegs;
 using BrewTrack.Api.Taps;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +35,20 @@ public sealed class BrewTrackDb(DbContextOptions<BrewTrackDb> options) : DbConte
     public DbSet<TapAssignmentRow> TapAssignments => Set<TapAssignmentRow>();
 
     public DbSet<TapQueueItemRow> TapQueueItems => Set<TapQueueItemRow>();
+
+    public DbSet<BfBatchRow> BfBatches => Set<BfBatchRow>();
+
+    public DbSet<BfRecipeRow> BfRecipes => Set<BfRecipeRow>();
+
+    public DbSet<BfRawSnapshotRow> BfRawSnapshots => Set<BfRawSnapshotRow>();
+
+    public DbSet<BfInventoryItemRow> BfInventory => Set<BfInventoryItemRow>();
+
+    public DbSet<BfReadingRow> BfReadings => Set<BfReadingRow>();
+
+    public DbSet<ProviderHealthRow> ProviderHealth => Set<ProviderHealthRow>();
+
+    public DbSet<OverrideRow> Overrides => Set<OverrideRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -106,6 +121,7 @@ public sealed class BrewTrackDb(DbContextOptions<BrewTrackDb> options) : DbConte
 
         ConfigureKegs(modelBuilder);
         ConfigureTaps(modelBuilder);
+        ConfigureIntegrations(modelBuilder);
     }
 
     private static void ConfigureKegs(ModelBuilder modelBuilder)
@@ -218,6 +234,61 @@ public sealed class BrewTrackDb(DbContextOptions<BrewTrackDb> options) : DbConte
             e.HasOne<KegFillRow>().WithMany().HasForeignKey(x => x.KegFillId).OnDelete(DeleteBehavior.Restrict);
             // Unique (tap_id, sort_order), deferrable so a reorder can renumber rows in one transaction: created in the migration.
             e.HasIndex(x => x.BrewId);
+        });
+    }
+
+    private static void ConfigureIntegrations(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<BfBatchRow>(e =>
+        {
+            e.ToTable("bf_batch");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Ingredients).HasColumnType("jsonb");
+            e.HasIndex(x => x.Status);
+            e.HasIndex(x => x.RecipeId);
+        });
+
+        modelBuilder.Entity<BfRecipeRow>(e =>
+        {
+            e.ToTable("bf_recipe");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Ingredients).HasColumnType("jsonb");
+        });
+
+        modelBuilder.Entity<BfRawSnapshotRow>(e =>
+        {
+            e.ToTable("bf_raw_snapshot");
+            e.HasKey(x => new { x.EntityType, x.EntityId });
+            e.Property(x => x.Raw).HasColumnType("jsonb");
+        });
+
+        modelBuilder.Entity<BfInventoryItemRow>(e =>
+        {
+            e.ToTable("bf_inventory_item");
+            e.HasKey(x => new { x.Type, x.Id });
+            e.Property(x => x.Raw).HasColumnType("jsonb");
+        });
+
+        modelBuilder.Entity<BfReadingRow>(e =>
+        {
+            e.ToTable("bf_reading");
+            e.HasKey(x => x.BatchId);
+            e.Property(x => x.Readings).HasColumnType("jsonb");
+        });
+
+        modelBuilder.Entity<ProviderHealthRow>(e =>
+        {
+            e.ToTable("provider_health", t => t.HasCheckConstraint("ck_provider_health_state", "state in ('unknown','healthy','degraded','down','unconfigured')"));
+            e.HasKey(x => x.ProviderId);
+        });
+
+        modelBuilder.Entity<OverrideRow>(e =>
+        {
+            e.ToTable("override", t => t.HasCheckConstraint("ck_override_entity_type", "entity_type in ('bf_batch','bf_recipe')"));
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Version).IsRowVersion();
+            e.HasIndex(x => new { x.EntityType, x.EntityId, x.Field }).IsUnique();
         });
     }
 }

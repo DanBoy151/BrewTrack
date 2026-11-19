@@ -1,0 +1,66 @@
+[
+ {
+  "_created": {
+   "_nanoseconds": 174000000,
+   "_seconds": 1766037924
+  },
+  "_id": "id-0019",
+  "_rev": "rev-0017",
+  "_timestamp": {
+   "_nanoseconds": 97000000,
+   "_seconds": 1766037927
+  },
+  "_timestamp_ms": 1766037927097,
+  "_version": "2.20.2",
+  "hidden": false,
+  "inventory": 0,
+  "name": "Lactic Acid",
+  "time": null,
+  "timeIsDays": false,
+  "type": "Water Agent",
+  "unit": "ml",
+  "use": "Mash",
+  "waterAdjustment": true
+ },
+ {
+  "_created": {
+   "_nanoseconds": 395000000,
+   "_seconds": 1607048301
+  },
+  "_id": "id-0015",
+  "_rev": "rev-0066",
+  "_timestamp": {
+   "_nanoseconds": 761000000,
+   "_seconds": 1784424108
+  },
+  "_timestamp_ms": 1784424108761,
+  "_version": "3.1.0",
+  "amountPerL": null,
+  "bestBeforeDate": null,
+  "hidden": false,
+  "inventory": 0,
+  "manufacturingDate": null,
+  "name": "Gypsum (CaSO4)",
+  "notes": "",
+  "substitutes": "",
+  "time": null,
+  "timeIsDays": false,
+  "type": "Water Agent",
+  "unit": "g",
+  "use": "Mash",
+  "useFor": "",
+  "userNotes": "",
+  "waterAdjustment": true
+ },
+ {
+  "_id": "id-0100",
+  "hidden": false,
+  "inventory": 0,
+  "name": "Juniper Berries",
+  "time": 5,
+  "timeIsDays": false,
+  "type": "Flavor",
+  "unit": "ml",
+  "use": "Boil"
+ }
+]

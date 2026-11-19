@@ -1,0 +1,105 @@
+[
+ {
+  "_created": {
+   "_nanoseconds": 899000000,
+   "_seconds": 1650528207
+  },
+  "_id": "id-0101",
+  "_rev": "rev-0116",
+  "_timestamp": {
+   "_nanoseconds": 563000000,
+   "_seconds": 1774818092
+  },
+  "_timestamp_ms": 1774818092563,
+  "_version": "3.1.0",
+  "amount": 1,
+  "attenuation": 70,
+  "bestBeforeDate": null,
+  "description": "",
+  "fermentsAll": false,
+  "form": "Liquid",
+  "hidden": false,
+  "inventory": 0,
+  "laboratory": "Bluestone",
+  "manufacturingDate": null,
+  "maxAbv": null,
+  "maxAttenuation": null,
+  "maxTemp": null,
+  "minAttenuation": null,
+  "minTemp": null,
+  "name": "London",
+  "productId": "id-0102",
+  "type": "Ale",
+  "unit": "pkg",
+  "userNotes": ""
+ },
+ {
+  "_created": {
+   "_nanoseconds": 200000000,
+   "_seconds": 1655953783
+  },
+  "_id": "id-0103",
+  "_rev": "rev-0117",
+  "_timestamp": {
+   "_nanoseconds": 787000000,
+   "_seconds": 1782176409
+  },
+  "_timestamp_ms": 1782176409787,
+  "_version": "3.1.0",
+  "amount": 1,
+  "attenuation": 74,
+  "bestBeforeDate": null,
+  "description": "",
+  "fermentsAll": false,
+  "form": "Liquid",
+  "hidden": false,
+  "inventory": 0,
+  "laboratory": "Bluestone",
+  "manufacturingDate": null,
+  "maxAbv": null,
+  "maxAttenuation": null,
+  "maxTemp": null,
+  "minAttenuation": null,
+  "minTemp": null,
+  "name": "Pilsen",
+  "productId": "id-0104",
+  "type": "Ale",
+  "unit": "pkg",
+  "userNotes": ""
+ },
+ {
+  "_created": {
+   "_nanoseconds": 400000000,
+   "_seconds": 1588570230
+  },
+  "_id": "id-0069",
+  "_rev": "rev-0118",
+  "_timestamp": {
+   "_nanoseconds": 58000000,
+   "_seconds": 1794457555
+  },
+  "_timestamp_ms": 1794457555058,
+  "_version": "3.1.6",
+  "amount": 1,
+  "attenuation": 81,
+  "bestBeforeDate": null,
+  "description": "[redacted text]",
+  "fermentsAll": false,
+  "flocculation": "Medium",
+  "form": "Dry",
+  "hidden": false,
+  "inventory": 1,
+  "laboratory": "Fermentis",
+  "manufacturingDate": null,
+  "maxAbv": null,
+  "maxAttenuation": null,
+  "maxTemp": 28,
+  "minAttenuation": null,
+  "minTemp": 16,
+  "name": "Safale American",
+  "productId": "id-0070",
+  "type": "Ale",
+  "unit": "pkg",
+  "userNotes": ""
+ }
+]
