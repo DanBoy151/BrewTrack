@@ -50,6 +50,10 @@ export const useTapStore = defineStore('taps', () => {
 
   const session = createCommandSession(load)
 
+  /** Beer that is ready to pour (filled kegs), and beer still planned. Planned beer can only be queued, never put on a tap. */
+  const ready = computed(() => available.value.filter((a) => a.fill.status === 'filled'))
+  const planned = computed(() => available.value.filter((a) => a.fill.status !== 'filled'))
+
   const locations = computed(() => board.value?.locations ?? [])
   const allTaps = computed<BoardTap[]>(() => locations.value.flatMap((l) => l.taps))
   const tapCount = computed(() => allTaps.value.length)
@@ -70,6 +74,10 @@ export const useTapStore = defineStore('taps', () => {
 
   const addToQueue = (tapId: string, brewId: string, indicativeDate: IsoDate | null = null) =>
     session.run(() => tapsApi.addToQueue(tapId, { brewId, indicativeDate }))
+
+  /** Queues a keg's beer for a tap, remembering which keg it is in. The fill must belong to a brew. */
+  const queueFill = (tapId: string, fill: KegFill) =>
+    session.run(() => tapsApi.addToQueue(tapId, { brewId: fill.brewId as string, kegFillId: fill.id }))
 
   const removeFromQueue = (item: QueueItem) => session.run(() => tapsApi.removeQueueItem(item.id, item.version))
 
@@ -104,12 +112,12 @@ export const useTapStore = defineStore('taps', () => {
   const reorderLookups = (kind: LookupKind, ids: string[]) => session.run(() => tapsApi.reorderLookups(kind, ids))
 
   return {
-    board, available, loading, loadError,
+    board, available, ready, planned, loading, loadError,
     locations, allTaps, tapCount,
     toasts: session.toasts, undoStack: session.undoStack, redoStack: session.redoStack, busy: session.busy,
     canUndo: session.canUndo, canRedo: session.canRedo,
     load, pushToast: session.pushToast, dismissToast: session.dismissToast, undo: session.undo, redo: session.redo,
-    assign, clear, addToQueue, removeFromQueue, updateQueueItem, moveQueueItem,
+    assign, clear, addToQueue, queueFill, removeFromQueue, updateQueueItem, moveQueueItem,
     createTap, updateTap, retireTap, restoreTap, reorderTaps,
     createLookup, renameLookup, retireLookup, restoreLookup, reorderLookups,
   }

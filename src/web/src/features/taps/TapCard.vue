@@ -15,6 +15,8 @@ const props = defineProps<{
   dropHint?: string | null
   /** The tap this card is highlighted as the target of a drag. */
   dropActive?: boolean
+  /** Which part of the card a drag is over: putting the keg on the tap, or queueing it. */
+  dropZone?: 'pour' | 'queue' | null
   /** The colour of the tap's location, which tints the card so a glance says where the tap is. */
   colour?: string | null
 }>()
@@ -68,6 +70,7 @@ function add() {
       <span class="type muted">{{ tap.tap.typeName }}</span>
     </header>
 
+    <div class="zone" :class="{ over: dropActive && dropZone === 'pour' }" data-tap-zone="pour">
     <div v-if="current" class="pouring">
       <span class="swatch" :style="{ background: current.beer.colour ?? 'var(--line-strong)' }" aria-hidden="true" />
       <div class="beer">
@@ -85,8 +88,9 @@ function add() {
       <button v-if="current" type="button" @click="emit('clear')">Take off</button>
       <button type="button" class="quiet" @click="emit('history')">History</button>
     </div>
+    </div>
 
-    <section class="queue" aria-label="Queue">
+    <section class="queue" :class="{ over: dropActive && dropZone === 'queue' }" aria-label="Queue" data-tap-zone="queue">
       <h4>Next</h4>
       <ol v-if="queue.length" class="items">
         <li v-for="(item, i) in queue" :key="item.id">
@@ -150,6 +154,17 @@ function add() {
 }
 .tap.tinted button:not(.primary):active:not(:disabled) {
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3);
+}
+.zone {
+  display: grid;
+  gap: 0.55rem;
+  border-radius: 0.6rem;
+}
+.zone.over,
+.queue.over {
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+  background: var(--accent-soft);
 }
 .tap.drop {
   border-color: var(--accent);

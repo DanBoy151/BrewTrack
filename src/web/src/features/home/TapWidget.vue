@@ -12,7 +12,7 @@ const section = computed(() => props.dashboard.taps)
 
 const taps = computed(() => {
   if (!isOk(section.value)) return []
-  return section.value.data.locations.flatMap((l) => l.taps.map((t) => ({ location: l.name, ...t })))
+  return section.value.data.locations.flatMap((l) => l.taps.map((t) => ({ location: l.name, colour: l.colour ?? null, ...t })))
 })
 </script>
 
@@ -20,7 +20,7 @@ const taps = computed(() => {
   <WidgetCard title="Taps" to="/taps" link-label="Open the tap board" :available="isOk(section)" :error="section.error">
     <p v-if="taps.length === 0" class="muted">No taps are set up yet.</p>
     <ul v-else class="taps">
-      <li v-for="t in taps" :key="t.tap.id">
+      <li v-for="t in taps" :key="t.tap.id" :class="{ tinted: !!t.colour }" :style="t.colour ? { '--location-colour': t.colour } : undefined">
         <div class="head">
           <strong>{{ t.tap.name }}</strong>
           <span class="muted">{{ t.location }}</span>
@@ -46,6 +46,18 @@ const taps = computed(() => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
   gap: 0.75rem;
+}
+.taps li {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+}
+.taps li.tinted {
+  background: color-mix(in srgb, var(--location-colour) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--location-colour) 55%, var(--line));
 }
 .head {
   display: flex;
