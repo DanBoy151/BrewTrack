@@ -143,7 +143,7 @@ public class KegGridAndExportTests(PostgresFixture postgres) : KegApiTestBase(po
     [Theory]
     [InlineData("2026-11-10", 8, "NOT_A_MONDAY")]
     [InlineData("2026-11-09", 0, "VALIDATION_FAILED")]
-    [InlineData("2026-11-09", 27, "VALIDATION_FAILED")]
+    [InlineData("2026-11-09", 53, "VALIDATION_FAILED")]
     public async Task A_bad_window_is_a_400(string from, int weeks, string code)
     {
         var reply = await SendAsync(HttpMethod.Get, $"/api/keg-grid?from={from}&weeks={weeks}");
@@ -153,9 +153,9 @@ public class KegGridAndExportTests(PostgresFixture postgres) : KegApiTestBase(po
     }
 
     [Fact]
-    public async Task Twenty_six_weeks_is_the_most_the_grid_returns()
+    public async Task Fifty_two_weeks_is_the_most_the_grid_returns()
     {
-        (await GridAsync("2026-11-09", 26)).GetProperty("weeks").GetArrayLength().ShouldBe(26);
+        (await GridAsync("2026-11-09", 52)).GetProperty("weeks").GetArrayLength().ShouldBe(52);
     }
 
     // ---- Export and import ------------------------------------------------------------------------------------
