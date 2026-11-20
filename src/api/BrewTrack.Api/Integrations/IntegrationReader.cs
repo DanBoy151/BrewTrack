@@ -13,7 +13,9 @@ namespace BrewTrack.Api.Integrations;
 /// </summary>
 public sealed class IntegrationReader(BrewTrackDb db)
 {
-    public async Task<IReadOnlyList<BatchDto>> ListBatchesAsync(string? status, string? query, bool? linked, bool includeHidden, CancellationToken ct)
+    /// <param name="limit">With <paramref name="offset"/>, one page of the newest-first list; both left out gives every batch.</param>
+    public async Task<IReadOnlyList<BatchDto>> ListBatchesAsync(
+        string? status, string? query, bool? linked, bool includeHidden, int? limit = null, int? offset = null, CancellationToken ct = default)
     {
         var q = db.BfBatches.AsNoTracking().AsQueryable();
         if (!includeHidden) q = q.Where(x => !x.Hidden && !x.Archived);
@@ -28,6 +30,8 @@ public sealed class IntegrationReader(BrewTrackDb db)
                 || b.BatchNo?.ToString(CultureInfo.InvariantCulture) == needle.TrimStart('#')).ToList();
         }
         if (linked is { } wanted) dtos = dtos.Where(b => (b.BrewId is not null) == wanted).ToList();
+        if (offset is > 0) dtos = dtos.Skip(offset.Value).ToList();
+        if (limit is >= 0) dtos = dtos.Take(limit.Value).ToList();
         return dtos;
     }
 

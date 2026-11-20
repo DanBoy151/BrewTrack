@@ -6,7 +6,7 @@ import { useUnits } from '../../shared/useUnits'
 import type { Brew, BrewFields, Fermenter } from './brewsApi'
 import { brewfatherApi } from '../brewfather/brewfatherApi'
 import BrewfatherPicker from '../brewfather/BrewfatherPicker.vue'
-import LinkedInfoPanel from '../brewfather/LinkedInfoPanel.vue'
+import { vCloseOnOutside } from '../../shared/ui/closeOnOutside'
 import ColourPicker from './ColourPicker.vue'
 import { PALETTE } from './palette'
 
@@ -178,6 +178,11 @@ function done() {
 }
 
 /** Closing keeps an edit (it was already previewed), but throws away a brew that was never created. */
+/** Pressing outside the panel closes it and drops what was typed: nothing is saved. */
+function discard() {
+  emit('close')
+}
+
 function close() {
   if (!isNew.value && dirty.value && Object.keys(errors.value).length === 0) {
     emit('save', fields())
@@ -191,7 +196,6 @@ function close() {
 /** What the linked batch and recipe are called, for display. They are looked up in the cached copy; a tag that is not there says so. */
 const bfLabels = reactive<{ batch: string | null; recipe: string | null }>({ batch: null, recipe: null })
 const picking = ref<'batch' | 'recipe' | null>(null)
-const viewing = ref<'batch' | 'recipe' | null>(null)
 
 async function describeLinks() {
   bfLabels.batch = null
@@ -252,7 +256,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <aside class="editor" role="dialog" :aria-label="isNew ? 'New brew' : 'Edit brew'" @keydown.esc.stop="close">
+  <aside v-close-on-outside="discard" class="editor" role="dialog" :aria-label="isNew ? 'New brew' : 'Edit brew'" @keydown.esc.stop="close">
     <header>
       <h2>{{ isNew ? 'New brew' : 'Edit brew' }}</h2>
       <button type="button" class="close" aria-label="Close" @click="close">✕</button>
@@ -342,7 +346,6 @@ onMounted(async () => {
           <span class="what">Batch</span>
           <span v-if="draft.bfBatchId" class="linked" data-testid="linked-batch">{{ bfLabels.batch ?? 'Looking…' }}</span>
           <span v-else class="muted">Not linked</span>
-          <button v-if="draft.bfBatchId" type="button" @click="viewing = 'batch'">View</button>
           <button type="button" @click="picking = 'batch'">{{ draft.bfBatchId ? 'Change…' : 'Link a batch…' }}</button>
           <button v-if="draft.bfBatchId" type="button" aria-label="Unlink the batch" @click="unlink('batch')">Unlink</button>
         </div>
@@ -350,7 +353,6 @@ onMounted(async () => {
           <span class="what">Recipe</span>
           <span v-if="draft.bfRecipeId" class="linked" data-testid="linked-recipe">{{ bfLabels.recipe ?? 'Looking…' }}</span>
           <span v-else class="muted">Not linked</span>
-          <button v-if="draft.bfRecipeId" type="button" @click="viewing = 'recipe'">View</button>
           <button type="button" @click="picking = 'recipe'">{{ draft.bfRecipeId ? 'Change…' : 'Link a recipe…' }}</button>
           <button v-if="draft.bfRecipeId" type="button" aria-label="Unlink the recipe" @click="unlink('recipe')">Unlink</button>
         </div>
@@ -370,12 +372,6 @@ onMounted(async () => {
         <button type="submit" class="primary">Done</button>
       </footer>
     </form>
-    <LinkedInfoPanel
-      v-if="viewing && (viewing === 'batch' ? draft.bfBatchId : draft.bfRecipeId)"
-      :kind="viewing"
-      :id="(viewing === 'batch' ? draft.bfBatchId : draft.bfRecipeId)!"
-      @close="viewing = null"
-    />
     <BrewfatherPicker v-if="picking" :kind="picking" :current-brew-id="brew?.id ?? null" @choose="choose" @close="picking = null" />
   </aside>
 </template>

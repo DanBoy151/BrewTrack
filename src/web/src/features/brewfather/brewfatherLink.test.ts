@@ -7,6 +7,7 @@ import { mockBrewfatherApi, type BfMock } from '../../test/bfMock'
 import { mockApi, type MockApi } from '../../test/helpers'
 import { useSettingsStore } from '../settings/settingsStore'
 import type { Brew, Fermenter } from '../brews/brewsApi'
+import BrewBlock from '../brews/BrewBlock.vue'
 import BrewEditorPanel from '../brews/BrewEditorPanel.vue'
 import BrewfatherPicker from './BrewfatherPicker.vue'
 
@@ -94,15 +95,62 @@ describe('the picker', () => {
     expect(screen.getByRole('button', { name: /Mine/ })).toBeEnabled()
   })
 
-  it('lists and chooses recipes', async () => {
+  it('groups recipes by style, and opens a style to show the recipes in it', async () => {
     const ipa = bf.addRecipe('West Coast IPA', { styleName: 'American IPA', abv: 6.5 })
+    bf.addRecipe('Hazy IPA', { styleName: 'American IPA' })
+    bf.addRecipe('Dry Stout', { styleName: 'Irish Stout' })
+    bf.addRecipe('Mystery', { styleName: null })
     const { user, emitted } = pick('recipe')
 
-    const button = await screen.findByRole('button', { name: /West Coast IPA/ })
-    expect(button).toHaveTextContent('American IPA · 6.5% ABV')
-    await user.click(button)
+    const heads = await screen.findAllByRole('button', { expanded: false })
+    expect(heads.map((h) => h.textContent)).toEqual(['▸American IPA2 recipes', '▸Irish Stout1 recipe', '▸No style1 recipe'])
+    expect(screen.queryByRole('button', { name: /West Coast IPA/ })).not.toBeInTheDocument()   // closed until the style is chosen
+
+    await user.click(screen.getByRole('button', { name: /American IPA/ }))
+    const list = within(screen.getByRole('list', { name: 'American IPA recipes' }))
+    expect(list.getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringContaining('West Coast IPA'), expect.stringContaining('Hazy IPA')])
+    expect(screen.queryByRole('button', { name: /Dry Stout/ })).not.toBeInTheDocument()
+    await user.click(list.getByRole('button', { name: /West Coast IPA/ }))
 
     expect(emitted().choose).toEqual([[{ id: ipa.id, label: 'West Coast IPA' }]])
+  })
+
+  it('closes a style again when it is chosen a second time', async () => {
+    bf.addRecipe('West Coast IPA')
+    const { user } = pick('recipe')
+
+    const head = await screen.findByRole('button', { name: /American IPA/ })
+    await user.click(head)
+    expect(head).toHaveAttribute('aria-expanded', 'true')
+    await user.click(head)
+    expect(head).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: /West Coast IPA/ })).not.toBeInTheDocument()
+  })
+
+  it('shows the newest ten batches, and a More button adds the next ten and so on', async () => {
+    for (let n = 1; n <= 25; n++) bf.addBatch(`Beer ${n}`)   // batch numbers 181 to 205
+    const { user } = pick('batch')
+
+    expect(await screen.findAllByRole('listitem')).toHaveLength(10)
+    expect(screen.getByText('#205 Beer 25')).toBeInTheDocument()
+    expect(screen.queryByText('#195 Beer 15')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'More' }))
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(20))
+    expect(screen.getByText('#195 Beer 15')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'More' }))
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(25))
+    expect(screen.getByText('#181 Beer 1')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()   // that was all of them
+  })
+
+  it('has no More button when ten or fewer batches match', async () => {
+    for (let n = 1; n <= 10; n++) bf.addBatch(`Beer ${n}`)
+    pick('batch')
+
+    expect(await screen.findAllByRole('listitem')).toHaveLength(10)
+    expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
   })
 
   it('says there is nothing to choose from when Brewfather is not set up', async () => {
@@ -170,10 +218,12 @@ describe('linking a brew in the editor', () => {
     const { user, emitted } = await edit()
 
     await user.click(screen.getByRole('button', { name: 'Link a recipe…' }))
+    await user.click(await screen.findByRole('button', { name: /American IPA/ }))
     await user.click(await screen.findByRole('button', { name: /West Coast IPA/ }))
     expect(screen.getByTestId('linked-recipe')).toHaveTextContent('West Coast IPA')
 
     await user.click(screen.getByRole('button', { name: 'Change…' }))
+    await user.click(await screen.findByRole('button', { name: /American IPA/ }))
     await user.click(await screen.findByRole('button', { name: /Porter/ }))
     expect(screen.getByTestId('linked-recipe')).toHaveTextContent('Porter')
 
@@ -192,29 +242,37 @@ describe('linking a brew in the editor', () => {
     expect(await screen.findByText('Imperial Stout')).toBeInTheDocument()
   })
 
-  it('opens the linked batch and recipe for reading, and closes them again', async () => {
+  it('has no View buttons in the editor: a linked batch or recipe is viewed from the brew on the calendar', async () => {
     const batch = bf.addBatch('Winter Stout')
     const recipe = bf.addRecipe('Imperial Stout')
-    const { user } = await edit({ bfBatchId: batch.id, bfRecipeId: recipe.id })
+    await edit({ bfBatchId: batch.id, bfRecipeId: recipe.id })
     await screen.findByText('#181 Winter Stout')
 
-    const views = screen.getAllByRole('button', { name: 'View' })
-    expect(views).toHaveLength(2)
-    await user.click(views[0])
-    const batchPanel = await screen.findByRole('dialog', { name: /Linked batch/ })
-    expect(await within(batchPanel).findByRole('heading', { name: '#181 Winter Stout' })).toBeInTheDocument()
-    await user.click(within(batchPanel).getByRole('button', { name: 'Close' }))
-    expect(screen.queryByRole('dialog', { name: /Linked batch/ })).not.toBeInTheDocument()
-
-    await user.click(screen.getAllByRole('button', { name: 'View' })[1])
-    const recipePanel = await screen.findByRole('dialog', { name: /Linked recipe/ })
-    expect(await within(recipePanel).findByRole('heading', { name: 'Imperial Stout' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'View' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Unlink the batch' })).toBeInTheDocument()
   })
 
-  it('offers no View button until something is linked', async () => {
-    await edit()
+  it('closes without saving when the user presses outside it, dropping what was typed', async () => {
+    const { user, emitted } = await edit()
+    await user.type(screen.getByLabelText('Name'), ' changed')
+    await new Promise((resolve) => setTimeout(resolve, 5))   // the outside listener starts just after the panel opens
 
-    expect(screen.queryByRole('button', { name: 'View' })).not.toBeInTheDocument()
+    await fireEvent.pointerDown(document.body)
+
+    expect(emitted().close).toHaveLength(1)
+    expect(emitted().save).toBeUndefined()
+  })
+
+  it('does not close when the press is inside it, or inside the picker opened from it', async () => {
+    bf.addBatch('Winter Stout')
+    const { user, emitted } = await edit()
+    await new Promise((resolve) => setTimeout(resolve, 5))
+
+    await fireEvent.pointerDown(screen.getByLabelText('Name'))
+    await user.click(screen.getByRole('button', { name: 'Link a batch…' }))
+    await fireEvent.pointerDown(await screen.findByRole('dialog', { name: /Choose a Brewfather batch/ }))
+
+    expect(emitted().close).toBeUndefined()
   })
 
   it('says so when the linked batch is no longer in the copy, and the link can still be removed', async () => {
@@ -248,5 +306,46 @@ describe('linking a brew in the editor', () => {
 
     expect(emitted().cancelChanges).toHaveLength(1)
     expect(await screen.findByTestId('linked-batch')).toHaveTextContent('#181 Winter Stout')   // the link and its name are back
+  })
+})
+
+describe('a brew on the calendar', () => {
+  const base = { start: 2, duration: 3, weekCount: 12, lane: 0, kind: '12w' as const, position: 'Bucket A, weeks 48 to 50' }
+  const linkedBrew = { id: 'b1', name: 'Hazy IPA', style: 'American IPA', colour: '#3F6BB5', isDone: false, bfBatchId: 'bf-1', bfRecipeId: 'rc-1', bfBatchStatus: 'Fermenting' }
+
+  it('shows the status of its linked batch', () => {
+    render(BrewBlock, { props: { ...base, brew: linkedBrew } })
+
+    expect(screen.getByTestId('bf-status')).toHaveTextContent('Fermenting')
+    expect(screen.getByRole('gridcell')).toHaveAccessibleName(/Brewfather: Fermenting/)
+  })
+
+  it('shows no status when nothing is linked', () => {
+    render(BrewBlock, { props: { ...base, brew: { ...linkedBrew, bfBatchId: null, bfRecipeId: null, bfBatchStatus: null } } })
+
+    expect(screen.queryByTestId('bf-status')).not.toBeInTheDocument()
+  })
+
+  it('offers View batch and View recipe in its menu when they are linked', async () => {
+    const { emitted } = render(BrewBlock, { props: { ...base, brew: linkedBrew } })
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('button', { name: 'Brew actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'View batch' }))
+    await user.click(screen.getByRole('button', { name: 'Brew actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'View recipe' }))
+
+    expect(emitted().viewBatch).toHaveLength(1)
+    expect(emitted().viewRecipe).toHaveLength(1)
+  })
+
+  it('leaves out View batch and View recipe from the menu when they are not linked', async () => {
+    render(BrewBlock, { props: { ...base, brew: { ...linkedBrew, bfBatchId: 'bf-1', bfRecipeId: null } } })
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('button', { name: 'Brew actions' }))
+
+    expect(screen.getByRole('menuitem', { name: 'View batch' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'View recipe' })).not.toBeInTheDocument()
   })
 })

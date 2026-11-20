@@ -15,6 +15,10 @@ export interface BlockBrew {
   style: string | null
   colour: string
   isDone: boolean
+  /** The Brewfather batch and recipe this brew is linked to, and the batch's status, which the block shows. */
+  bfBatchId?: string | null
+  bfRecipeId?: string | null
+  bfBatchStatus?: string | null
 }
 
 const props = defineProps<{
@@ -45,6 +49,8 @@ const emit = defineEmits<{
   duplicate: []
   unschedule: []
   delete: []
+  viewBatch: []
+  viewRecipe: []
 }>()
 
 const LANE_HEIGHT_REM = 2.75
@@ -73,6 +79,7 @@ const durationLabel = computed(() => `${props.duration} wk${props.duration === 1
 const label = computed(() => {
   const bits = [props.brew.name, props.position]
   if (props.brew.isDone) bits.push('done')
+  if (props.brew.bfBatchStatus) bits.push(`Brewfather: ${props.brew.bfBatchStatus}`)
   if (props.overlapNote) bits.push(`Warning: ${props.overlapNote}`)
   return bits.join(', ')
 })
@@ -88,9 +95,11 @@ function onHandlePress(mode: DragMode, event: PointerEvent) {
   emit('press', mode, event)
 }
 
-function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete') {
+function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete' | 'viewBatch' | 'viewRecipe') {
   menuOpen.value = false
   if (action === 'open') emit('open')
+  else if (action === 'viewBatch') emit('viewBatch')
+  else if (action === 'viewRecipe') emit('viewRecipe')
   else if (action === 'duplicate') emit('duplicate')
   else if (action === 'unschedule') emit('unschedule')
   else emit('delete')
@@ -136,9 +145,10 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete') {
       <span v-if="overlapNote" class="warn-icon" aria-hidden="true">⚠</span>
       <span v-if="!narrow" class="text">
         <span class="name">{{ brew.name }}</span>
-        <span v-if="parts.style || parts.duration" class="sub">
+        <span v-if="parts.style || parts.duration || brew.bfBatchStatus" class="sub">
           <template v-if="parts.style && brew.style">{{ brew.style }}</template>
           <template v-if="parts.duration"> {{ durationLabel }}</template>
+          <template v-if="brew.bfBatchStatus"> <span class="bf-status" data-testid="bf-status">{{ brew.bfBatchStatus }}</span></template>
         </span>
       </span>
     </span>
@@ -163,6 +173,8 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete') {
     />
     <div v-if="menuOpen" class="menu" role="menu" @pointerdown.stop @keydown.esc.stop="menuOpen = false">
       <button type="button" role="menuitem" @click.stop="choose('open')">Edit</button>
+      <button v-if="brew.bfBatchId" type="button" role="menuitem" @click.stop="choose('viewBatch')">View batch</button>
+      <button v-if="brew.bfRecipeId" type="button" role="menuitem" @click.stop="choose('viewRecipe')">View recipe</button>
       <button type="button" role="menuitem" @click.stop="choose('duplicate')">Duplicate</button>
       <button type="button" role="menuitem" @click.stop="choose('unschedule')">Move to unscheduled</button>
       <button type="button" role="menuitem" class="danger" @click.stop="choose('delete')">Delete</button>
@@ -242,6 +254,12 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete') {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.bf-status {
+  font-weight: 600;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
 }
 .sub {
   font-size: 0.7rem;

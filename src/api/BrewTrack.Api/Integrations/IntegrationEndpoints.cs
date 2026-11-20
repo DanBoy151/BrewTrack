@@ -26,8 +26,9 @@ public static class IntegrationEndpoints
             .WithName("integrations_refresh")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        api.MapGet("/brewfather/batches", async (string? status, string? q, bool? linked, bool? includeHidden, IntegrationReader reader, CancellationToken ct) =>
-                TypedResults.Ok(await reader.ListBatchesAsync(status, q, linked, includeHidden ?? false, ct)))
+        api.MapGet("/brewfather/batches", async (
+                string? status, string? q, bool? linked, bool? includeHidden, int? limit, int? offset, IntegrationReader reader, CancellationToken ct) =>
+                TypedResults.Ok(await reader.ListBatchesAsync(status, q, linked, includeHidden ?? false, limit, offset, ct)))
             .WithName("brewfather_batches_list");
 
         api.MapGet("/brewfather/batches/{id}", async (string id, IntegrationReader reader, CancellationToken ct) =>

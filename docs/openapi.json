@@ -4483,6 +4483,22 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         ],
         "responses": {
@@ -7600,6 +7616,12 @@
           },
           "version": {
             "type": "string"
+          },
+          "bfBatchStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false

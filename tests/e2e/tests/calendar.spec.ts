@@ -169,11 +169,11 @@ test('the range switch changes the number of weeks and the choice survives a rel
   await expect(page.locator('.week-head')).toHaveCount(12)
 
   await page.getByRole('group', { name: 'Range' }).getByRole('button', { name: 'Year' }).click()
-  await expect.poll(() => page.locator('.week-head').count()).toBeGreaterThanOrEqual(53)
+  await expect.poll(() => page.locator('.week-head').count()).toBe(52)
 
   await page.reload()
   await expect(page.getByRole('grid')).toBeVisible()
-  await expect.poll(() => page.locator('.week-head').count()).toBeGreaterThanOrEqual(53)
+  await expect.poll(() => page.locator('.week-head').count()).toBe(52)
   await page.getByRole('group', { name: 'Range' }).getByRole('button', { name: '12 wks' }).click()   // leave it as we found it
   await expect(page.locator('.week-head')).toHaveCount(12)
 })

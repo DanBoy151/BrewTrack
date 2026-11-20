@@ -25,7 +25,7 @@ Data lives in Docker volumes (`pgdata`, `backups`). Import takes an automatic ba
 
 ## Develop it
 
-You need the .NET 10 SDK, Node 24 and Docker (the integration tests start PostgreSQL in a container).
+You need the .NET 10 SDK, Node 26 and Docker (the integration tests start PostgreSQL in a container).
 
 ```bash
 # API (needs a PostgreSQL; the default connection string is in appsettings.json)

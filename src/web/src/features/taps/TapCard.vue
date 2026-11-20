@@ -139,6 +139,18 @@ function add() {
   background: color-mix(in srgb, var(--location-colour) 16%, var(--surface));
   border-color: color-mix(in srgb, var(--location-colour) 55%, var(--line));
 }
+/* On a tinted card the buttons are a lighter version of the card colour, with a small shadow so they read as buttons. */
+.tap.tinted button:not(.primary) {
+  background: color-mix(in srgb, var(--location-colour) 5%, var(--surface));
+  border-color: color-mix(in srgb, var(--location-colour) 45%, var(--line-strong));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+.tap.tinted button:not(.primary):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--location-colour) 12%, var(--surface));
+}
+.tap.tinted button:not(.primary):active:not(:disabled) {
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3);
+}
 .tap.drop {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);

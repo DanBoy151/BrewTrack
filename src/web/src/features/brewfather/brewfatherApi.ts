@@ -27,7 +27,7 @@ export const OVERRIDE_FIELDS: Record<OverrideTarget, { field: string; label: str
 
 /** The calls the Brewfather screens make. They read the cached copy, so they work while Brewfather is down. */
 export const brewfatherApi = {
-  batches: (query: { status?: string; q?: string; linked?: boolean; includeHidden?: boolean } = {}): Promise<Batch[]> =>
+  batches: (query: { status?: string; q?: string; linked?: boolean; includeHidden?: boolean; limit?: number; offset?: number } = {}): Promise<Batch[]> =>
     call(() => client().GET('/api/brewfather/batches', { params: { query } })),
 
   batch: (id: string): Promise<BatchDetail> => call(() => client().GET('/api/brewfather/batches/{id}', { params: { path: { id } } })),
