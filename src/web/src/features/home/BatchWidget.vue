@@ -6,7 +6,7 @@ import { brewfatherTrouble, latestReadingText, readingIsStale } from './dashboar
 import WidgetCard from './WidgetCard.vue'
 
 /**
- * The batches being brewed, fermented or conditioned, with the latest reading and how old it is. Readings are typed in by hand and
+ * The batches that are fermenting, with the latest reading and how old it is. Readings are typed in by hand and
  * are sparse, so this says "SG 1.012, 3 days ago" rather than drawing a chart. It reads the saved copy, so it still works when
  * Brewfather is down (and says the copy may be out of date).
  */
@@ -18,11 +18,11 @@ const stale = computed(() => brewfatherTrouble(props.dashboard))
 </script>
 
 <template>
-  <WidgetCard title="Brewfather batches" to="/batches" link-label="Open the Brewfather batches" :available="isOk(section)" :error="section.error">
+  <WidgetCard title="Fermenting beers" to="/batches" link-label="Open the Brewfather batches" :available="isOk(section)" :error="section.error">
     <template v-if="isOk(section)">
       <p v-if="stale" class="muted">Showing the last copy from Brewfather. It may be out of date.</p>
-      <p v-if="section.data.batches.length === 0" class="muted">No batches are in progress.</p>
-      <ul v-else class="batches" aria-label="Batches in progress">
+      <p v-if="section.data.batches.length === 0" class="muted">Nothing is fermenting.</p>
+      <ul v-else class="batches" aria-label="Fermenting beers">
         <li v-for="b in section.data.batches" :key="b.batch.id">
           <div class="head">
             <strong>{{ b.batch.name }}</strong>

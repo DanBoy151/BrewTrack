@@ -11,9 +11,9 @@ namespace BrewTrack.Api.Taps;
 // ---- Commands -------------------------------------------------------------------------------------------------
 
 /// <summary>Locations and types share one set of commands. <c>Kind</c> is <c>location</c> or <c>type</c>.</summary>
-public sealed record CreateLookupCommand(string Kind, string Name) : ICommand<LookupDto>;
+public sealed record CreateLookupCommand(string Kind, string Name, string? Colour = null) : ICommand<LookupDto>;
 
-public sealed record UpdateLookupCommand(string Kind, Guid Id, string Name, string Version) : ICommand<LookupDto>;
+public sealed record UpdateLookupCommand(string Kind, Guid Id, string Name, string Version, string? Colour = null) : ICommand<LookupDto>;
 
 public sealed record RetireLookupCommand(string Kind, Guid Id, string Version) : ICommand<LookupDto>;
 
@@ -73,9 +73,15 @@ public sealed class TapValidators :
         return errors;
     }
 
-    public IReadOnlyDictionary<string, string[]> Validate(CreateLookupCommand c) => Kind(c.Kind, Name(c.Name));
+    private static Dictionary<string, string[]> Colour(Dictionary<string, string[]> errors, string? colour)
+    {
+        if (colour is not null && !LocationColours.IsValid(colour)) errors["colour"] = ["Use a colour like #3A86FF."];
+        return errors;
+    }
 
-    public IReadOnlyDictionary<string, string[]> Validate(UpdateLookupCommand c) => KegValidation.Version(Kind(c.Kind, Name(c.Name)), c.Version);
+    public IReadOnlyDictionary<string, string[]> Validate(CreateLookupCommand c) => Colour(Kind(c.Kind, Name(c.Name)), c.Colour);
+
+    public IReadOnlyDictionary<string, string[]> Validate(UpdateLookupCommand c) => KegValidation.Version(Colour(Kind(c.Kind, Name(c.Name)), c.Colour), c.Version);
 
     public IReadOnlyDictionary<string, string[]> Validate(RetireLookupCommand c) => KegValidation.Version(Kind(c.Kind, new()), c.Version);
 
@@ -158,6 +164,11 @@ public sealed class CreateLookupHandler(BrewTrackDb db) : ICommandHandler<Create
             Id = Guid.CreateVersion7(), Name = name, CreatedAt = at, UpdatedAt = at,
             SortOrder = (await db.Set<T>().MaxAsync(x => (int?)x.SortOrder, ct) ?? -1) + 1,
         };
+        if (row is TapLocationRow location)
+        {
+            var inUse = await db.TapLocations.AsNoTracking().Where(x => x.RetiredAt == null).Select(x => x.Colour).ToListAsync(ct);
+            location.Colour = command.Colour?.ToUpperInvariant() ?? LocationColours.NextDefault(inUse);
+        }
         db.Set<T>().Add(row);
         scope.Record(LookupOps.Entity(command.Kind), row.Id, AuditActions.Create, null, RowMapper<T>.ToJson(row));
         await db.SaveChangesAsync(ct);
@@ -176,10 +187,13 @@ public sealed class UpdateLookupHandler(BrewTrackDb db) : ICommandHandler<Update
         BrewSupport.CheckVersion(command.Version, row.Version, command.Kind, () => LookupDto.From(row));
         var name = command.Name.Trim();
         if (row.RetiredAt is null && await LookupOps.NameTakenAsync<T>(db, name, row.Id, ct)) throw LookupOps.NameTaken(command.Kind, name);
-        if (row.Name == name) return LookupDto.From(row);
+        var newColour = row is TapLocationRow && command.Colour is not null ? command.Colour.ToUpperInvariant() : null;
+        var colourChanged = newColour is not null && !string.Equals(newColour, ((TapLocationRow)(object)row).Colour, StringComparison.Ordinal);
+        if (row.Name == name && !colourChanged) return LookupDto.From(row);
 
         var before = RowMapper<T>.ToJson(row);
         row.Name = name;
+        if (colourChanged) ((TapLocationRow)(object)row).Colour = newColour;
         row.UpdatedAt = RowJson.Micro(scope.At);
         scope.Record(LookupOps.Entity(command.Kind), row.Id, AuditActions.Update, before, RowMapper<T>.ToJson(row));
         await db.SaveChangesAsync(ct);
@@ -272,7 +286,7 @@ public sealed class CreateTapHandler(BrewTrackDb db, TapSupport support) : IComm
     public async Task<TapDto> HandleAsync(CreateTapCommand command, CommandScope scope, CancellationToken ct)
     {
         var name = command.Name.Trim();
-        if (await support.TapNameTakenAsync(name, null, ct)) throw TapSupport.TapNameTaken(name);
+        if (await support.TapNameTakenAsync(name, command.LocationId, null, ct)) throw TapSupport.TapNameTaken(name);
         await support.RequireActiveLocationAsync(command.LocationId, ct);
         await support.RequireActiveTypeAsync(command.TypeId, ct);
 
@@ -298,7 +312,7 @@ public sealed class UpdateTapHandler(BrewTrackDb db, TapSupport support) : IComm
         var current = await support.TapDtoAsync(row, ct);
         BrewSupport.CheckVersion(command.Version, row.Version, "tap", () => current);
         var name = command.Name.Trim();
-        if (row.RetiredAt is null && await support.TapNameTakenAsync(name, row.Id, ct)) throw TapSupport.TapNameTaken(name);
+        if (row.RetiredAt is null && await support.TapNameTakenAsync(name, command.LocationId, row.Id, ct)) throw TapSupport.TapNameTaken(name);
         // A tap may stay in a location or type that has since been retired, but cannot be moved into one.
         if (command.LocationId != row.LocationId) await support.RequireActiveLocationAsync(command.LocationId, ct);
         if (command.TypeId != row.TypeId) await support.RequireActiveTypeAsync(command.TypeId, ct);
@@ -357,7 +371,7 @@ public sealed class RestoreTapHandler(BrewTrackDb db, TapSupport support) : ICom
         var current = await support.TapDtoAsync(row, ct);
         BrewSupport.CheckVersion(command.Version, row.Version, "tap", () => current);
         if (row.RetiredAt is null) return current;
-        if (await support.TapNameTakenAsync(row.Name, row.Id, ct)) throw TapSupport.TapNameTaken(row.Name);
+        if (await support.TapNameTakenAsync(row.Name, row.LocationId, row.Id, ct)) throw TapSupport.TapNameTaken(row.Name);
 
         var before = RowMapper<TapRow>.ToJson(row);
         row.RetiredAt = null;

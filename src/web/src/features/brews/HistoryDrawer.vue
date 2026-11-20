@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { vCloseOnOutside } from '../../shared/ui/closeOnOutside'
 import { brewsApi, type HistoryEntry } from './brewsApi'
 import { useCalendarStore } from './calendarStore'
 
@@ -43,7 +44,7 @@ onMounted(load)
 </script>
 
 <template>
-  <aside class="drawer" role="dialog" aria-label="Change history" @keydown.esc.stop="emit('close')">
+  <aside class="drawer" v-close-on-outside="() => emit('close')" role="dialog" aria-label="Change history" @keydown.esc.stop="emit('close')">
     <header>
       <h2>History</h2>
       <button type="button" class="close" aria-label="Close" @click="emit('close')">✕</button>

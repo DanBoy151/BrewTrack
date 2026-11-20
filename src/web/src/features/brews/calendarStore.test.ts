@@ -70,15 +70,15 @@ describe('loading and the range', () => {
     expect(store.kind).toBe('12w')
   })
 
-  it('moves the window with previous, next and Today, and refetches each time', async () => {
+  it('moves the window one week with previous and next, and back with Today, and refetches each time', async () => {
     const store = await setup()
     await store.load()
 
     await store.shift(1)
-    expect(store.range.from).toBe('2026-11-16')
+    expect(store.range.from).toBe('2026-10-26')
     await store.shift(-1)
     await store.shift(-1)
-    expect(store.range.from).toBe('2026-09-21')
+    expect(store.range.from).toBe('2026-10-12')
     await store.goToToday('2026-11-18')
     expect(store.range.from).toBe('2026-10-19')
     expect(store.calendar?.from).toBe('2026-10-19')

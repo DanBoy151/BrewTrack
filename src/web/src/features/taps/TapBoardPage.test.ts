@@ -71,6 +71,20 @@ describe('what it shows', () => {
     expect(await within(dialog).findByRole('button', { name: '＋ Add location' })).toBeInTheDocument()
   })
 
+  it('tints each tap card with the colour of its location', async () => {
+    const kitchenLocation = api.addLocation('Kitchen', '#3A86FF')
+    const garageLocation = api.addLocation('Garage', '#FF8C42')
+    const normal = api.addType('Normal')
+    api.addTap('Tap 1', kitchenLocation, normal)
+    api.addTap('Garage tap', garageLocation, normal)
+    await show()
+
+    const kitchenCard = await screen.findByRole('article', { name: 'Tap 1' })
+    expect(kitchenCard.style.getPropertyValue('--location-colour')).toBe('#3A86FF')
+    expect(card('Garage tap').style.getPropertyValue('--location-colour')).toBe('#FF8C42')
+    expect(kitchenCard).toHaveClass('tinted')
+  })
+
   it('groups taps under their locations, in order', async () => {
     const kitchenLocation = api.addLocation('Kitchen')
     const garage = api.addLocation('Garage')

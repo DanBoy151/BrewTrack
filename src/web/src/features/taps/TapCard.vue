@@ -15,6 +15,8 @@ const props = defineProps<{
   dropHint?: string | null
   /** The tap this card is highlighted as the target of a drag. */
   dropActive?: boolean
+  /** The colour of the tap's location, which tints the card so a glance says where the tap is. */
+  colour?: string | null
 }>()
 const emit = defineEmits<{
   put: []
@@ -54,7 +56,13 @@ function add() {
 </script>
 
 <template>
-  <article class="tap" :class="{ drop: dropActive, retired: !!tap.tap.retiredAt }" :data-tap-drop="tap.tap.id" :aria-label="tap.tap.name">
+  <article
+    class="tap"
+    :class="{ drop: dropActive, retired: !!tap.tap.retiredAt, tinted: !!colour }"
+    :style="colour ? { '--location-colour': colour } : undefined"
+    :data-tap-drop="tap.tap.id"
+    :aria-label="tap.tap.name"
+  >
     <header>
       <h3>{{ tap.tap.name }}</h3>
       <span class="type muted">{{ tap.tap.typeName }}</span>
@@ -126,6 +134,10 @@ function add() {
   border: 1px solid var(--line);
   border-radius: 0.8rem;
   background: var(--surface);
+}
+.tap.tinted {
+  background: color-mix(in srgb, var(--location-colour) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--location-colour) 55%, var(--line));
 }
 .tap.drop {
   border-color: var(--accent);

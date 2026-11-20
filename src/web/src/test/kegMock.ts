@@ -7,6 +7,8 @@ import { addWeeks, isoWeekOf, mondayOf, type IsoDate } from '../shared/isoWeek'
 import { problem } from './helpers'
 import { server } from './setup'
 
+const DEFAULT_COLOURS = ['#3A86FF', '#FF8C42', '#2BB673', '#B565D9', '#E5484D', '#F2C230', '#14B8A6', '#EC4899']
+
 /**
  * A small in-memory BrewTrack for the keg and tap tests: kegs, fills, loans, taps, queues and undo, speaking the same JSON
  * as the real API. It is deliberately simple (the real rules are tested on the backend): it keeps versions, works out the grid
@@ -40,7 +42,7 @@ export interface KegMock {
   addKeg(name: string, extra?: Partial<Keg>): Keg
   addFill(keg: Keg, beer: string, week: IsoDate, extra?: Partial<KegFill>): KegFill
   addLoan(keg: Keg, borrower: string, extra?: Partial<KegLoan>): KegLoan
-  addLocation(name: string): Lookup
+  addLocation(name: string, colour?: string): Lookup
   addType(name: string): Lookup
   addTap(name: string, location: Lookup, type?: Lookup): Tap
   assign(tap: Tap, fill: KegFill): void
@@ -87,8 +89,8 @@ export function mockKegApi(today: IsoDate = '2026-11-18'): KegMock {
       state.loans.push(l)
       return l
     },
-    addLocation(name) {
-      const l: Lookup = { id: uuid(), name, sortOrder: state.locations.length, retiredAt: null, version: '1' }
+    addLocation(name, colour) {
+      const l: Lookup = { id: uuid(), name, sortOrder: state.locations.length, retiredAt: null, version: '1', colour: colour ?? DEFAULT_COLOURS[state.locations.length % DEFAULT_COLOURS.length] }
       state.locations.push(l)
       return l
     },
@@ -262,7 +264,7 @@ export function mockKegApi(today: IsoDate = '2026-11-18'): KegMock {
         .slice()
         .sort((a, b) => a.sortOrder - b.sortOrder)
         .map((l) => ({
-          id: l.id, name: l.name, retiredAt: l.retiredAt,
+          id: l.id, name: l.name, colour: l.colour ?? null, retiredAt: l.retiredAt,
           taps: state.taps.filter((t) => t.locationId === l.id && !t.retiredAt).sort((a, b) => a.sortOrder - b.sortOrder).map(boardTap),
         }))
         .filter((l) => !l.retiredAt || l.taps.length > 0)
@@ -427,7 +429,7 @@ export function mockKegApi(today: IsoDate = '2026-11-18'): KegMock {
           write(request, (body) => {
             if (rows().some((r) => !r.retiredAt && r.name.toLowerCase() === body.name.toLowerCase()))
               return problem(409, `${label.toUpperCase()}_NAME_TAKEN`, 'Name already used', { detail: `There is already an active tap ${label} called ${body.name}.` })
-            return { data: clone(path === 'tap-locations' ? state.addLocation(body.name) : state.addType(body.name)) }
+            return { data: clone(path === 'tap-locations' ? state.addLocation(body.name, body.colour ?? undefined) : state.addType(body.name)) }
           }, 201)),
         http.put(`*/api/${path}/order`, ({ request }) =>
           write(request, (body) => {
@@ -443,6 +445,7 @@ export function mockKegApi(today: IsoDate = '2026-11-18'): KegMock {
             if (!r) return problem(404, 'NOT_FOUND', 'Not found')
             if (stale(r, body)) return conflict(label, r)
             r.name = body.name
+            if (path === 'tap-locations' && body.colour) r.colour = body.colour
             bump(r)
             return { data: clone(r) }
           })),
@@ -471,7 +474,7 @@ export function mockKegApi(today: IsoDate = '2026-11-18'): KegMock {
     http.post('*/api/taps', ({ request }) =>
       write(request, (body) => {
         if (state.taps.some((t) => !t.retiredAt && t.name.toLowerCase() === body.name.toLowerCase()))
-          return problem(409, 'TAP_NAME_TAKEN', 'Name already used', { detail: `There is already an active tap called ${body.name}.` })
+          return problem(409, 'TAP_NAME_TAKEN', 'Name already used', { detail: `There is already an active tap called ${body.name} in that location.` })
         const location = find(state.locations, body.locationId)
         const type = find(state.types, body.typeId)
         if (!location || !type) return problem(404, 'NOT_FOUND', 'Not found')

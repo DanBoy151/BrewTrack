@@ -22,15 +22,17 @@ public sealed class TapSupport(BrewTrackDb db, BrewSupport brews)
         return tap;
     }
 
-    public async Task<bool> TapNameTakenAsync(string name, Guid? exceptId, CancellationToken cancellationToken)
+    /// <summary>A tap is identified by its name together with its location: two locations may each have a "Tap 1".</summary>
+    public async Task<bool> TapNameTakenAsync(string name, Guid locationId, Guid? exceptId, CancellationToken cancellationToken)
     {
         var lower = name.Trim().ToLowerInvariant();
-        return await db.Taps.AnyAsync(x => x.RetiredAt == null && x.Id != exceptId && x.Name.ToLower() == lower, cancellationToken);
+        return await db.Taps.AnyAsync(
+            x => x.RetiredAt == null && x.Id != exceptId && x.LocationId == locationId && x.Name.ToLower() == lower, cancellationToken);
     }
 
     public static AppException TapNameTaken(string name) =>
-        AppException.Conflict("TAP_NAME_TAKEN", "Name already used", $"There is already an active tap called {name}.",
-            new Dictionary<string, string[]> { ["name"] = ["Already used by an active tap."] });
+        AppException.Conflict("TAP_NAME_TAKEN", "Name already used", $"There is already an active tap called {name} in that location.",
+            new Dictionary<string, string[]> { ["name"] = ["Already used by an active tap in this location."] });
 
     public async Task<TapLocationRow> RequireActiveLocationAsync(Guid id, CancellationToken cancellationToken)
     {

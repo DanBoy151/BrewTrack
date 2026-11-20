@@ -192,6 +192,31 @@ describe('linking a brew in the editor', () => {
     expect(await screen.findByText('Imperial Stout')).toBeInTheDocument()
   })
 
+  it('opens the linked batch and recipe for reading, and closes them again', async () => {
+    const batch = bf.addBatch('Winter Stout')
+    const recipe = bf.addRecipe('Imperial Stout')
+    const { user } = await edit({ bfBatchId: batch.id, bfRecipeId: recipe.id })
+    await screen.findByText('#181 Winter Stout')
+
+    const views = screen.getAllByRole('button', { name: 'View' })
+    expect(views).toHaveLength(2)
+    await user.click(views[0])
+    const batchPanel = await screen.findByRole('dialog', { name: /Linked batch/ })
+    expect(await within(batchPanel).findByRole('heading', { name: '#181 Winter Stout' })).toBeInTheDocument()
+    await user.click(within(batchPanel).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog', { name: /Linked batch/ })).not.toBeInTheDocument()
+
+    await user.click(screen.getAllByRole('button', { name: 'View' })[1])
+    const recipePanel = await screen.findByRole('dialog', { name: /Linked recipe/ })
+    expect(await within(recipePanel).findByRole('heading', { name: 'Imperial Stout' })).toBeInTheDocument()
+  })
+
+  it('offers no View button until something is linked', async () => {
+    await edit()
+
+    expect(screen.queryByRole('button', { name: 'View' })).not.toBeInTheDocument()
+  })
+
   it('says so when the linked batch is no longer in the copy, and the link can still be removed', async () => {
     const { user, emitted } = await edit({ bfBatchId: 'gone-from-brewfather' })
 

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import vectors from '../../../../../tests/shared/date-vectors.json'
 import { isMonday, isoWeekOf } from '../../shared/isoWeek'
 import {
-  addMonths,
   blockLabelParts,
   clampedWeekIndexAt,
   indexOfWeek,
@@ -32,32 +31,22 @@ describe('the 12-week range', () => {
     expect(labels).toEqual(['W43', 'W44', 'W45', 'W46', 'W47', 'W48', 'W49', 'W50', 'W51', 'W52', 'W53', 'W01'])
   })
 
-  it('steps by four weeks', () => {
-    expect(shiftAnchor('12w', '2026-11-18', 1)).toBe('2026-12-16')
-    expect(shiftAnchor('12w', '2026-11-18', -1)).toBe('2026-10-21')
+  it('steps by one week', () => {
+    expect(shiftAnchor('12w', '2026-11-18', 1)).toBe('2026-11-25')
+    expect(shiftAnchor('12w', '2026-11-18', -1)).toBe('2026-11-11')
   })
 })
 
-describe('the calendar-aligned ranges', () => {
-  it('month shows the weeks touching the month', () => {
-    // November 2026 starts on a Sunday and ends on a Monday: 26 Oct to 30 Nov is 6 weeks.
-    expect(rangeFor('month', '2026-11-18')).toEqual({ from: '2026-10-26', to: '2026-11-30', weekCount: 6 })
-    // February 2027 starts on a Monday and ends on a Sunday: exactly 4 weeks.
-    expect(rangeFor('month', '2027-02-10')).toEqual({ from: '2027-02-01', to: '2027-02-22', weekCount: 4 })
-  })
-
-  it('quarter covers the quarter that holds the anchor', () => {
-    const range = rangeFor('quarter', '2026-11-18')   // Q4: 1 Oct to 31 Dec
-
-    expect(range.from).toBe('2026-09-28')
-    expect(range.to).toBe('2026-12-28')
-    expect(range.weekCount).toBe(14)
-  })
-
-  it('half-year and year start in January or July and reach the last week of the period', () => {
-    expect(rangeFor('half_year', '2026-11-18')).toMatchObject({ from: '2026-06-29', to: '2026-12-28' })
-    expect(rangeFor('half_year', '2026-03-02')).toMatchObject({ from: '2025-12-29', to: '2026-06-29' })
-    expect(rangeFor('year', '2026-11-18')).toMatchObject({ from: '2025-12-29', to: '2026-12-28' })
+describe('the other ranges', () => {
+  it('each shows a fixed number of weeks with the current week near the start', () => {
+    const counts = { month: 5, quarter: 13, half_year: 26, year: 52 } as const
+    for (const [kind, weeks] of Object.entries(counts)) {
+      const range = rangeFor(kind as keyof typeof counts, '2026-11-18')
+      expect(range.weekCount, kind).toBe(weeks)
+      expect(indexOfWeek(range, '2026-11-16'), kind).toBeGreaterThanOrEqual(1)
+      expect(indexOfWeek(range, '2026-11-16'), kind).toBeLessThan(weeks / 2)
+    }
+    expect(rangeFor('quarter', '2026-11-18')).toEqual({ from: '2026-10-19', to: '2027-01-11', weekCount: 13 })
   })
 
   it('every range starts and ends on a Monday', () => {
@@ -66,36 +55,24 @@ describe('the calendar-aligned ranges', () => {
         const range = rangeFor(kind, v.date)
         expect(isMonday(range.from), `${kind} from for ${v.date}`).toBe(true)
         expect(isMonday(range.to), `${kind} to for ${v.date}`).toBe(true)
-        expect(range.weekCount).toBeGreaterThanOrEqual(4)
       }
     }
   })
 
-  it('the year range covers every week that touches the calendar year', () => {
-    // 1 January 2027 is a Friday, so the first column is the Monday before it, in 2026's last ISO week.
-    const range = rangeFor('year', '2027-06-01')
-
-    expect(range.from).toBe('2026-12-28')
-    expect(range.to).toBe('2027-12-27')
-    expect(range.weekCount).toBe(53)
-    expect(weekNumberLabel(range.from)).toBe('W53')
-    expect(rangeFor('year', '2026-06-01').weekCount).toBe(53)
-  })
-
-  it('previous and next move by a month, a quarter, a half-year and a year', () => {
-    expect(shiftAnchor('month', '2026-11-18', 1)).toBe('2026-12-01')
-    expect(shiftAnchor('month', '2026-01-31', -1)).toBe('2025-12-01')   // no 31 December problem
-    expect(shiftAnchor('quarter', '2026-11-18', 1)).toBe('2027-02-01')
-    expect(rangeFor('quarter', shiftAnchor('quarter', '2026-11-18', 1)).from).toBe('2026-12-28')   // Q1 2027
-    expect(rangeFor('half_year', shiftAnchor('half_year', '2026-11-18', 1)).from).toBe('2026-12-28')
-    expect(shiftAnchor('year', '2026-11-18', -1)).toBe('2025-11-01')
-  })
-
-  it('adds months across a year end', () => {
-    expect(addMonths('2026-11-01', 2)).toBe('2027-01-01')
-    expect(addMonths('2026-01-01', -1)).toBe('2025-12-01')
+  it('previous and next move one week on every range, and the window slides with it', () => {
+    for (const kind of ['12w', 'month', 'quarter', 'half_year', 'year'] as const) {
+      const here = rangeFor(kind, '2026-11-18')
+      const next = rangeFor(kind, shiftAnchor(kind, '2026-11-18', 1))
+      const back = rangeFor(kind, shiftAnchor(kind, '2026-11-18', -1))
+      expect(next.from, kind).toBe(weekAfter(here.from))
+      expect(weekAfter(back.from), kind).toBe(here.from)
+    }
   })
 })
+
+function weekAfter(monday: string): string {
+  return new Date(Date.parse(`${monday}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10)
+}
 
 describe('labels and widths', () => {
   it('labels a span of months', () => {

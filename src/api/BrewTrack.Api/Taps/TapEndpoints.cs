@@ -33,7 +33,7 @@ public static class TapEndpoints
         api.MapPost($"/{path}", async (
                 LookupRequest body, [FromHeader(Name = CommandIdHeader)] Guid? commandId, CommandExecutor executor, CancellationToken ct) =>
                 TypedResults.Created($"/api/{path}", await executor.ExecuteAsync<CreateLookupCommand, LookupDto>(
-                    new CreateLookupCommand(kind, body.Name), commandId, ct)))
+                    new CreateLookupCommand(kind, body.Name, body.Colour), commandId, ct)))
             .WithName($"{name}_create")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -49,7 +49,7 @@ public static class TapEndpoints
         api.MapPut($"/{path}/{{id:guid}}", async (
                 Guid id, LookupUpdateRequest body, [FromHeader(Name = CommandIdHeader)] Guid? commandId, CommandExecutor executor, CancellationToken ct) =>
                 TypedResults.Ok(await executor.ExecuteAsync<UpdateLookupCommand, LookupDto>(
-                    new UpdateLookupCommand(kind, id, body.Name, body.Version), commandId, ct)))
+                    new UpdateLookupCommand(kind, id, body.Name, body.Version, body.Colour), commandId, ct)))
             .WithName($"{name}_update")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)

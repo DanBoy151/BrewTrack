@@ -258,12 +258,6 @@ describe('saving', () => {
     expect(emitted().duplicate).toHaveLength(1)
     expect(emitted().delete).toHaveLength(1)
   })
-
-  it('says the Brewfather link arrives later', async () => {
-    await open()
-
-    expect(screen.getByText(/Brewfather link: available after stage 3/)).toBeInTheDocument()
-  })
 })
 
 describe('creating a brew', () => {

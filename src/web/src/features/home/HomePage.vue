@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, watch } from 'vue'
 import { useStatusStore } from '../../app/statusStore'
-import SyncStatus from '../brewfather/SyncStatus.vue'
 import BatchWidget from './BatchWidget.vue'
 import CalendarWidget from './CalendarWidget.vue'
 import CompetitionWidget from './CompetitionWidget.vue'
-import { isOk } from './dashboardApi'
 import { brewfatherTrouble } from './dashboardFormat'
 import { useDashboardStore } from './dashboardStore'
 import KegWidget from './KegWidget.vue'
 import TapWidget from './TapWidget.vue'
-import WidgetCard from './WidgetCard.vue'
 
 /**
  * The home screen (stage 6): the state of the brewery without opening another page. Every widget is read-only and links to the page
@@ -47,12 +44,6 @@ watch(syncing, (now, before) => {
     <p v-if="!data && store.loading" class="muted">Loading…</p>
 
     <div v-if="data" class="grid">
-      <WidgetCard title="Providers" :available="isOk(data.providers)" :error="data.providers.error">
-        <div class="providers">
-          <SyncStatus v-for="p in data.providers.data ?? []" :key="p.id" :provider-id="p.id" />
-          <p v-if="(data.providers.data ?? []).length === 0" class="muted">No integrations are set up.</p>
-        </div>
-      </WidgetCard>
       <CalendarWidget class="wide" :dashboard="data" />
       <TapWidget :dashboard="data" />
       <KegWidget :dashboard="data" />
@@ -73,11 +64,6 @@ watch(syncing, (now, before) => {
 }
 .wide {
   grid-column: 1 / -1;
-}
-.providers {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
 }
 .banner {
   background: var(--warn-bg);

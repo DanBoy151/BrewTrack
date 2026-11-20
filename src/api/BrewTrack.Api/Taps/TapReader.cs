@@ -51,7 +51,7 @@ public sealed class TapReader(BrewTrackDb db, TapSupport support, KegSupport keg
                         t.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                     current, queueDtos.GetValueOrDefault(t.Id) ?? []);
             }).ToList();
-            result.Add(new BoardLocation(location.Id, location.Name, location.RetiredAt, boardTaps));
+            result.Add(new BoardLocation(location.Id, location.Name, location.Colour, location.RetiredAt, boardTaps));
         }
         return new TapBoardResponse(result);
     }

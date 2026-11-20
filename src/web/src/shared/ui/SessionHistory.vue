@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCloseOnOutside } from './closeOnOutside'
 import { vFocusFirst } from './focusFirst'
 import { onMounted, ref } from 'vue'
 import { historyPage, type HistoryEntry } from '../api/commands'
@@ -41,7 +42,7 @@ onMounted(load)
 </script>
 
 <template>
-  <aside class="drawer" v-focus-first role="dialog" aria-label="Change history" @keydown.esc.stop="emit('close')">
+  <aside class="drawer" v-focus-first v-close-on-outside="() => emit('close')" role="dialog" aria-label="Change history" @keydown.esc.stop="emit('close')">
     <header>
       <h2>{{ title ?? 'History' }}</h2>
       <button type="button" class="close" aria-label="Close" @click="emit('close')">✕</button>

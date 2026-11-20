@@ -7197,6 +7197,7 @@
         "required": [
           "id",
           "name",
+          "colour",
           "retiredAt",
           "taps"
         ],
@@ -7208,6 +7209,12 @@
           },
           "name": {
             "type": "string"
+          },
+          "colour": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "retiredAt": {
             "type": [
@@ -10716,6 +10723,12 @@
           },
           "version": {
             "type": "string"
+          },
+          "colour": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -10728,6 +10741,12 @@
         "properties": {
           "name": {
             "type": "string"
+          },
+          "colour": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -10744,6 +10763,12 @@
           },
           "version": {
             "type": "string"
+          },
+          "colour": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false

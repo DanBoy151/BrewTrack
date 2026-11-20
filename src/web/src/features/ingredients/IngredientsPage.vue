@@ -74,9 +74,9 @@ async function brew() {
 </script>
 
 <template>
-  <section class="page" aria-label="Ingredients">
+  <section class="page" aria-label="Ingredient Usage">
     <header class="top">
-      <h1>Ingredients</h1>
+      <h1>Ingredient Usage</h1>
       <div class="actions">
         <UndoBar :can-undo="store.canUndo" :can-redo="store.canRedo" @undo="store.undo()" @redo="store.redo()" />
         <label class="year">

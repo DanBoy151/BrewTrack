@@ -20,7 +20,25 @@ public abstract class LookupRow : IRetirable, IStamped
     public uint Version { get; set; }
 }
 
-public sealed class TapLocationRow : LookupRow;
+public sealed class TapLocationRow : LookupRow
+{
+    /// <summary>The colour of this location's cards on the tap board, as <c>#RRGGBB</c>. Given a default when the location is created.</summary>
+    public string? Colour { get; set; }
+}
+
+/// <summary>The colours new tap locations are given in turn, until the user picks their own.</summary>
+public static class LocationColours
+{
+    public static readonly string[] Palette = ["#3A86FF", "#FF8C42", "#2BB673", "#B565D9", "#E5484D", "#F2C230", "#14B8A6", "#EC4899"];
+
+    private static readonly System.Text.RegularExpressions.Regex Hex = new("^#[0-9A-Fa-f]{6}$");
+
+    public static bool IsValid(string? colour) => colour is not null && Hex.IsMatch(colour);
+
+    /// <summary>The first palette colour no active location has, or the next one round the palette when they are all taken.</summary>
+    public static string NextDefault(IReadOnlyCollection<string?> inUse) =>
+        Palette.FirstOrDefault(c => !inUse.Contains(c, StringComparer.OrdinalIgnoreCase)) ?? Palette[inUse.Count % Palette.Length];
+}
 
 public sealed class TapTypeRow : LookupRow;
 

@@ -44,7 +44,7 @@ beforeEach(() => {
 
 async function showPage() {
   const rendered = await renderWithApp(IngredientsPage, { route: '/ingredients' })
-  await screen.findByRole('heading', { name: 'Ingredients' })
+  await screen.findByRole('heading', { name: 'Ingredient Usage' })
   await waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument())
   return { ...rendered, user: userEvent.setup() }
 }

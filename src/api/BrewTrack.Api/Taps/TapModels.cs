@@ -5,10 +5,11 @@ namespace BrewTrack.Api.Taps;
 
 // ---- What the API returns -------------------------------------------------------------------------------------
 
-public sealed record LookupDto(Guid Id, string Name, int SortOrder, DateTimeOffset? RetiredAt, string Version)
+/// <param name="Colour">The card colour of a tap location. Always null for a tap type.</param>
+public sealed record LookupDto(Guid Id, string Name, int SortOrder, DateTimeOffset? RetiredAt, string Version, string? Colour = null)
 {
     public static LookupDto From(LookupRow r) =>
-        new(r.Id, r.Name, r.SortOrder, r.RetiredAt, r.Version.ToString(CultureInfo.InvariantCulture));
+        new(r.Id, r.Name, r.SortOrder, r.RetiredAt, r.Version.ToString(CultureInfo.InvariantCulture), (r as TapLocationRow)?.Colour);
 }
 
 public sealed record TapDto(
@@ -48,15 +49,15 @@ public sealed record BoardTapInfo(Guid Id, string Name, Guid TypeId, string Type
 
 public sealed record BoardTap(BoardTapInfo Tap, BoardCurrent? Current, IReadOnlyList<QueueItemDto> Queue);
 
-public sealed record BoardLocation(Guid Id, string Name, DateTimeOffset? RetiredAt, IReadOnlyList<BoardTap> Taps);
+public sealed record BoardLocation(Guid Id, string Name, string? Colour, DateTimeOffset? RetiredAt, IReadOnlyList<BoardTap> Taps);
 
 public sealed record TapBoardResponse(IReadOnlyList<BoardLocation> Locations);
 
 // ---- What clients send ----------------------------------------------------------------------------------------
 
-public sealed record LookupRequest(string Name);
+public sealed record LookupRequest(string Name, string? Colour = null);
 
-public sealed record LookupUpdateRequest(string Name, string Version);
+public sealed record LookupUpdateRequest(string Name, string Version, string? Colour = null);
 
 public sealed record TapRequest(string Name, Guid LocationId, Guid TypeId, string? Notes);
 

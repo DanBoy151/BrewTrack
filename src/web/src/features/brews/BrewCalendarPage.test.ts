@@ -206,13 +206,13 @@ describe('the range and navigation', () => {
 
     await user.click(screen.getByRole('button', { name: 'Quarter' }))
 
-    await waitFor(() => expect(urls.some((u) => u.includes('/api/calendar') && u.includes('from=2026-09-28') && u.includes('to=2026-12-28'))).toBe(true))
-    expect(screen.getAllByRole('columnheader').filter((h) => h.className.includes('week-head'))).toHaveLength(14)
+    await waitFor(() => expect(urls.some((u) => u.includes('/api/calendar') && u.includes('from=2026-10-19') && u.includes('to=2027-01-11'))).toBe(true))
+    expect(screen.getAllByRole('columnheader').filter((h) => h.className.includes('week-head'))).toHaveLength(13)
     expect(localStorage.getItem('brewtrack.calendar.range')).toBe('quarter')
     server.events.removeAllListeners()
   })
 
-  it('moves forward and back by four weeks, and Today comes back', async () => {
+  it('moves forward and back one week at a time, and Today comes back', async () => {
     api.addFermenter('Bucket A')
     const { user } = await show()
     const label = () => screen.getByTestId('range-label').textContent
@@ -220,10 +220,10 @@ describe('the range and navigation', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await waitFor(() => expect(screen.getAllByRole('columnheader')[2]).toBeInTheDocument())
     const first = () => document.querySelector('.week-head')?.getAttribute('data-week')
-    await waitFor(() => expect(first()).toBe('2026-11-16'))
+    await waitFor(() => expect(first()).toBe('2026-10-26'))
     await user.click(screen.getByRole('button', { name: 'Previous' }))
     await user.click(screen.getByRole('button', { name: 'Previous' }))
-    await waitFor(() => expect(first()).toBe('2026-09-21'))
+    await waitFor(() => expect(first()).toBe('2026-10-12'))
     await user.click(screen.getByRole('button', { name: 'Today' }))
     await waitFor(() => expect(first()).toBe('2026-10-19'))
     expect(label()).toBe('Oct 2026 – Jan 2027')
