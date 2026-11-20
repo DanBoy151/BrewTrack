@@ -15,10 +15,11 @@ public sealed record FermenterDto(
         r.Version.ToString(CultureInfo.InvariantCulture));
 }
 
+/// <param name="BfBatchStatus">The status of the linked Brewfather batch (such as Fermenting), read from the saved copy. Only the calendar fills it in.</param>
 public sealed record BrewDto(
     Guid Id, string Name, string? Style, string Colour, Guid? FermenterId, DateOnly? StartWeek, int? DurationWeeks,
     DateOnly? EndWeek, decimal? VolumeL, string? Notes, string Source, string? BfBatchId, string? BfRecipeId,
-    bool IsDone, DateTimeOffset? DeletedAt, string Version)
+    bool IsDone, DateTimeOffset? DeletedAt, string Version, string? BfBatchStatus = null)
 {
     /// <param name="currentMonday">The Monday of the current week in the configured time zone, so "done" needs no clock here.</param>
     public static BrewDto From(BrewRow r, DateOnly currentMonday)

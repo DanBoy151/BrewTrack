@@ -156,7 +156,11 @@ export function mockBrewfatherApi(statusApi: MockApi, now = '2026-11-18T09:00:00
       if (status) rows = rows.filter((b) => b.status === status)
       if (q) rows = rows.filter((b) => b.name.toLowerCase().includes(q) || (b.styleName ?? '').toLowerCase().includes(q) || String(b.batchNo) === q.replace('#', ''))
       if (linked) rows = rows.filter((b) => (b.brewId != null) === (linked === 'true'))
-      return HttpResponse.json(clone(rows.sort((a, b) => (b.batchNo ?? 0) - (a.batchNo ?? 0))))
+      rows = rows.sort((a, b) => (b.batchNo ?? 0) - (a.batchNo ?? 0))
+      const offset = Number(url.searchParams.get('offset') ?? 0)
+      const limit = url.searchParams.get('limit')
+      rows = rows.slice(offset, limit === null ? undefined : offset + Number(limit))
+      return HttpResponse.json(clone(rows))
     }),
     http.get('*/api/brewfather/batches/:id', ({ params }) => {
       const b = batch(params.id as string)

@@ -5,7 +5,7 @@
 
 services:
   brewfather-stub:
-    image: node:24-alpine
+    image: node:26-alpine
     working_dir: /app
     command: node server.mjs
     volumes:

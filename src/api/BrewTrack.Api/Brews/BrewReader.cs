@@ -51,12 +51,20 @@ public sealed class BrewReader(BrewTrackDb db, BrewSupport support, IEnumerable<
         var deadlines = new List<object>();
         foreach (var source in deadlineSources) deadlines.AddRange(await source.DeadlinesAsync(from, rangeEnd, cancellationToken));
 
+        // The status of each linked Brewfather batch, from the saved copy, so a brew can say where its batch is up to.
+        var batchIds = brewRows.Concat(unscheduled).Select(b => b.BfBatchId).Where(id => id != null).Distinct().ToList();
+        var statuses = batchIds.Count == 0
+            ? new Dictionary<string, string>()
+            : await db.BfBatches.AsNoTracking().Where(x => batchIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Status, cancellationToken);
+        BrewDto Dto(BrewRow b) =>
+            BrewDto.From(b, today) with { BfBatchStatus = b.BfBatchId is { } id && statuses.TryGetValue(id, out var status) ? status : null };
+
         return new CalendarResponse(
             from, to, weeks,
             fermenterRows.Select(FermenterDto.From).ToList(),
-            brewRows.Select(b => BrewDto.From(b, today)).ToList(),
+            brewRows.Select(Dto).ToList(),
             overlaps,
-            unscheduled.Select(b => BrewDto.From(b, today)).ToList(),
+            unscheduled.Select(Dto).ToList(),
             unscheduled.Count,
             new CalendarLayers(deadlines));
     }

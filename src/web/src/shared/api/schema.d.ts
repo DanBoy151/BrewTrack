@@ -1757,6 +1757,7 @@ export interface components {
             /** Format: date-time */
             deletedAt: null | string;
             version: string;
+            bfBatchStatus?: null | string;
         };
         BrewMoveRequest: {
             /** Format: uuid */
@@ -6011,6 +6012,8 @@ export interface operations {
                 q?: string;
                 linked?: boolean;
                 includeHidden?: boolean;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;
