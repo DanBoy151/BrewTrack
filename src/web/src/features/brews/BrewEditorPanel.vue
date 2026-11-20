@@ -376,7 +376,7 @@ onMounted(async () => {
       :id="(viewing === 'batch' ? draft.bfBatchId : draft.bfRecipeId)!"
       @close="viewing = null"
     />
-    <BrewfatherPicker v-if="picking":kind="picking" :current-brew-id="brew?.id ?? null" @choose="choose" @close="picking = null" />
+    <BrewfatherPicker v-if="picking" :kind="picking" :current-brew-id="brew?.id ?? null" @choose="choose" @close="picking = null" />
   </aside>
 </template>
 
