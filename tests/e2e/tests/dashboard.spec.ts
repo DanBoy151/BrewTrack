@@ -63,12 +63,12 @@ test('with Brewfather stopped, home says so and still shows the saved batches an
   await expect(page.getByTestId('degraded-banner')).toHaveCount(0)
 })
 
-test('the dashboard endpoint and the module endpoints agree about the batches in progress', async ({ request }) => {
+test('the dashboard endpoint and the module endpoints agree about the fermenting batches', async ({ request }) => {
   const dashboard = await (await request.get('/api/dashboard')).json()
   expect(dashboard.batches.state).toBe('ok')
   const ids = (dashboard.batches.data.batches as { batch: { id: string } }[]).map((b) => b.batch.id).sort()
 
   const modules = (await (await request.get('/api/brewfather/batches')).json()) as { id: string; status: string }[]
-  const expected = modules.filter((b) => ['Brewing', 'Fermenting', 'Conditioning'].includes(b.status)).map((b) => b.id).sort()
+  const expected = modules.filter((b) => b.status === 'Fermenting').map((b) => b.id).sort()
   expect(ids).toEqual(expected)
 })
