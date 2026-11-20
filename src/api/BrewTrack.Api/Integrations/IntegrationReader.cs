@@ -31,11 +31,11 @@ public sealed class IntegrationReader(BrewTrackDb db)
         return dtos;
     }
 
-    /// <summary>The batches being brewed, fermented or conditioned (hidden and archived ones left out), newest first, each with its latest reading.</summary>
+    /// <summary>The batches that are fermenting (hidden and archived ones left out), newest first, each with its latest reading.</summary>
     public async Task<IReadOnlyList<CurrentBatchDto>> ListCurrentAsync(CancellationToken ct)
     {
         var rows = await db.BfBatches.AsNoTracking()
-            .Where(x => !x.Hidden && !x.Archived && InProgress.Contains(x.Status)).OrderByDescending(x => x.BatchNo).ToListAsync(ct);
+            .Where(x => !x.Hidden && !x.Archived && x.Status == Fermenting).OrderByDescending(x => x.BatchNo).ToListAsync(ct);
         var dtos = await ToDtosAsync(rows, ct);
         var ids = rows.Select(r => r.Id).ToList();
         var readings = (await db.BfReadings.AsNoTracking().Where(x => ids.Contains(x.BatchId)).ToListAsync(ct)).ToDictionary(x => x.BatchId, ParseReadings);
@@ -46,7 +46,7 @@ public sealed class IntegrationReader(BrewTrackDb db)
         }).ToList();
     }
 
-    public static readonly string[] InProgress = ["Brewing", "Fermenting", "Conditioning"];
+    public const string Fermenting = "Fermenting";
 
     public async Task<BatchDetailDto> GetBatchAsync(string id, CancellationToken ct)
     {

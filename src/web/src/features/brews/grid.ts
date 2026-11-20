@@ -1,4 +1,4 @@
-import { addWeeks, formatDate, isoWeekOf, mondayOf, type IsoDate } from '../../shared/isoWeek'
+import { addWeeks, isoWeekOf, mondayOf, type IsoDate } from '../../shared/isoWeek'
 
 /** The five ranges of the range switch (UI Design, section 3.2). The values are the setting `calendar.default_range`. */
 export type RangeKind = '12w' | 'month' | 'quarter' | 'half_year' | 'year'
@@ -23,58 +23,28 @@ export interface WeekRange {
   weekCount: number
 }
 
-/** The week where "today" sits about a third of the way in, on the 12-week range (UI Design, U6). */
-const WEEKS_BEFORE_TODAY = 4
-const TWELVE_WEEKS = 12
-
-function firstOfMonth(date: IsoDate): IsoDate {
-  return `${date.slice(0, 7)}-01`
-}
-
-/** Adds whole months to the first of the month, so there is never a day that does not exist. */
-export function addMonths(date: IsoDate, months: number): IsoDate {
-  const [year, month] = date.split('-').map(Number)
-  const index = year * 12 + (month - 1) + months
-  return `${String(Math.floor(index / 12)).padStart(4, '0')}-${String((index % 12) + 1).padStart(2, '0')}-01`
-}
-
-function lastOfMonth(date: IsoDate): IsoDate {
-  const next = addMonths(date, 1)
-  return formatDate(new Date(Date.parse(`${next}T00:00:00Z`) - 86_400_000))
-}
-
-function weeksBetween(from: IsoDate, to: IsoDate): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / (7 * 86_400_000)) + 1
-}
-
-function monthsPerPeriod(kind: RangeKind): number {
-  return { '12w': 0, month: 1, quarter: 3, half_year: 6, year: 12 }[kind]
-}
-
 /**
- * The window for a range around an anchor date. The 12-week range starts four weeks before the anchor week, so
- * "today" is about a third of the way in. The others are calendar-aligned: the weeks touching the month, the quarter,
- * the half-year or the year that contains the anchor.
+ * How many weeks each range shows, and how many of them come before the current week, so "today" sits about a third of the way
+ * in (UI Design, U6). Every range is a window that slides one week at a time with previous and next.
  */
-export function rangeFor(kind: RangeKind, anchor: IsoDate): WeekRange {
-  if (kind === '12w') {
-    const from = addWeeks(mondayOf(anchor), -WEEKS_BEFORE_TODAY)
-    return { from, to: addWeeks(from, TWELVE_WEEKS - 1), weekCount: TWELVE_WEEKS }
-  }
-  const monthsEach = monthsPerPeriod(kind)
-  const [year, month] = anchor.split('-').map(Number)
-  const periodStartMonth = Math.floor((month - 1) / monthsEach) * monthsEach
-  const periodStart = `${String(year).padStart(4, '0')}-${String(periodStartMonth + 1).padStart(2, '0')}-01`
-  const periodEnd = lastOfMonth(addMonths(periodStart, monthsEach - 1))
-  const from = mondayOf(periodStart)
-  const to = mondayOf(periodEnd)
-  return { from, to, weekCount: weeksBetween(from, to) }
+const WINDOWS: Record<RangeKind, { weeks: number; before: number }> = {
+  '12w': { weeks: 12, before: 4 },
+  month: { weeks: 5, before: 1 },
+  quarter: { weeks: 13, before: 4 },
+  half_year: { weeks: 26, before: 8 },
+  year: { weeks: 52, before: 17 },
 }
 
-/** The anchor after pressing previous or next (UI Design, section 3.2: 4 weeks, a month, a quarter, a half-year, a year). */
-export function shiftAnchor(kind: RangeKind, anchor: IsoDate, direction: -1 | 1): IsoDate {
-  if (kind === '12w') return addWeeks(anchor, 4 * direction)
-  return addMonths(firstOfMonth(anchor), monthsPerPeriod(kind) * direction)
+/** The window for a range around an anchor date. It starts on a Monday and always shows the same number of weeks. */
+export function rangeFor(kind: RangeKind, anchor: IsoDate): WeekRange {
+  const { weeks, before } = WINDOWS[kind]
+  const from = addWeeks(mondayOf(anchor), -before)
+  return { from, to: addWeeks(from, weeks - 1), weekCount: weeks }
+}
+
+/** The anchor after pressing previous or next: one week, whatever the range. */
+export function shiftAnchor(_kind: RangeKind, anchor: IsoDate, direction: -1 | 1): IsoDate {
+  return addWeeks(anchor, direction)
 }
 
 /** A text label for the toolbar, such as "Nov 2026 – Jan 2027". */

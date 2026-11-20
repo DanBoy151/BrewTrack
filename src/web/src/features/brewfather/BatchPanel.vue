@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { formatAge } from '../../shared/format'
+import { vCloseOnOutside } from '../../shared/ui/closeOnOutside'
 import { vFocusFirst } from '../../shared/ui/focusFirst'
 import { OVERRIDE_FIELDS, type BatchDetail, type IngredientLine } from './brewfatherApi'
 import { useBatchStore } from './batchStore'
@@ -51,7 +52,7 @@ function time(at: string): string {
 </script>
 
 <template>
-  <aside v-focus-first class="panel" role="dialog" :aria-label="`Batch ${batch.batchNo ?? ''} ${batch.name}`.trim()" @keydown.esc.stop="emit('close')">
+  <aside v-focus-first v-close-on-outside="() => emit('close')" class="panel" role="dialog" :aria-label="`Batch ${batch.batchNo ?? ''} ${batch.name}`.trim()" @keydown.esc.stop="emit('close')">
     <header>
       <h2>#{{ batch.batchNo }} {{ batch.name }}</h2>
       <button type="button" class="close" aria-label="Close" @click="emit('close')">✕</button>

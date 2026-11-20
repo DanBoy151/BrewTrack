@@ -223,13 +223,16 @@ onUnmounted(() => {
     <div v-else class="layout">
       <div class="locations">
         <section v-for="location in store.locations" :key="location.id" class="location" :aria-label="location.name">
-          <h2>{{ location.name }}<span v-if="location.retiredAt" class="muted"> (retired)</span></h2>
+          <h2>
+            <span v-if="location.colour" class="dot" :style="{ background: location.colour }" aria-hidden="true" />{{ location.name }}<span v-if="location.retiredAt" class="muted"> (retired)</span>
+          </h2>
           <div class="cards">
             <TapCard
               v-for="tap in location.taps"
               :key="tap.tap.id"
               :tap="tap"
               :brews="brews"
+              :colour="location.colour"
               :drop-active="drag.phase === 'dragging' && drag.overTapId === tap.tap.id"
               :drop-hint="hintFor(tap)"
               @put="picker = { tap }"
@@ -353,6 +356,13 @@ p {
 .location {
   display: grid;
   gap: 0.5rem;
+}
+.dot {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  margin-right: 0.45rem;
 }
 .location h2 {
   font-size: 1.05rem;

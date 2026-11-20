@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vCloseOnOutside } from '../../shared/ui/closeOnOutside'
 import { vFocusFirst } from '../../shared/ui/focusFirst'
 import { computed, onMounted, ref } from 'vue'
 import UnitDisplay from '../../shared/ui/UnitDisplay.vue'
@@ -43,7 +44,7 @@ onMounted(load)
 </script>
 
 <template>
-  <aside class="panel" v-focus-first role="dialog" :aria-label="`${keg.name} details`" @keydown.esc.stop="emit('close')">
+  <aside class="panel" v-focus-first v-close-on-outside="() => emit('close')" role="dialog" :aria-label="`${keg.name} details`" @keydown.esc.stop="emit('close')">
     <header>
       <h2>{{ keg.name }}</h2>
       <button type="button" class="close" aria-label="Close" @click="emit('close')">✕</button>

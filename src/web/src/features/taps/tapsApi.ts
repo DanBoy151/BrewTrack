@@ -38,14 +38,15 @@ export const tapsApi = {
       ? call(() => client().GET('/api/tap-locations', { params: { query: { includeRetired } } }))
       : call(() => client().GET('/api/tap-types', { params: { query: { includeRetired } } })),
 
-  createLookup: (kind: LookupKind, name: string, commandId = crypto.randomUUID()) =>
+  /** A location may also be given a card colour; left out, the server picks the next default one. A type has no colour. */
+  createLookup: (kind: LookupKind, name: string, colour?: string | null, commandId = crypto.randomUUID()) =>
     (kind === 'location'
-      ? call(() => client().POST('/api/tap-locations', { body: { name }, params: { header: header(commandId) } }))
+      ? call(() => client().POST('/api/tap-locations', { body: { name, colour: colour ?? null }, params: { header: header(commandId) } }))
       : call(() => client().POST('/api/tap-types', { body: { name }, params: { header: header(commandId) } }))) as Promise<Envelope<Lookup>>,
 
-  renameLookup: (kind: LookupKind, id: string, name: string, version: string, commandId = crypto.randomUUID()) =>
+  renameLookup: (kind: LookupKind, id: string, name: string, version: string, colour?: string | null, commandId = crypto.randomUUID()) =>
     (kind === 'location'
-      ? call(() => client().PUT('/api/tap-locations/{id}', { params: { path: { id }, header: header(commandId) }, body: { name, version } }))
+      ? call(() => client().PUT('/api/tap-locations/{id}', { params: { path: { id }, header: header(commandId) }, body: { name, version, colour: colour ?? null } }))
       : call(() => client().PUT('/api/tap-types/{id}', { params: { path: { id }, header: header(commandId) }, body: { name, version } }))) as Promise<Envelope<Lookup>>,
 
   retireLookup: (kind: LookupKind, id: string, version: string, commandId = crypto.randomUUID()) =>

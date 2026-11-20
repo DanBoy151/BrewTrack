@@ -37,7 +37,7 @@ onUnmounted(() => status.stop())
       <RouterLink to="/kegs">Kegs</RouterLink>
       <RouterLink to="/taps">Taps</RouterLink>
       <RouterLink to="/competitions">Competitions</RouterLink>
-      <RouterLink to="/ingredients">Ingredients</RouterLink>
+      <RouterLink to="/ingredients">Ingredient Usage</RouterLink>
       <RouterLink to="/batches">Brewfather</RouterLink>
       <RouterLink to="/notifications" aria-label="Reminders">Reminders<span v-if="notifications.upcomingCount > 0" class="count">{{ notifications.upcomingCount }}</span></RouterLink>
       <RouterLink to="/settings">Settings</RouterLink>

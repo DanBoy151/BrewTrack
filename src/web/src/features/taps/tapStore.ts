@@ -96,8 +96,9 @@ export const useTapStore = defineStore('taps', () => {
 
   // ---- Locations and types --------------------------------------------------------------------------------------
 
-  const createLookup = (kind: LookupKind, name: string) => session.run(() => tapsApi.createLookup(kind, name))
-  const renameLookup = (kind: LookupKind, row: Lookup, name: string) => session.run(() => tapsApi.renameLookup(kind, row.id, name, row.version))
+  const createLookup = (kind: LookupKind, name: string, colour?: string | null) => session.run(() => tapsApi.createLookup(kind, name, colour))
+  const renameLookup = (kind: LookupKind, row: Lookup, name: string, colour?: string | null) =>
+    session.run(() => tapsApi.renameLookup(kind, row.id, name, row.version, colour))
   const retireLookup = (kind: LookupKind, row: Lookup) => session.run(() => tapsApi.retireLookup(kind, row.id, row.version))
   const restoreLookup = (kind: LookupKind, row: Lookup) => session.run(() => tapsApi.restoreLookup(kind, row.id, row.version))
   const reorderLookups = (kind: LookupKind, ids: string[]) => session.run(() => tapsApi.reorderLookups(kind, ids))

@@ -79,6 +79,41 @@ public class TapApiTests(PostgresFixture postgres) : KegApiTestBase(postgres)
         (await BoardAsync()).GetProperty("locations").GetArrayLength().ShouldBe(1);
     }
 
+    [Fact]
+    public async Task A_location_gets_a_default_colour_each_which_can_be_changed_and_shows_on_the_board()
+    {
+        var kitchen = await CreateLocationAsync("Kitchen");
+        var garage = await CreateLocationAsync("Garage");
+        var colours = (await GetJsonAsync("/api/tap-locations")).EnumerateArray().Select(l => Str(l, "colour")).ToList();
+        colours.Count.ShouldBe(2);
+        colours.Distinct().Count().ShouldBe(2);   // each location starts with its own colour
+        colours.ShouldAllBe(c => c.StartsWith('#') && c.Length == 7);
+
+        var changed = await SendAsync(HttpMethod.Put, $"/api/tap-locations/{kitchen.Id}", new { name = "Kitchen", colour = "#112233", version = kitchen.Version });
+        changed.Status.ShouldBe(HttpStatusCode.OK);
+        Str(changed.Data, "colour").ShouldBe("#112233");
+
+        var bad = await SendAsync(HttpMethod.Put, $"/api/tap-locations/{garage.Id}", new { name = "Garage", colour = "red", version = garage.Version });
+        bad.Code.ShouldBe("VALIDATION_FAILED");
+
+        var tapType = await TypeIdAsync();
+        await CreateTapAsync("Tap 1", kitchen.Id);
+        var board = (await BoardAsync()).GetProperty("locations").EnumerateArray().First(l => Str(l, "name") == "Kitchen");
+        Str(board, "colour").ShouldBe("#112233");
+        tapType.ShouldNotBe(Guid.Empty);
+    }
+
+    [Fact]
+    public async Task A_new_location_can_be_given_its_own_colour_and_a_name_only_edit_keeps_the_colour()
+    {
+        var created = await PostAsync("/api/tap-locations", new { name = "Cellar", colour = "#aabbcc" });
+        Str(created.Data, "colour").ShouldBe("#AABBCC");
+
+        var renamed = await SendAsync(HttpMethod.Put, $"/api/tap-locations/{Str(created.Data, "id")}", new { name = "Wine cellar", version = Str(created.Data, "version") });
+        Str(renamed.Data, "name").ShouldBe("Wine cellar");
+        Str(renamed.Data, "colour").ShouldBe("#AABBCC");
+    }
+
     // ---- Taps -------------------------------------------------------------------------------------------------
 
     [Fact]
@@ -90,6 +125,18 @@ public class TapApiTests(PostgresFixture postgres) : KegApiTestBase(postgres)
         (await PostAsync("/api/taps", new { name = "tap 1", locationId = location.Id, typeId = await TypeIdAsync() })).Code.ShouldBe("TAP_NAME_TAKEN");
         (await PostAsync("/api/taps", new { name = "Tap 2", locationId = Guid.NewGuid(), typeId = await TypeIdAsync() })).Status.ShouldBe(HttpStatusCode.NotFound);
         (await PostAsync("/api/taps", new { name = "", locationId = location.Id, typeId = await TypeIdAsync() })).Code.ShouldBe("VALIDATION_FAILED");
+    }
+
+    [Fact]
+    public async Task A_tap_is_identified_by_its_name_and_location_together()
+    {
+        var kitchen = await CreateLocationAsync("Kitchen");
+        var garage = await CreateLocationAsync("Garage");
+        await CreateTapAsync("Tap 1", kitchen.Id);
+
+        // The same name is fine in another location, and still refused in the same one.
+        (await PostAsync("/api/taps", new { name = "Tap 1", locationId = garage.Id, typeId = await TypeIdAsync() })).Status.ShouldBe(HttpStatusCode.Created);
+        (await PostAsync("/api/taps", new { name = "Tap 1", locationId = kitchen.Id, typeId = await TypeIdAsync() })).Code.ShouldBe("TAP_NAME_TAKEN");
     }
 
     [Fact]

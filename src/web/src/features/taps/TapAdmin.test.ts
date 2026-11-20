@@ -223,13 +223,35 @@ describe('locations and types', () => {
     const { user } = await show()
     await user.click(await screen.findByRole('tab', { name: 'Locations' }))
 
-    await user.click((await screen.findAllByRole('button', { name: 'Rename' }))[0])
-    await user.clear(screen.getByLabelText('Rename location'))
-    await user.type(screen.getByLabelText('Rename location'), 'Kitchen bar')
+    await user.click((await screen.findAllByRole('button', { name: 'Edit' }))[0])
+    await user.clear(screen.getByLabelText('Edit location'))
+    await user.type(screen.getByLabelText('Edit location'), 'Kitchen bar')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(writes()).toHaveLength(1))
     expect(writes()[0]).toMatchObject({ method: 'PUT', path: `/api/tap-locations/${kitchen.id}`, body: { name: 'Kitchen bar', version: '1' } })
+  })
+
+  it('gives a new location the next default colour, and lets it be changed', async () => {
+    world()
+    const { user } = await show()
+    await user.click(await screen.findByRole('tab', { name: 'Locations' }))
+
+    await user.click(await screen.findByRole('button', { name: '＋ Add location' }))
+    await user.type(screen.getByLabelText('New location'), 'Shed')
+    expect(screen.getByRole('button', { name: /^Colour #/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(writes()).toHaveLength(1))
+    expect(writes()[0].body).toMatchObject({ name: 'Shed', colour: expect.stringMatching(/^#[0-9A-F]{6}$/) })
+
+    await user.click((await screen.findAllByRole('button', { name: 'Edit' }))[0])
+    await user.click(screen.getByRole('button', { name: /^Colour #/ }))
+    const hex = screen.getByLabelText('Hex')
+    await user.clear(hex)
+    await user.type(hex, '#112233')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(writes()).toHaveLength(2))
+    expect(writes()[1]).toMatchObject({ method: 'PUT', body: { colour: '#112233' } })
   })
 
   it('will not save a blank name, and shows a clash against the field', async () => {

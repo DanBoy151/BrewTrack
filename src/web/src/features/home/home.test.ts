@@ -114,17 +114,16 @@ describe('the home screen with everything working', () => {
   it('shows every widget', async () => {
     await showHome()
 
-    for (const title of ['Providers', 'Brew calendar', 'Taps', 'Kegs', 'Competitions', 'Brewfather batches']) expect(widget(title)).toBeInTheDocument()
+    for (const title of ['Brew calendar', 'Taps', 'Kegs', 'Competitions', 'Fermenting beers']) expect(widget(title)).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.queryByTestId('degraded-banner')).not.toBeInTheDocument()
   })
 
-  it('shows the provider status with its refresh button', async () => {
+  it('has no providers panel: the sync status lives on the Brewfather page', async () => {
     await showHome()
 
-    const card = within(widget('Providers'))
-    expect(card.getByText(/Updated from Brewfather/)).toBeInTheDocument()
-    expect(card.getByRole('button', { name: 'Refresh' })).toBeEnabled()
+    expect(screen.queryByTestId('widget-Providers')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Refresh' })).not.toBeInTheDocument()
   })
 
   it('lists this week and the next four with the brews and deadline flags in them', async () => {
@@ -191,35 +190,34 @@ describe('the home screen with everything working', () => {
     expect(deadlines[1]).toHaveTextContent('19 Nov, tomorrow')
   })
 
-  it('shows each batch in progress with its latest reading and the age of it, with no chart', async () => {
+  it('shows each fermenting beer with its latest reading and the age of it, with no chart', async () => {
     await showHome()
 
-    const batches = within(screen.getByRole('list', { name: 'Batches in progress' })).getAllByRole('listitem')
+    const batches = within(screen.getByRole('list', { name: 'Fermenting beers' })).getAllByRole('listitem')
     expect(batches[0]).toHaveTextContent('Hazy IPA')
     expect(batches[0]).toHaveTextContent('#50')
     expect(batches[0]).toHaveTextContent('Fermenting')
     expect(batches[0]).toHaveTextContent('SG 1.012 · 18.5 °C, 3 days ago')
     expect(batches[1]).toHaveTextContent('Dunkel')
     expect(batches[1]).toHaveTextContent('No readings yet')
-    expect(widget('Brewfather batches').querySelector('canvas')).toBeNull()
+    expect(widget('Fermenting beers').querySelector('canvas')).toBeNull()
   })
 
   it('shows the temperature in Fahrenheit when the setting is imperial', async () => {
     await showHome('imperial')
 
-    expect(within(widget('Brewfather batches')).getByText(/SG 1\.012 · 65\.3 °F, 3 days ago/)).toBeInTheDocument()
+    expect(within(widget('Fermenting beers')).getByText(/SG 1\.012 · 65\.3 °F, 3 days ago/)).toBeInTheDocument()
   })
 
   it('has a link through to the module that owns each widget', async () => {
     await showHome()
 
     const link = (title: string, name: string) => within(widget(title)).getByRole('link', { name })
-    expect(within(widget('Providers')).queryByRole('link')).not.toBeInTheDocument()   // its Refresh button is what it offers
     expect(link('Brew calendar', 'Open the brew calendar')).toHaveAttribute('href', '/brews')
     expect(link('Taps', 'Open the tap board')).toHaveAttribute('href', '/taps')
     expect(link('Kegs', 'Open the keg grid')).toHaveAttribute('href', '/kegs')
     expect(link('Competitions', 'Open competitions')).toHaveAttribute('href', '/competitions')
-    expect(link('Brewfather batches', 'Open the Brewfather batches')).toHaveAttribute('href', '/batches')
+    expect(link('Fermenting beers', 'Open the Brewfather batches')).toHaveAttribute('href', '/batches')
   })
 
   it('writes nothing: the only request it makes for the dashboard is a read', async () => {
@@ -252,7 +250,7 @@ describe('the home screen with nothing in it', () => {
     expect(within(widget('Kegs')).getByText('No kegs are out on loan.')).toBeInTheDocument()
     expect(within(widget('Competitions')).getByText('No deadlines in the next 60 days.')).toBeInTheDocument()
     expect(within(widget('Competitions')).getByText('0 gold, 0 silver, 0 bronze')).toBeInTheDocument()
-    expect(within(widget('Brewfather batches')).getByText('No batches are in progress.')).toBeInTheDocument()
+    expect(within(widget('Fermenting beers')).getByText('Nothing is fermenting.')).toBeInTheDocument()
     expect(within(widget('Brew calendar')).getAllByText('Nothing planned')).toHaveLength(5)
   })
 
@@ -278,10 +276,9 @@ describe('the home screen with Brewfather down', () => {
     await showHome()
 
     expect(screen.getByTestId('degraded-banner')).toHaveTextContent('Brewfather cannot be reached')
-    expect(within(widget('Brewfather batches')).getByText(/last copy from Brewfather/)).toBeInTheDocument()
-    expect(within(widget('Brewfather batches')).getByText('Hazy IPA')).toBeInTheDocument()
+    expect(within(widget('Fermenting beers')).getByText(/last copy from Brewfather/)).toBeInTheDocument()
+    expect(within(widget('Fermenting beers')).getByText('Hazy IPA')).toBeInTheDocument()
     expect(within(widget('Kegs')).getByText('Keg 02')).toBeInTheDocument()
-    expect(within(widget('Providers')).getByRole('button', { name: 'Refresh' })).toBeEnabled()   // when to try again
   })
 
   it('does not show the banner for a degraded provider that is not Brewfather', async () => {
@@ -308,7 +305,7 @@ describe('a widget that could not be built', () => {
     expect(within(widget('Competitions')).getByRole('status')).toHaveTextContent('The competitions could not be read just now.')
     expect(within(widget('Taps')).queryByText('House Pale')).not.toBeInTheDocument()
     expect(within(widget('Kegs')).getByText('Keg 02')).toBeInTheDocument()
-    expect(within(widget('Brewfather batches')).getByText('Hazy IPA')).toBeInTheDocument()
+    expect(within(widget('Fermenting beers')).getByText('Hazy IPA')).toBeInTheDocument()
     expect(within(widget('Taps')).getByRole('link', { name: 'Open the tap board' })).toBeInTheDocument()   // the way to the owning page stays
   })
 
@@ -338,10 +335,12 @@ describe('the home screen when the request itself fails', () => {
   })
 
   it('keeps the earlier copy on the screen when a later read fails', async () => {
-    const { user } = await showHome()
+    const { pinia } = await showHome()
+    const status = useStatusStore(pinia)
+    status.pollMs = 1
     api.failNext = { status: 503, code: 'DOWN', title: 'Briefly unavailable' }
 
-    await user.click(within(widget('Providers')).getByRole('button', { name: 'Refresh' }))
+    await status.refreshProvider('brewfather')   // a finished sync makes the home screen read again
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Showing what was loaded earlier.')
@@ -349,14 +348,14 @@ describe('the home screen when the request itself fails', () => {
   })
 })
 
-describe('refreshing from the provider widget', () => {
-  it('reads the home screen again once the sync has finished', async () => {
-    const { user, pinia } = await showHome()
+describe('when a sync finishes', () => {
+  it('reads the home screen again', async () => {
+    const { pinia } = await showHome()
     const status = useStatusStore(pinia)
     status.pollMs = 1
     expect(api.requests).toBe(1)
 
-    await user.click(within(widget('Providers')).getByRole('button', { name: 'Refresh' }))
+    await status.refreshProvider('brewfather')
 
     await waitFor(() => expect(api.requests).toBe(2))
   })

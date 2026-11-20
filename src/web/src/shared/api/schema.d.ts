@@ -1663,6 +1663,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            colour: null | string;
             /** Format: date-time */
             retiredAt: null | string;
             taps: components["schemas"]["BoardTap"][];
@@ -2496,13 +2497,16 @@ export interface components {
             /** Format: date-time */
             retiredAt: null | string;
             version: string;
+            colour?: null | string;
         };
         LookupRequest: {
             name: string;
+            colour?: null | string;
         };
         LookupUpdateRequest: {
             name: string;
             version: string;
+            colour?: null | string;
         };
         MedalCounts: {
             /** Format: int32 */

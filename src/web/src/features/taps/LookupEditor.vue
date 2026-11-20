@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import ColourPicker from '../brews/ColourPicker.vue'
 import { tapsApi, type Lookup, type LookupKind } from './tapsApi'
 import { useTapStore } from './tapStore'
+
+/** The colours new locations start with, in turn. The server uses the same list when no colour is sent. */
+const DEFAULT_COLOURS = ['#3A86FF', '#FF8C42', '#2BB673', '#B565D9', '#E5484D', '#F2C230', '#14B8A6', '#EC4899']
 
 /**
  * Add, rename, reorder and retire the tap locations or the tap types (UI Design, keg and tap screens). Both lists are
@@ -16,12 +20,14 @@ const loading = ref(true)
 const failed = ref(false)
 
 const noun = computed(() => (props.kind === 'location' ? 'location' : 'type'))
+const hasColour = computed(() => props.kind === 'location')
 const active = computed(() => all.value.filter((x) => !x.retiredAt).sort((a, b) => a.sortOrder - b.sortOrder))
 const retired = computed(() => all.value.filter((x) => x.retiredAt))
 
 const adding = ref(false)
 const editing = ref<Lookup | null>(null)
 const name = ref('')
+const colour = ref(DEFAULT_COLOURS[0])
 const submitted = ref(false)
 const taken = ref(false)
 
@@ -40,6 +46,8 @@ function startAdd() {
   editing.value = null
   adding.value = true
   name.value = ''
+  const used = all.value.filter((x) => !x.retiredAt).map((x) => (x.colour ?? '').toUpperCase())
+  colour.value = DEFAULT_COLOURS.find((c) => !used.includes(c)) ?? DEFAULT_COLOURS[used.length % DEFAULT_COLOURS.length]
   submitted.value = false
   taken.value = false
 }
@@ -48,6 +56,7 @@ function startEdit(row: Lookup) {
   adding.value = true
   editing.value = row
   name.value = row.name
+  colour.value = row.colour ?? DEFAULT_COLOURS[0]
   submitted.value = false
   taken.value = false
 }
@@ -56,7 +65,10 @@ async function save() {
   submitted.value = true
   if (!name.value.trim()) return
   const row = editing.value
-  const result = row ? await store.renameLookup(props.kind, row, name.value.trim()) : await store.createLookup(props.kind, name.value.trim())
+  const chosen = hasColour.value ? colour.value : null
+  const result = row
+    ? await store.renameLookup(props.kind, row, name.value.trim(), chosen)
+    : await store.createLookup(props.kind, name.value.trim(), chosen)
   if (result) adding.value = false
   else taken.value = store.toasts.some((t) => t.text.includes('already an active'))
   await refresh()
@@ -100,9 +112,10 @@ onMounted(refresh)
             <button type="button" :aria-label="`Move ${row.name} up`" :disabled="i === 0" @click="move(row, -1)">▲</button>
             <button type="button" :aria-label="`Move ${row.name} down`" :disabled="i === active.length - 1" @click="move(row, 1)">▼</button>
           </span>
+          <span v-if="hasColour && row.colour" class="dot" :style="{ background: row.colour }" aria-hidden="true" />
           <strong class="info">{{ row.name }}</strong>
           <span class="actions">
-            <button type="button" @click="startEdit(row)">Rename</button>
+            <button type="button" @click="startEdit(row)">Edit</button>
             <button type="button" @click="retire(row)">Retire</button>
           </span>
         </li>
@@ -121,11 +134,15 @@ onMounted(refresh)
 
       <form v-if="adding" class="form" novalidate @submit.prevent="save">
         <label>
-          {{ editing ? `Rename ${noun}` : `New ${noun}` }}
+          {{ editing ? `Edit ${noun}` : `New ${noun}` }}
           <input v-model="name" :aria-invalid="(submitted && !name.trim()) || taken" />
           <span v-if="submitted && !name.trim()" class="field-error">Name is required.</span>
           <span v-else-if="taken" class="field-error">Another active {{ noun }} already has this name.</span>
         </label>
+        <div v-if="hasColour" class="colour">
+          <span>Card colour on the tap board</span>
+          <ColourPicker v-model="colour" />
+        </div>
         <div class="row">
           <button type="button" @click="adding = false">Cancel</button>
           <button type="submit" class="primary">Save</button>
@@ -172,6 +189,18 @@ h4 {
 }
 .info {
   flex: 1;
+}
+.dot {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  flex: none;
+}
+.colour {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: start;
 }
 .actions {
   display: flex;
