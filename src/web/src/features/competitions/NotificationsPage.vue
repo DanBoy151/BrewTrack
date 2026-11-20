@@ -10,7 +10,7 @@ const upcoming = computed(() => store.items.filter((n) => !n.passed))
 const passed = computed(() => store.items.filter((n) => n.passed))
 
 function dateText(value: string): string {
-  return new Date(`${value}T00:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  return new Date(`${value}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
 function daysText(days: number): string {
   if (days === 0) return 'Today'
