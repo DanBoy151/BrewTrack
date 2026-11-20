@@ -31,7 +31,7 @@ const botyYears = computed(() => store.boty?.years ?? [store.botyYear])
 
 function dateText(value: string | null | undefined): string {
   if (!value) return '—'
-  return new Date(`${value}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  return new Date(`${value}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
 
 function medalClass(medal: string | null | undefined): string {
