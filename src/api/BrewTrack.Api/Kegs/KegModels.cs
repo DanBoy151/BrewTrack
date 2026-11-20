@@ -45,6 +45,9 @@ public sealed record GridLoanDto(Guid Id, string Borrower, DateOnly DateOut, Dat
 
 public sealed record GridRowDto(KegDto Keg, GridLoanDto? Loan, OnTapDto? OnTap, IReadOnlyList<GridCellDto> Cells);
 
+/// <summary>A fill expected to run out soon. <c>Late</c> means its expected week has passed and it is not marked emptied.</summary>
+public sealed record EmptySoonDto(KegFillDto Fill, string KegName, DateOnly LastWeek, bool Late, OnTapDto? OnTap);
+
 public sealed record KegGridResponse(DateOnly From, IReadOnlyList<GridWeek> Weeks, IReadOnlyList<GridRowDto> Rows);
 
 // ---- What clients send ----------------------------------------------------------------------------------------

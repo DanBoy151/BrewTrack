@@ -1,3 +1,4 @@
+using BrewTrack.Api.Dashboard;
 using System.Diagnostics;
 using System.Text.Json.Serialization;
 using BrewTrack.Api;
@@ -49,6 +50,7 @@ app.MapTaps();
 app.MapIntegrations();
 app.MapCompetitions();
 app.MapIngredients();
+app.MapDashboard();
 
 if (app.Configuration.GetValue("Database:MigrateOnStart", true))
 {

@@ -38,6 +38,16 @@ public static class KegRules
         return last is { } l && l < filledWeek ? filledWeek : last;
     }
 
+    /// <summary>
+    /// The fills with a known last week on or before the end of the window (this week plus <paramref name="withinWeeks"/>). Open-ended
+    /// fills are left out, since nothing says when they will run out.
+    /// </summary>
+    public static IReadOnlyList<Guid> EmptySoon(IReadOnlyList<FillSpan> fills, DateOnly currentMonday, int withinWeeks)
+    {
+        var limit = currentMonday.AddDays(7 * withinWeeks);
+        return fills.Where(f => f.LastWeek is { } last && last <= limit).Select(f => f.Id).ToList();
+    }
+
     public static FillSpan SpanOf(KegFillRow fill) =>
         new(fill.Id, fill.FilledWeek, LastWeek(fill.FilledWeek, fill.EmptiedWeek, fill.EstimatedEmptyAt, fill.ExpectedEmptyWeek), fill.CreatedAt);
 

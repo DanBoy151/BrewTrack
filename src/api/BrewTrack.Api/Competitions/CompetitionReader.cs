@@ -93,7 +93,11 @@ public sealed class CompetitionReader(BrewTrackDb db, CompetitionSupport support
     }
 
     /// <summary>Deadline markers for the weeks in view (<c>layers.deadlines</c>): brew by, condition by, shipping and entry deadlines of active competitions.</summary>
-    public async Task<IReadOnlyList<object>> DeadlinesAsync(DateOnly from, DateOnly toExclusive, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<object>> DeadlinesAsync(DateOnly from, DateOnly toExclusive, CancellationToken cancellationToken) =>
+        (await MarkersAsync(from, toExclusive, cancellationToken)).Cast<object>().ToList();
+
+    /// <summary>The same markers, typed, for the dashboard.</summary>
+    public async Task<IReadOnlyList<DeadlineMarker>> MarkersAsync(DateOnly from, DateOnly toExclusive, CancellationToken cancellationToken)
     {
         var rows = await db.Competitions.AsNoTracking().Where(x => x.RetiredAt == null).ToListAsync(cancellationToken);
         var (condition, brew) = await support.LeadsAsync(cancellationToken);
@@ -106,7 +110,7 @@ public sealed class CompetitionReader(BrewTrackDb db, CompetitionSupport support
             Add(markers, row, NotificationKinds.ShippingDeadline, row.ShippingDeadline, "Ship by", false, from, toExclusive);
             Add(markers, row, NotificationKinds.EntryDeadline, row.EntryDeadline, "Entries close", false, from, toExclusive);
         }
-        return markers.OrderBy(m => m.Date).ThenBy(m => m.CompetitionName, StringComparer.OrdinalIgnoreCase).ThenBy(m => m.Kind).Cast<object>().ToList();
+        return markers.OrderBy(m => m.Date).ThenBy(m => m.CompetitionName, StringComparer.OrdinalIgnoreCase).ThenBy(m => m.Kind).ToList();
     }
 
     private static void Add(

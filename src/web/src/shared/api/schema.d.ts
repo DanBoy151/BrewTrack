@@ -1508,6 +1508,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1613,6 +1629,9 @@ export interface components {
             hasDrift: boolean;
             /** Format: date-time */
             syncedAt: string;
+        };
+        BatchesWidget: {
+            batches: components["schemas"]["CurrentBatchDto"][];
         };
         BoardBeer: {
             /** Format: uuid */
@@ -2024,6 +2043,14 @@ export interface components {
             countsTowardBoty: null | boolean;
             notes: null | string;
         };
+        CompetitionsWidget: {
+            deadlines: components["schemas"]["DeadlineMarker"][];
+            boty: components["schemas"]["BotyDto"];
+            /** Format: date */
+            deadlinesFrom: string;
+            /** Format: date */
+            deadlinesTo: string;
+        };
         CompetitionUpdateRequest: {
             name: string;
             location: null | string;
@@ -2049,10 +2076,52 @@ export interface components {
             notes: null | string;
             version: string;
         };
+        CurrentBatchDto: {
+            batch: components["schemas"]["BatchDto"];
+            latest: null | components["schemas"]["ReadingDto"];
+            /** Format: int32 */
+            readingCount: number;
+            /** Format: date-time */
+            readingsFetchedAt: null | string;
+        };
+        DashboardResponse: {
+            /** Format: date-time */
+            generatedAt: string;
+            /** Format: date */
+            today: string;
+            /** Format: date */
+            currentMonday: string;
+            providers: components["schemas"]["SectionOfIReadOnlyListOfProviderStatus"];
+            calendar: components["schemas"]["SectionOfCalendarResponse"];
+            taps: components["schemas"]["SectionOfTapBoardResponse"];
+            kegs: components["schemas"]["SectionOfKegsWidget"];
+            competitions: components["schemas"]["SectionOfCompetitionsWidget"];
+            batches: components["schemas"]["SectionOfBatchesWidget"];
+        };
+        DeadlineMarker: {
+            kind: string;
+            /** Format: date */
+            date: string;
+            /** Format: date */
+            weekStart: string;
+            /** Format: uuid */
+            competitionId: string;
+            competitionName: string;
+            label: string;
+            isManual: boolean;
+        };
         EmptyFillRequest: {
             /** Format: date */
             emptiedWeek: null | string;
             version: string;
+        };
+        EmptySoonDto: {
+            fill: components["schemas"]["KegFillDto"];
+            kegName: string;
+            /** Format: date */
+            lastWeek: string;
+            late: boolean;
+            onTap: null | components["schemas"]["OnTapDto"];
         };
         EntryDto: {
             /** Format: uuid */
@@ -2387,6 +2456,12 @@ export interface components {
             type: string;
             notes: null | string;
         };
+        KegsWidget: {
+            emptySoon: components["schemas"]["EmptySoonDto"][];
+            loans: components["schemas"]["KegLoanDto"][];
+            /** Format: int32 */
+            emptySoonWeeks: number;
+        };
         KegUpdateRequest: {
             name: string;
             /** Format: double */
@@ -2689,6 +2764,36 @@ export interface components {
             entryId: string;
             url: string;
             title: null | string;
+        };
+        SectionOfBatchesWidget: {
+            state: string;
+            data: null | components["schemas"]["BatchesWidget"];
+            error: null | string;
+        };
+        SectionOfCalendarResponse: {
+            state: string;
+            data: null | components["schemas"]["CalendarResponse"];
+            error: null | string;
+        };
+        SectionOfCompetitionsWidget: {
+            state: string;
+            data: null | components["schemas"]["CompetitionsWidget"];
+            error: null | string;
+        };
+        SectionOfIReadOnlyListOfProviderStatus: {
+            state: string;
+            data: null | components["schemas"]["ProviderStatus"][];
+            error: null | string;
+        };
+        SectionOfKegsWidget: {
+            state: string;
+            data: null | components["schemas"]["KegsWidget"];
+            error: null | string;
+        };
+        SectionOfTapBoardResponse: {
+            state: string;
+            data: null | components["schemas"]["TapBoardResponse"];
+            error: null | string;
         };
         ShownRequest: {
             ids: string[];
@@ -7396,6 +7501,26 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardResponse"];
                 };
             };
         };

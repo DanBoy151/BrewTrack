@@ -118,6 +118,28 @@ public sealed class KegReader(BrewTrackDb db, BrewSupport brews, KegSupport supp
         return rows.Select(l => KegLoanDto.From(l, names[l.KegId], today)).ToList();
     }
 
+    /// <summary>
+    /// Fills that are in a keg now and expected to run out by the end of the window (the dashboard's "empty soon"). A fill whose
+    /// expected week has already passed but is not marked emptied is still listed, since the keg is not free.
+    /// </summary>
+    public async Task<IReadOnlyList<EmptySoonDto>> EmptySoonAsync(int withinWeeks, CancellationToken cancellationToken)
+    {
+        var monday = IsoWeek.MondayOf(await brews.TodayAsync(cancellationToken));
+        var fills = await db.KegFills.AsNoTracking().Where(x => x.Status == FillStatus.Filled && x.FilledWeek <= monday).ToListAsync(cancellationToken);
+        var due = KegRules.EmptySoon(fills.Select(KegRules.SpanOf).ToList(), monday, withinWeeks).ToHashSet();
+        var chosen = fills.Where(f => due.Contains(KegRules.SpanOf(f).Id)).ToList();
+        var kegs = await db.Kegs.AsNoTracking().ToDictionaryAsync(x => x.Id, cancellationToken);
+        var beers = await support.BeersAsync(chosen, cancellationToken);
+        var onTap = await OnTapByKegAsync(cancellationToken);
+        return chosen
+            .Select(f => (Fill: f, Last: KegRules.SpanOf(f).LastWeek!.Value))
+            .OrderBy(x => x.Last).ThenBy(x => kegs[x.Fill.KegId].Name, StringComparer.OrdinalIgnoreCase)
+            .Select(x => new EmptySoonDto(
+                KegFillDto.From(x.Fill, beers[x.Fill.Id].Beer, beers[x.Fill.Id].Colour), kegs[x.Fill.KegId].Name, x.Last, x.Last < monday,
+                onTap.GetValueOrDefault(x.Fill.KegId)))
+            .ToList();
+    }
+
     private async Task<Dictionary<Guid, OnTapDto>> OnTapByKegAsync(CancellationToken cancellationToken)
     {
         var rows = await (from a in db.TapAssignments.AsNoTracking()
