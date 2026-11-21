@@ -161,13 +161,13 @@ describe('what it shows', () => {
 })
 
 describe('putting a keg on a tap without dragging', () => {
-  it('lists the kegs in a dialog and assigns the one chosen, with no question when the tap is free', async () => {
+  it('lists the ready kegs in a dialog and assigns the one chosen, with no question when the tap is free', async () => {
     const { tap1, pale } = kitchen()
     const { user } = await show()
 
     await user.click(await within(await screen.findByRole('article', { name: 'Tap 1' })).findByRole('button', { name: 'Put keg on…' }))
     const picker = await screen.findByRole('dialog', { name: 'Put a keg on Tap 1' })
-    expect(within(picker).getAllByRole('button').filter((b) => b.classList.contains('pick'))).toHaveLength(3)
+    expect(within(picker).getAllByRole('button').filter((b) => b.classList.contains('pick'))).toHaveLength(2)
     await user.click(within(picker).getByRole('button', { name: /House Pale/ }))
 
     await waitFor(() => expect(writes()).toHaveLength(1))
@@ -279,6 +279,42 @@ describe('putting a keg on a tap without dragging', () => {
 })
 
 describe('dragging a keg onto a tap', () => {
+  it('queues a keg dropped on the tap queue, planned or ready', async () => {
+    const { tap2, lager } = kitchen()
+    lager.brewId = '11111111-1111-4111-8111-111111111111'
+    await show()
+    await screen.findByRole('article', { name: 'Tap 2' })
+
+    const zone = within(card('Tap 2')).getByRole('region', { name: 'Queue' })
+    dragTo(chip(/^Lager/), zone)
+
+    await waitFor(() => expect(writes()).toHaveLength(1))
+    expect(writes()[0]).toMatchObject({ method: 'POST', path: `/api/taps/${tap2.id}/queue`, body: { brewId: lager.brewId, kegFillId: lager.id } })
+  })
+
+  it('will not put a planned keg on a tap, only in its queue', async () => {
+    kitchen()
+    await show()
+    await screen.findByRole('article', { name: 'Tap 2' })
+
+    dragTo(chip(/^Lager/), within(card('Tap 2')).getByRole('button', { name: 'Put keg on…' }))
+
+    expect(await screen.findByText(/only planned/)).toBeInTheDocument()
+    expect(writes()).toHaveLength(0)
+  })
+
+  it('lists ready and planned kegs in separate sections and marks a keg that is on a tap', async () => {
+    const { tap1, pale } = kitchen()
+    api.assign(tap1, pale)
+    await show()
+
+    const ready = (await screen.findByText(/^Ready/, { selector: 'summary' })).closest('details') as HTMLElement
+    const planned = screen.getByText(/^Planned/, { selector: 'summary' }).closest('details') as HTMLElement
+    expect(within(ready).getByRole('button', { name: /^House Pale/ })).toHaveClass('on-tap')
+    expect(within(ready).getByRole('button', { name: /^Winter Stout/ })).not.toHaveClass('on-tap')
+    expect(within(planned).getByRole('button', { name: /^Lager/ })).toBeInTheDocument()
+  })
+
   it('assigns the keg to the tap it is dropped on', async () => {
     const { tap2, pale } = kitchen()
     await show()

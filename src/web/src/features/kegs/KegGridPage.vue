@@ -10,7 +10,7 @@ import FillDialog from './FillDialog.vue'
 import KegManager from './KegManager.vue'
 import KegPanel from './KegPanel.vue'
 import { kegsApi, type GridCell, type GridRow, type GridWeek, type Keg, type KegFill, type KegLoan } from './kegsApi'
-import { useKegStore } from './kegStore'
+import { GRID_RANGES, useKegStore } from './kegStore'
 import LoanDialog from './LoanDialog.vue'
 
 /**
@@ -35,6 +35,9 @@ const rangeLabel = computed(() => {
   const last = isoWeekOf(w[w.length - 1].weekStart)
   return first.year === last.year ? `W${first.week}–W${last.week} ${first.year}` : `W${first.week} ${first.year} – W${last.week} ${last.year}`
 })
+
+/** Narrower weeks on the longer ranges, so a year still fits in a scroll rather than a mile of columns. */
+const minWidth = computed(() => `${13 + store.weekCount * (store.weekCount > 26 ? 1.4 : store.weekCount > 13 ? 2 : 3.25)}rem`)
 
 const STATE_TEXT: Record<string, string> = { empty: 'empty', newlyFilled: 'newly filled', occupied: 'occupied' }
 
@@ -128,6 +131,18 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         <button type="button" aria-label="Next weeks" @click="store.shift(4)">▶</button>
         <span class="label" data-testid="range-label" aria-live="polite">{{ rangeLabel }}</span>
       </div>
+      <div class="ranges" role="group" aria-label="Range">
+        <button
+          v-for="r in GRID_RANGES"
+          :key="r.weeks"
+          type="button"
+          :aria-pressed="r.weeks === store.weekCount"
+          :class="{ active: r.weeks === store.weekCount }"
+          @click="store.setWeekCount(r.weeks)"
+        >
+          {{ r.label }}
+        </button>
+      </div>
       <label class="check"><input type="checkbox" :checked="store.showRetired" @change="store.setShowRetired(($event.target as HTMLInputElement).checked)" /> Show retired</label>
       <span class="spacer" />
       <button type="button" @click="openManager()">Kegs…</button>
@@ -146,7 +161,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
     </div>
 
     <div v-else class="scroller">
-      <table class="grid" role="grid" aria-label="Keg grid">
+      <table class="grid" :class="{ dense: store.weekCount > 13 }" role="grid" aria-label="Keg grid">
         <thead>
           <tr>
             <th scope="col" class="corner">Keg</th>
@@ -231,6 +246,25 @@ h2 {
   margin-left: 0.4rem;
   font-variant-numeric: tabular-nums;
 }
+.ranges {
+  display: flex;
+}
+.ranges button {
+  border-radius: 0;
+  margin-left: -1px;
+}
+.ranges button:first-child {
+  border-radius: 0.5rem 0 0 0.5rem;
+  margin-left: 0;
+}
+.ranges button:last-child {
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+.ranges button.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
 .check {
   display: flex;
   gap: 0.4rem;
@@ -254,7 +288,7 @@ h2 {
 .grid {
   border-collapse: collapse;
   width: 100%;
-  min-width: 52rem;
+  min-width: v-bind(minWidth);
   table-layout: fixed;
 }
 .grid th,
@@ -285,6 +319,12 @@ h2 {
 }
 .week .date {
   font-weight: 400;
+}
+.grid.dense .week .date {
+  display: none;
+}
+.grid.dense .week .wk {
+  font-size: 0.7rem;
 }
 .week.current,
 td.current {

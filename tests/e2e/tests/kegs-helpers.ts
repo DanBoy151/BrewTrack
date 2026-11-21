@@ -131,7 +131,7 @@ export const kegChip = (page: Page, beer: string): Locator =>
 export async function dragKegToTap(page: Page, beer: string, tap: string) {
   await kegChip(page, beer).scrollIntoViewIfNeeded()
   await tapCard(page, tap).scrollIntoViewIfNeeded()
-  await dragMouse(page, await center(kegChip(page, beer)), await center(tapCard(page, tap)))
+  await dragMouse(page, await center(kegChip(page, beer)), await center(tapCard(page, tap).locator('[data-tap-zone="pour"]')))
 }
 
 /** Waits until the API says the tap has this fill on it (or nothing, with null). */

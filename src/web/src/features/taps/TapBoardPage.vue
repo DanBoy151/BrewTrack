@@ -29,6 +29,11 @@ const tapHistory = ref<{ tap: BoardTap; rows: AssignmentHistory[] | null; failed
 const confirm = ref<{ tap: BoardTap; chosen: AvailableFill; replaces: string | null; movesFrom: string | null } | null>(null)
 const drag = ref<DragState>({ phase: 'idle', fillId: null, overTapId: null, x: 0, y: 0 })
 
+const groups = computed(() => [
+  { key: 'ready', title: 'Ready', items: store.ready, empty: 'No kegs have beer in them. Record a fill on the Kegs page.' },
+  { key: 'planned', title: 'Planned', items: store.planned, empty: 'No planned beer.' },
+])
+
 const draggedFill = computed(() => store.available.find((a) => a.fill.id === drag.value.fillId) ?? null)
 
 // ---- Putting a keg on a tap -----------------------------------------------------------------------------------
@@ -72,22 +77,58 @@ async function choose(chosen: AvailableFill) {
 
 // ---- Dragging a keg onto a tap --------------------------------------------------------------------------------
 
+/** What is under the pointer, as "tapId|zone": the part of a tap card that puts a keg on ('pour') or queues it ('queue'). */
 function tapAt(x: number, y: number): string | null {
   if (typeof document.elementsFromPoint !== 'function') return null
   for (const el of document.elementsFromPoint(x, y)) {
-    const id = (el as HTMLElement).closest?.('[data-tap-drop]')?.getAttribute('data-tap-drop')
-    if (id) return id
+    const card = (el as HTMLElement).closest?.('[data-tap-drop]')
+    const id = card?.getAttribute('data-tap-drop')
+    if (id) {
+      const zone = (el as HTMLElement).closest?.('[data-tap-zone]')?.getAttribute('data-tap-zone')
+      return `${id}|${zone === 'queue' ? 'queue' : 'pour'}`
+    }
   }
   return null
+}
+
+function splitTarget(target: string | null): { tapId: string | null; zone: 'pour' | 'queue' } {
+  if (!target) return { tapId: null, zone: 'pour' }
+  const [tapId, zone] = target.split('|')
+  return { tapId, zone: zone === 'queue' ? 'queue' : 'pour' }
+}
+
+const over = computed(() => splitTarget(drag.value.overTapId))
+
+async function requestQueue(tap: BoardTap, chosen: AvailableFill) {
+  if (!chosen.fill.brewId) {
+    store.pushToast({ kind: 'error', text: `${chosen.fill.beer} is not linked to a brew, so it cannot be queued.` })
+    return
+  }
+  if (tap.queue.some((q) => q.kegFillId === chosen.fill.id)) {
+    store.pushToast({ kind: 'info', text: `${chosen.fill.beer} is already queued for ${tap.tap.name}.` })
+    return
+  }
+  await store.queueFill(tap.tap.id, chosen.fill)
+}
+
+/** A drop on a tap's pouring area puts a ready keg on it; a drop on its queue queues any keg. Planned beer can only be queued. */
+async function requestDrop(tap: BoardTap, chosen: AvailableFill, zone: 'pour' | 'queue') {
+  if (zone === 'queue') return requestQueue(tap, chosen)
+  if (chosen.fill.status !== 'filled') {
+    store.pushToast({ kind: 'info', text: `${chosen.fill.beer} is only planned. Drop it on the queue instead.` })
+    return
+  }
+  return requestAssign(tap, chosen)
 }
 
 const controller = new KegDragController({
   hitTest: tapAt,
   onChange: (state) => (drag.value = state),
-  onDrop: (fillId, tapId) => {
+  onDrop: (fillId, target) => {
+    const { tapId, zone } = splitTarget(target)
     const tap = store.allTaps.find((t) => t.tap.id === tapId)
     const chosen = store.available.find((a) => a.fill.id === fillId)
-    if (tap && chosen) void requestAssign(tap, chosen)
+    if (tap && chosen) void requestDrop(tap, chosen, zone)
   },
 })
 
@@ -135,7 +176,9 @@ function startDrag(event: PointerEvent, chosen: AvailableFill) {
 
 function hintFor(tap: BoardTap): string | null {
   const chosen = draggedFill.value
-  if (!chosen || drag.value.overTapId !== tap.tap.id) return null
+  if (!chosen || over.value.tapId !== tap.tap.id) return null
+  if (over.value.zone === 'queue') return `Queue ${chosen.fill.beer} for ${tap.tap.name}`
+  if (chosen.fill.status !== 'filled') return `${chosen.fill.beer} is only planned: drop it on the queue`
   const c = consequences(tap, chosen)
   if (c.alreadyHere) return `${chosen.kegName} is already here`
   if (c.replaces) return `Replace ${c.replaces} with ${chosen.fill.beer}`
@@ -233,7 +276,8 @@ onUnmounted(() => {
               :tap="tap"
               :brews="brews"
               :colour="location.colour"
-              :drop-active="drag.phase === 'dragging' && drag.overTapId === tap.tap.id"
+              :drop-active="drag.phase === 'dragging' && over.tapId === tap.tap.id"
+              :drop-zone="over.zone"
               :drop-hint="hintFor(tap)"
               @put="picker = { tap }"
               @clear="store.clear(tap.tap.id)"
@@ -249,13 +293,15 @@ onUnmounted(() => {
 
       <aside class="kegs card" aria-label="Kegs to pour">
         <h2>Kegs</h2>
-        <p class="muted">Drag a keg onto a tap, or use “Put keg on…” on the tap.</p>
-        <ul v-if="store.available.length" class="chips">
-          <li v-for="a in store.available" :key="a.fill.id">
+        <p class="muted">Drag a keg onto a tap to pour it, or onto a tap's queue. Planned beer can only be queued.</p>
+        <details v-for="group in groups" :key="group.key" class="group" open>
+          <summary>{{ group.title }} <span class="muted">({{ group.items.length }})</span></summary>
+          <ul v-if="group.items.length" class="chips">
+          <li v-for="a in group.items" :key="a.fill.id">
             <button
               type="button"
               class="chip"
-              :class="{ lifted: drag.phase === 'dragging' && drag.fillId === a.fill.id }"
+              :class="{ lifted: drag.phase === 'dragging' && drag.fillId === a.fill.id, 'on-tap': !!a.onTap }"
               :aria-label="`${a.fill.beer}, ${a.kegName}${a.onTap ? `, on ${a.onTap.name}` : ''}`"
               @pointerdown="startDrag($event, a)"
             >
@@ -264,8 +310,9 @@ onUnmounted(() => {
               <span class="muted">{{ a.kegName }} · <UnitDisplay kind="volume" :value="a.fill.volumeL" /><template v-if="a.onTap"> · on {{ a.onTap.name }}</template></span>
             </button>
           </li>
-        </ul>
-        <p v-else class="muted">No kegs have beer in them. Record a fill on the Kegs page.</p>
+          </ul>
+          <p v-else class="muted">{{ group.empty }}</p>
+        </details>
       </aside>
     </div>
 
@@ -273,7 +320,7 @@ onUnmounted(() => {
       {{ draggedFill.fill.beer }} · {{ draggedFill.kegName }}
     </div>
 
-    <KegPicker v-if="picker" :tap-name="picker.tap.tap.name" :available="store.available" @choose="choose" @close="picker = null" />
+    <KegPicker v-if="picker" :tap-name="picker.tap.tap.name" :available="store.ready" @choose="choose" @close="picker = null" />
 
     <div v-if="confirm" class="backdrop" @click.self="confirm = null">
       <div v-focus-first class="modal" role="alertdialog" aria-modal="true" aria-label="Confirm putting a keg on a tap" @keydown.esc.stop="confirm = null">
@@ -402,6 +449,16 @@ p {
   cursor: grab;
   user-select: none;
   touch-action: none;
+}
+.group > summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+/* A keg that is already on a tap stands out from the ones still free to pour. */
+.chip.on-tap {
+  background: var(--accent-soft);
+  border-color: var(--accent);
 }
 .chip.lifted {
   opacity: 0.45;

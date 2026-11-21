@@ -269,7 +269,7 @@ Rules:
 ```
 
 - `state` is `empty`, `occupied` or `newlyFilled`, calculated by the rules in Data Model 5.2. `overlap` marks cells where two fills cover the same keg and week.
-- `weeks` defaults to 8 (the K3 view), up to 26.
+- `weeks` defaults to 8 (the K3 view), up to 52 (a year).
 - Clicking a cell opens the fill via `fillId`, an empty cell creates a fill pre-filled with the keg and week.
 
 ### 6.2 Kegs

@@ -5,7 +5,7 @@ import { isMonday, isoWeekOf, mondayOf, type IsoDate } from '../../shared/isoWee
 import { volumeForInput, volumeToMetric } from '../../shared/units'
 import { useUnits } from '../../shared/useUnits'
 import { brewsApi, type Brew } from '../brews/brewsApi'
-import type { FillStatus, Keg, KegFill } from './kegsApi'
+import { kegsApi, type FillStatus, type Keg, type KegFill } from './kegsApi'
 import { useKegStore } from './kegStore'
 
 /**
@@ -21,6 +21,8 @@ const { system } = useUnits()
 
 const editing = computed(() => props.fill ?? null)
 const brews = ref<Brew[]>([])
+/** Brews that already have a fill that is not emptied, in this keg or another. They are shown greyed out so one beer is not put in two kegs. */
+const usedBrewIds = ref<Set<string>>(new Set())
 const submitted = ref(false)
 const confirmingDelete = ref(false)
 
@@ -135,6 +137,12 @@ onMounted(async () => {
   } catch {
     // Without the list the beer can still be typed.
   }
+  try {
+    const fills = await kegsApi.fills()
+    usedBrewIds.value = new Set(fills.filter((f) => f.status !== 'emptied' && f.brewId && f.id !== editing.value?.id).map((f) => f.brewId as string))
+  } catch {
+    // Without the fills nothing is greyed out.
+  }
 })
 </script>
 
@@ -151,7 +159,7 @@ onMounted(async () => {
           Brew
           <select v-model="form.brewId" @change="onBrewChosen">
             <option value="">Another beer (type its name)</option>
-            <option v-for="b in brews" :key="b.id" :value="b.id">{{ b.name }}</option>
+            <option v-for="b in brews" :key="b.id" :value="b.id" :disabled="usedBrewIds.has(b.id) && b.id !== form.brewId">{{ b.name }}{{ usedBrewIds.has(b.id) ? ' (already in a keg)' : '' }}</option>
           </select>
         </label>
         <label v-if="!form.brewId">
