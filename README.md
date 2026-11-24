@@ -21,6 +21,17 @@ docker compose up -d --build --wait
 
 Open http://localhost:8080. By default the port is only reachable from this machine. To use a phone or tablet on your home network, set `WEB_BIND` in `.env` to this machine's LAN address.
 
+### Deploy on a server (prebuilt images)
+
+GitHub Actions ([publish.yml](.github/workflows/publish.yml)) builds the API and web images and pushes them to `ghcr.io/danboy151/brewtrack-api` and `brewtrack-web` on every push to `main` and every `vX.Y.Z` tag. On the server, copy `docker-compose.deploy.yml` and `.env` (from `.env.example`) into a folder, then:
+
+```bash
+docker compose -f docker-compose.deploy.yml pull
+docker compose -f docker-compose.deploy.yml up -d --wait
+```
+
+Set `BREWTRACK_TAG` in `.env` to pin a release (for example `1.2.0`); the default is `latest`. If the packages are private, run `docker login ghcr.io` first with a token that has `read:packages`.
+
 Data lives in Docker volumes (`pgdata`, `backups`). Import takes an automatic backup of the current data into `backups` first.
 
 ## Develop it
