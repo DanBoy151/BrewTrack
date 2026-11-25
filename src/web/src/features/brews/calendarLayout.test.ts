@@ -56,18 +56,19 @@ describe('the fermenter menu', () => {
     expect(screen.getByRole('menu')).toBeInTheDocument()
   })
 
-  it('closes with Escape and when focus leaves it', async () => {
+  it('closes with Escape, with Tab, and on a press outside it', async () => {
     const { user } = show()
     await user.click(button())
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
 
     await user.click(button())
-    const outside = document.createElement('input')
-    document.body.appendChild(outside)
-    await fireEvent.focusOut(button(), { relatedTarget: outside })
+    await user.keyboard('{Tab}')
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
-    outside.remove()
+
+    await user.click(button())
+    await user.click(document.body)
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 
   it('stops listening for outside clicks once it is gone', async () => {

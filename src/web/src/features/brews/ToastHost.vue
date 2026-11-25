@@ -54,12 +54,12 @@ async function reload(id: number) {
 <style scoped>
 .toasts {
   position: fixed;
-  bottom: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   display: grid;
   gap: 0.5rem;
-  z-index: 50;
+  z-index: var(--z-toast);
   width: min(32rem, calc(100vw - 2rem));
 }
 .toast {
@@ -94,6 +94,11 @@ async function reload(id: number) {
   font-weight: 600;
 }
 @media (max-width: 40rem) {
+  /* On a phone the toasts sit at the top, clear of the action bar and the thumb. */
+  .toasts {
+    bottom: auto;
+    top: calc(3.75rem + env(safe-area-inset-top));
+  }
   .link {
     min-height: 44px;
     min-width: 44px;

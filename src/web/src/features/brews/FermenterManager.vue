@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseDialog from '../../shared/ui/BaseDialog.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import UnitDisplay from '../../shared/ui/UnitDisplay.vue'
 import { volumeForInput, volumeToMetric } from '../../shared/units'
@@ -148,12 +149,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="backdrop" @click.self="emit('close')">
-    <div class="modal" role="dialog" aria-modal="true" aria-label="Fermenters" @keydown.esc.stop="emit('close')">
-      <header>
-        <h2>Fermenters</h2>
-        <button type="button" class="close" aria-label="Close" @click="emit('close')">✕</button>
-      </header>
+  <BaseDialog label="Fermenters" width="36rem" @close="emit('close')">
+    <template #title>Fermenters</template>
 
       <p v-if="loading" class="muted">Loading…</p>
       <p v-else-if="loadFailed" class="field-error" role="alert">Could not load the fermenters. <button type="button" @click="refresh">Retry</button></p>
@@ -192,7 +189,8 @@ onMounted(async () => {
           </ul>
         </template>
 
-        <div v-if="pendingRetire" class="confirm" role="alertdialog" aria-label="Retire fermenter">
+        <BaseDialog v-if="pendingRetire" role="alertdialog" label="Retire fermenter" width="28rem" @close="pendingRetire = null">
+          <template #title>Retire {{ pendingRetire.fermenter.name }}?</template>
           <p>
             <strong>{{ pendingRetire.fermenter.name }}</strong> still has
             {{ pendingRetire.brews.length }} planned brew{{ pendingRetire.brews.length === 1 ? '' : 's' }}. They stay where they are:
@@ -200,77 +198,49 @@ onMounted(async () => {
           <ul>
             <li v-for="b in pendingRetire.brews" :key="b.id">{{ b.name }} <span class="muted">({{ b.startWeek }})</span></li>
           </ul>
-          <div class="row">
+          <template #footer>
             <button type="button" @click="pendingRetire = null">Cancel</button>
             <button type="button" class="primary" @click="doRetire(pendingRetire.fermenter)">Retire anyway</button>
-          </div>
-        </div>
+          </template>
+        </BaseDialog>
 
-        <form v-if="form" class="form" novalidate @submit.prevent="save">
-          <h3>{{ form.id ? 'Edit fermenter' : 'Add fermenter' }}</h3>
-          <label>
-            Name
-            <input v-model="form.name" :aria-invalid="(submitted && !!errors.name) || !!serverErrors.name" />
-            <span v-if="submitted && errors.name" class="field-error">{{ errors.name }}</span>
-            <span v-else-if="serverErrors.name" class="field-error">{{ serverErrors.name }}</span>
-          </label>
-          <label>
-            Type
-            <input v-model="form.type" list="fermenter-types" :aria-invalid="submitted && !!errors.type" />
-            <datalist id="fermenter-types"><option v-for="t in TYPE_SUGGESTIONS" :key="t" :value="t" /></datalist>
-            <span v-if="submitted && errors.type" class="field-error">{{ errors.type }}</span>
-          </label>
-          <label>
-            Capacity ({{ unit }})
-            <input v-model="form.capacity" inputmode="decimal" :aria-invalid="submitted && !!errors.capacity" />
-            <span v-if="submitted && errors.capacity" class="field-error">{{ errors.capacity }}</span>
-          </label>
-          <label class="check"><input v-model="form.pressureCapable" type="checkbox" /> Pressure capable</label>
-          <label class="check"><input v-model="form.tempControlled" type="checkbox" /> Temperature controlled</label>
-          <div class="row">
+        <BaseDialog v-if="form" :label="form.id ? 'Edit fermenter' : 'Add fermenter'" width="26rem" @close="form = null">
+          <template #title>{{ form.id ? 'Edit fermenter' : 'Add fermenter' }}</template>
+          <form id="fermenter-form" class="form" novalidate @submit.prevent="save">
+            <label>
+              Name
+              <input v-model="form.name" :aria-invalid="(submitted && !!errors.name) || !!serverErrors.name" />
+              <span v-if="submitted && errors.name" class="field-error">{{ errors.name }}</span>
+              <span v-else-if="serverErrors.name" class="field-error">{{ serverErrors.name }}</span>
+            </label>
+            <label>
+              Type
+              <input v-model="form.type" list="fermenter-types" :aria-invalid="submitted && !!errors.type" />
+              <datalist id="fermenter-types"><option v-for="t in TYPE_SUGGESTIONS" :key="t" :value="t" /></datalist>
+              <span v-if="submitted && errors.type" class="field-error">{{ errors.type }}</span>
+            </label>
+            <label>
+              Capacity ({{ unit }})
+              <input v-model="form.capacity" inputmode="decimal" :aria-invalid="submitted && !!errors.capacity" />
+              <span v-if="submitted && errors.capacity" class="field-error">{{ errors.capacity }}</span>
+            </label>
+            <label class="check"><input v-model="form.pressureCapable" type="checkbox" /> Pressure capable</label>
+            <label class="check"><input v-model="form.tempControlled" type="checkbox" /> Temperature controlled</label>
+          </form>
+          <template #footer>
             <button type="button" @click="form = null">Cancel</button>
-            <button type="submit" class="primary">Save</button>
-          </div>
-        </form>
-        <button v-else type="button" class="add" @click="startAdd">＋ Add fermenter</button>
+            <button type="submit" form="fermenter-form" class="primary">Save</button>
+          </template>
+        </BaseDialog>
+        <button type="button" class="add" @click="startAdd">＋ Add fermenter</button>
       </template>
-    </div>
-  </div>
+  </BaseDialog>
 </template>
 
 <style scoped>
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  background: rgb(0 0 0 / 0.45);
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-.modal {
-  background: var(--surface);
-  border-radius: 0.9rem;
-  width: min(36rem, 100%);
-  max-height: calc(100vh - 2rem);
-  overflow-y: auto;
-  padding: 1rem 1.25rem;
-  display: grid;
-  gap: 0.75rem;
-  align-content: start;
-}
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 h2,
 h3 {
   margin: 0;
-}
-.close {
-  border: none;
-  background: transparent;
 }
 .list {
   list-style: none;
@@ -319,8 +289,6 @@ h3 {
 .form {
   display: grid;
   gap: 0.6rem;
-  border-top: 1px solid var(--line);
-  padding-top: 0.75rem;
 }
 label {
   display: grid;
@@ -340,15 +308,6 @@ label.check {
   justify-self: start;
 }
 @media (max-width: 40rem) {
-  .backdrop {
-    padding: 0;
-  }
-  .modal {
-    width: 100%;
-    max-height: 100vh;
-    height: 100vh;
-    border-radius: 0;
-  }
   button,
   input {
     min-height: 44px;

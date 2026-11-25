@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import BaseDialog from '../../shared/ui/BaseDialog.vue'
 import { computed, reactive, ref } from 'vue'
-import { vFocusFirst } from '../../shared/ui/focusFirst'
 import { CATEGORIES, type IngredientGroup, type NeedsGrouping } from './ingredientsApi'
 import { useIngredientStore } from './ingredientStore'
 
@@ -59,12 +59,8 @@ const others = (group: IngredientGroup) => store.groupsInCategory.filter((g) => 
 </script>
 
 <template>
-  <div class="backdrop" @click.self="emit('close')">
-    <div class="modal" v-focus-first role="dialog" aria-modal="true" aria-label="Group names" @keydown.esc.stop="emit('close')">
-      <header>
-        <h2>Group names <span class="muted">· {{ label }}</span></h2>
-        <button type="button" class="close" aria-label="Close" @click="emit('close')">✕</button>
-      </header>
+  <BaseDialog label="Group names" width="40rem" @close="emit('close')">
+    <template #title>Group names <span class="muted">· {{ label }}</span></template>
 
       <div class="tabs" role="group" aria-label="Category">
         <button
@@ -146,36 +142,10 @@ const others = (group: IngredientGroup) => store.groupsInCategory.filter((g) => 
         </form>
         <span v-if="submitted && !newName.trim()" class="field-error">Give the group a name.</span>
       </section>
-    </div>
-  </div>
+  </BaseDialog>
 </template>
 
 <style scoped>
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 62;
-  background: rgb(0 0 0 / 0.45);
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-.modal {
-  background: var(--surface);
-  border-radius: 0.9rem;
-  width: min(40rem, 100%);
-  max-height: calc(100vh - 2rem);
-  overflow-y: auto;
-  padding: 1rem 1.25rem;
-  display: grid;
-  gap: 0.9rem;
-  align-content: start;
-}
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 h2 {
   margin: 0;
   font-size: 1.15rem;
@@ -183,10 +153,6 @@ h2 {
 h3 {
   margin: 0 0 0.4rem;
   font-size: 1rem;
-}
-.close {
-  border: none;
-  background: transparent;
 }
 .tabs {
   display: flex;
@@ -251,13 +217,5 @@ h3 {
   font-size: 0.85rem;
 }
 @media (max-width: 40rem) {
-  .backdrop {
-    padding: 0;
-    align-items: end;
-  }
-  .modal {
-    width: 100%;
-    border-radius: 0.9rem 0.9rem 0 0;
-  }
 }
 </style>

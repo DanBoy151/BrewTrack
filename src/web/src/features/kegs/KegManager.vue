@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { vFocusFirst } from '../../shared/ui/focusFirst'
+import BaseDialog from '../../shared/ui/BaseDialog.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import UnitDisplay from '../../shared/ui/UnitDisplay.vue'
 import { volumeForInput, volumeToMetric } from '../../shared/units'
@@ -114,12 +114,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="backdrop" @click.self="emit('close')">
-    <div class="modal" v-focus-first role="dialog" aria-modal="true" aria-label="Kegs" @keydown.esc.stop="emit('close')">
-      <header>
-        <h2>Kegs</h2>
-        <button type="button" class="close" aria-label="Close" @click="emit('close')">✕</button>
-      </header>
+  <BaseDialog label="Kegs" width="36rem" @close="emit('close')">
+    <template #title>Kegs</template>
 
       <p v-if="loading" class="muted">Loading…</p>
       <p v-else-if="loadFailed" class="field-error" role="alert">Could not load the kegs. <button type="button" @click="refresh">Retry</button></p>
@@ -156,73 +152,45 @@ onMounted(async () => {
           </ul>
         </template>
 
-        <form v-if="form" class="form" novalidate @submit.prevent="save">
-          <h3>{{ form.id ? 'Edit keg' : 'Add keg' }}</h3>
-          <label>
-            Name
-            <input v-model="form.name" :aria-invalid="(submitted && !!errors.name) || !!serverErrors.name" />
-            <span v-if="submitted && errors.name" class="field-error">{{ errors.name }}</span>
-            <span v-else-if="serverErrors.name" class="field-error">{{ serverErrors.name }}</span>
-          </label>
-          <label>
-            Type
-            <input v-model="form.type" list="keg-types" :aria-invalid="submitted && !!errors.type" />
-            <datalist id="keg-types"><option v-for="t in TYPE_SUGGESTIONS" :key="t" :value="t" /></datalist>
-            <span v-if="submitted && errors.type" class="field-error">{{ errors.type }}</span>
-          </label>
-          <label>
-            Volume ({{ unit }})
-            <input v-model="form.volume" inputmode="decimal" :aria-invalid="submitted && !!errors.volume" />
-            <span v-if="submitted && errors.volume" class="field-error">{{ errors.volume }}</span>
-          </label>
-          <label>
-            Notes
-            <textarea v-model="form.notes" rows="2" />
-          </label>
-          <div class="row">
+        <BaseDialog v-if="form" :label="form.id ? 'Edit keg' : 'Add keg'" width="26rem" @close="form = null">
+          <template #title>{{ form.id ? 'Edit keg' : 'Add keg' }}</template>
+          <form id="keg-form" class="form" novalidate @submit.prevent="save">
+            <label>
+              Name
+              <input v-model="form.name" :aria-invalid="(submitted && !!errors.name) || !!serverErrors.name" />
+              <span v-if="submitted && errors.name" class="field-error">{{ errors.name }}</span>
+              <span v-else-if="serverErrors.name" class="field-error">{{ serverErrors.name }}</span>
+            </label>
+            <label>
+              Type
+              <input v-model="form.type" list="keg-types" :aria-invalid="submitted && !!errors.type" />
+              <datalist id="keg-types"><option v-for="t in TYPE_SUGGESTIONS" :key="t" :value="t" /></datalist>
+              <span v-if="submitted && errors.type" class="field-error">{{ errors.type }}</span>
+            </label>
+            <label>
+              Volume ({{ unit }})
+              <input v-model="form.volume" inputmode="decimal" :aria-invalid="submitted && !!errors.volume" />
+              <span v-if="submitted && errors.volume" class="field-error">{{ errors.volume }}</span>
+            </label>
+            <label>
+              Notes
+              <textarea v-model="form.notes" rows="2" />
+            </label>
+          </form>
+          <template #footer>
             <button type="button" @click="form = null">Cancel</button>
-            <button type="submit" class="primary">Save</button>
-          </div>
-        </form>
-        <button v-else type="button" class="add" @click="startAdd">＋ Add keg</button>
+            <button type="submit" form="keg-form" class="primary">Save</button>
+          </template>
+        </BaseDialog>
+        <button type="button" class="add" @click="startAdd">＋ Add keg</button>
       </template>
-    </div>
-  </div>
+  </BaseDialog>
 </template>
 
 <style scoped>
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  background: rgb(0 0 0 / 0.45);
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-.modal {
-  background: var(--surface);
-  border-radius: 0.9rem;
-  width: min(36rem, 100%);
-  max-height: calc(100vh - 2rem);
-  overflow-y: auto;
-  padding: 1rem 1.25rem;
-  display: grid;
-  gap: 0.75rem;
-  align-content: start;
-}
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 h2,
 h3 {
   margin: 0;
-}
-.close {
-  border: none;
-  background: transparent;
 }
 .list {
   list-style: none;
@@ -264,8 +232,6 @@ h3 {
 .form {
   display: grid;
   gap: 0.6rem;
-  border-top: 1px solid var(--line);
-  padding-top: 0.75rem;
 }
 label {
   display: grid;
@@ -280,15 +246,6 @@ label {
   justify-self: start;
 }
 @media (max-width: 40rem) {
-  .backdrop {
-    padding: 0;
-  }
-  .modal {
-    width: 100%;
-    max-height: 100vh;
-    height: 100vh;
-    border-radius: 0;
-  }
   button,
   input {
     min-height: 44px;

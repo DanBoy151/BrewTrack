@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import BaseDialog from '../../shared/ui/BaseDialog.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useStatusStore } from '../../app/statusStore'
 import { formatAge } from '../../shared/format'
-import { vFocusFirst } from '../../shared/ui/focusFirst'
 import { brewfatherApi, type Batch, type Recipe } from './brewfatherApi'
 
 /**
@@ -99,12 +99,8 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="backdrop" @click.self="emit('close')">
-    <div v-focus-first class="modal" role="dialog" aria-modal="true" :aria-label="`Choose a Brewfather ${noun}`" @keydown.esc.stop="emit('close')">
-      <header>
-        <h2>Choose a Brewfather {{ noun }}</h2>
-        <button type="button" class="close" aria-label="Close" @click="emit('close')">✕</button>
-      </header>
+  <BaseDialog :label="`Choose a Brewfather ${noun}`" width="32rem" @close="emit('close')">
+    <template #title>Choose a Brewfather {{ noun }}</template>
       <input type="search" :aria-label="`Search ${noun}s`" :placeholder="kind === 'batch' ? 'Name, style or #number' : 'Name or style'" :value="query" @input="onSearch" />
       <p v-if="provider?.lastSuccessAt" class="muted age">Copy from Brewfather {{ formatAge(provider.lastSuccessAt) }}.</p>
       <p v-else-if="provider?.state === 'unconfigured'" class="muted age">Brewfather is not set up, so there is nothing to choose from.</p>
@@ -148,46 +144,16 @@ onMounted(load)
       <button v-if="kind === 'batch' && !loading && !failed && hasMore" type="button" class="more" :disabled="loadingMore" @click="more">
         {{ loadingMore ? 'Loading…' : 'More' }}
       </button>
-    </div>
-  </div>
+  </BaseDialog>
 </template>
 
 <style scoped>
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  background: rgb(0 0 0 / 0.45);
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-.modal {
-  background: var(--surface);
-  border-radius: 0.9rem;
-  width: min(32rem, 100%);
-  max-height: calc(100vh - 2rem);
-  overflow-y: auto;
-  padding: 1rem 1.25rem;
-  display: grid;
-  gap: 0.6rem;
-  align-content: start;
-}
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 h2,
 p {
   margin: 0;
 }
 h2 {
   font-size: 1.15rem;
-}
-.close {
-  border: none;
-  background: transparent;
 }
 ul {
   list-style: none;
@@ -223,15 +189,6 @@ ul {
   font-size: 0.85rem;
 }
 @media (max-width: 40rem) {
-  .backdrop {
-    padding: 0;
-  }
-  .modal {
-    width: 100%;
-    height: 100vh;
-    max-height: 100vh;
-    border-radius: 0;
-  }
   button,
   input {
     min-height: 44px;

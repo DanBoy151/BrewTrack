@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { vFocusFirst } from '../../shared/ui/focusFirst'
+import BaseDialog from '../../shared/ui/BaseDialog.vue'
 import { computed, reactive, ref } from 'vue'
 import type { CompetitionEntry, Medal } from './competitionsApi'
 import { useCompetitionStore } from './competitionStore'
@@ -57,12 +57,8 @@ async function addLink() {
 </script>
 
 <template>
-  <div class="backdrop" @click.self="emit('close')">
-    <div class="modal" v-focus-first role="dialog" aria-modal="true" aria-label="Result" @keydown.esc.stop="emit('close')">
-      <header>
-        <h2>Result <span class="muted">· {{ entry.brewName }}, {{ entry.competitionName }}</span></h2>
-        <button type="button" class="close" aria-label="Close" @click="emit('close')">✕</button>
-      </header>
+  <BaseDialog label="Result" width="28rem" @close="emit('close')">
+    <template #title>Result <span class="muted">· {{ entry.brewName }}, {{ entry.competitionName }}</span></template>
 
       <form class="form" novalidate @submit.prevent="save">
         <label>
@@ -120,36 +116,10 @@ async function addLink() {
           <div class="row"><button type="submit">Add link</button></div>
         </form>
       </section>
-    </div>
-  </div>
+  </BaseDialog>
 </template>
 
 <style scoped>
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 62;
-  background: rgb(0 0 0 / 0.45);
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-.modal {
-  background: var(--surface);
-  border-radius: 0.9rem;
-  width: min(28rem, 100%);
-  max-height: calc(100vh - 2rem);
-  overflow-y: auto;
-  padding: 1rem 1.25rem;
-  display: grid;
-  gap: 0.75rem;
-  align-content: start;
-}
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 h2 {
   margin: 0;
   font-size: 1.15rem;
@@ -157,10 +127,6 @@ h2 {
 h3 {
   margin: 0.25rem 0;
   font-size: 1rem;
-}
-.close {
-  border: none;
-  background: transparent;
 }
 .form {
   display: grid;
@@ -205,14 +171,6 @@ label {
   flex: 1;
 }
 @media (max-width: 40rem) {
-  .backdrop {
-    padding: 0;
-    align-items: end;
-  }
-  .modal {
-    width: 100%;
-    border-radius: 0.9rem 0.9rem 0 0;
-  }
   .two {
     grid-template-columns: 1fr;
   }
