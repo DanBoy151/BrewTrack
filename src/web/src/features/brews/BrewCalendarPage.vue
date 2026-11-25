@@ -500,7 +500,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="calendar-page" aria-label="Brew calendar">
+  <section class="calendar-page" :class="{ 'has-bar': !!barBrew }" aria-label="Brew calendar">
     <div class="toolbar">
       <RangeSwitcher
         :kind="store.kind"
@@ -650,6 +650,10 @@ onUnmounted(() => {
 .calendar-page {
   display: grid;
   gap: 0.75rem;
+}
+/* Room under the grid for the action bar, so the last fermenter rows can still be scrolled clear of it. */
+.calendar-page.has-bar {
+  padding-bottom: 9rem;
 }
 .toolbar {
   display: grid;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useDismissable } from '../../shared/useDismissable'
+import FloatingMenu from '../../shared/ui/FloatingMenu.vue'
 import { textColourFor } from './contrast'
 import { blockLabelParts, type RangeKind } from './grid'
 import type { DragMode } from './dragController'
@@ -55,8 +55,7 @@ const emit = defineEmits<{
 
 const LANE_HEIGHT_REM = 2.75
 const menuOpen = ref(false)
-const root = ref<HTMLElement | null>(null)
-const { onFocusOut } = useDismissable(root, menuOpen)
+const menuButton = ref<HTMLElement | null>(null)
 
 const clippedLeft = computed(() => props.start < 0)
 const clippedRight = computed(() => props.start + props.duration > props.weekCount)
@@ -108,9 +107,7 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete' | 'viewBa
 
 <template>
   <div
-    ref="root"
     class="brew-block"
-    @focusout="onFocusOut"
     :class="{
       selected,
       faded,
@@ -154,6 +151,7 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete' | 'viewBa
     </span>
     <button
       v-if="!ghost && !narrow"
+      ref="menuButton"
       type="button"
       class="menu-button"
       aria-label="Brew actions"
@@ -171,14 +169,14 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete' | 'viewBa
       data-handle="end"
       @pointerdown.stop="onHandlePress('resize-end', $event)"
     />
-    <div v-if="menuOpen" class="menu" role="menu" @pointerdown.stop @keydown.esc.stop="menuOpen = false">
+    <FloatingMenu v-if="!ghost" :open="menuOpen" :anchor="menuButton" :label="`Actions for ${brew.name}`" @close="menuOpen = false">
       <button type="button" role="menuitem" @click.stop="choose('open')">Edit</button>
       <button v-if="brew.bfBatchId" type="button" role="menuitem" @click.stop="choose('viewBatch')">View batch</button>
       <button v-if="brew.bfRecipeId" type="button" role="menuitem" @click.stop="choose('viewRecipe')">View recipe</button>
       <button type="button" role="menuitem" @click.stop="choose('duplicate')">Duplicate</button>
       <button type="button" role="menuitem" @click.stop="choose('unschedule')">Move to unscheduled</button>
       <button type="button" role="menuitem" class="danger" @click.stop="choose('delete')">Delete</button>
-    </div>
+    </FloatingMenu>
   </div>
 </template>
 
@@ -319,25 +317,6 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete' | 'viewBa
 .clipped-right {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
-}
-.menu {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  z-index: 30;
-  display: grid;
-  min-width: 10rem;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--line-strong);
-  border-radius: 0.5rem;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
-  padding: 0.25rem;
-}
-.menu button {
-  text-align: left;
-  border: none;
-  background: transparent;
 }
 @media (prefers-reduced-motion: reduce) {
   .brew-block {

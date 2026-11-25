@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BaseDialog from '../../shared/ui/BaseDialog.vue'
 import { computed, onMounted, ref } from 'vue'
 import ColourPicker from '../brews/ColourPicker.vue'
 import { tapsApi, type Lookup, type LookupKind } from './tapsApi'
@@ -132,23 +133,26 @@ onMounted(refresh)
         </ul>
       </template>
 
-      <form v-if="adding" class="form" novalidate @submit.prevent="save">
-        <label>
-          {{ editing ? `Edit ${noun}` : `New ${noun}` }}
-          <input v-model="name" :aria-invalid="(submitted && !name.trim()) || taken" />
-          <span v-if="submitted && !name.trim()" class="field-error">Name is required.</span>
-          <span v-else-if="taken" class="field-error">Another active {{ noun }} already has this name.</span>
-        </label>
-        <div v-if="hasColour" class="colour">
-          <span>Card colour on the tap board</span>
-          <ColourPicker v-model="colour" />
-        </div>
-        <div class="row">
+      <BaseDialog v-if="adding" :label="editing ? `Edit ${noun}` : `New ${noun}`" width="24rem" @close="adding = false">
+        <template #title>{{ editing ? `Edit ${noun}` : `New ${noun}` }}</template>
+        <form id="lookup-form" class="form" novalidate @submit.prevent="save">
+          <label>
+            Name
+            <input v-model="name" :aria-invalid="(submitted && !name.trim()) || taken" />
+            <span v-if="submitted && !name.trim()" class="field-error">Name is required.</span>
+            <span v-else-if="taken" class="field-error">Another active {{ noun }} already has this name.</span>
+          </label>
+          <div v-if="hasColour" class="colour">
+            <span>Card colour on the tap board</span>
+            <ColourPicker v-model="colour" />
+          </div>
+        </form>
+        <template #footer>
           <button type="button" @click="adding = false">Cancel</button>
-          <button type="submit" class="primary">Save</button>
-        </div>
-      </form>
-      <button v-else type="button" class="add" @click="startAdd">＋ Add {{ noun }}</button>
+          <button type="submit" form="lookup-form" class="primary">Save</button>
+        </template>
+      </BaseDialog>
+      <button type="button" class="add" @click="startAdd">＋ Add {{ noun }}</button>
     </template>
   </div>
 </template>
@@ -209,8 +213,6 @@ h4 {
 .form {
   display: grid;
   gap: 0.6rem;
-  border-top: 1px solid var(--line);
-  padding-top: 0.75rem;
 }
 label {
   display: grid;

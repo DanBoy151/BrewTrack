@@ -210,7 +210,7 @@ describe('locations and types', () => {
     expect(list.getAllByRole('listitem').map((li) => li.textContent)).toEqual([expect.stringContaining('Kitchen'), expect.stringContaining('Garage')])
 
     await user.click(screen.getByRole('button', { name: '＋ Add location' }))
-    await user.type(screen.getByLabelText('New location'), 'Shed')
+    await user.type(screen.getByLabelText('Name'), 'Shed')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(writes()).toHaveLength(1))
@@ -224,8 +224,8 @@ describe('locations and types', () => {
     await user.click(await screen.findByRole('tab', { name: 'Locations' }))
 
     await user.click((await screen.findAllByRole('button', { name: 'Edit' }))[0])
-    await user.clear(screen.getByLabelText('Edit location'))
-    await user.type(screen.getByLabelText('Edit location'), 'Kitchen bar')
+    await user.clear(screen.getByLabelText('Name'))
+    await user.type(screen.getByLabelText('Name'), 'Kitchen bar')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(writes()).toHaveLength(1))
@@ -238,7 +238,7 @@ describe('locations and types', () => {
     await user.click(await screen.findByRole('tab', { name: 'Locations' }))
 
     await user.click(await screen.findByRole('button', { name: '＋ Add location' }))
-    await user.type(screen.getByLabelText('New location'), 'Shed')
+    await user.type(screen.getByLabelText('Name'), 'Shed')
     expect(screen.getByRole('button', { name: /^Colour #/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(writes()).toHaveLength(1))
@@ -264,7 +264,7 @@ describe('locations and types', () => {
     expect(await screen.findByText('Name is required.')).toBeInTheDocument()
     expect(writes()).toHaveLength(0)
 
-    await user.type(screen.getByLabelText(/^New location/), 'kitchen')
+    await user.type(screen.getByLabelText(/^Name/), 'kitchen')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Another active location already has this name.')).toBeInTheDocument()
   })

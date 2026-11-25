@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import BaseDialog from '../../shared/ui/BaseDialog.vue'
 import { computed, onMounted, ref } from 'vue'
-import { vFocusFirst } from '../../shared/ui/focusFirst'
 import { brewfatherApi, OVERRIDE_FIELDS, type Override } from './brewfatherApi'
 import { useBatchStore } from './batchStore'
 
@@ -36,12 +36,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="backdrop" @click.self="emit('close')">
-    <div v-focus-first class="modal" role="dialog" aria-modal="true" aria-label="Changes to review" @keydown.esc.stop="emit('close')">
-      <header>
-        <h2>Changes to review</h2>
-        <button type="button" class="close" aria-label="Close" @click="emit('close')">✕</button>
-      </header>
+  <BaseDialog label="Changes to review" width="34rem" @close="emit('close')">
+    <template #title>Changes to review</template>
       <p class="muted">Brewfather has changed things you had edited. Nothing changes until you choose.</p>
       <p v-if="items.length === 0" class="muted">Nothing to review.</p>
       <ul v-else>
@@ -54,43 +50,13 @@ onMounted(async () => {
           </span>
         </li>
       </ul>
-    </div>
-  </div>
+  </BaseDialog>
 </template>
 
 <style scoped>
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  background: rgb(0 0 0 / 0.45);
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-.modal {
-  background: var(--surface);
-  border-radius: 0.9rem;
-  width: min(34rem, 100%);
-  max-height: calc(100vh - 2rem);
-  overflow-y: auto;
-  padding: 1rem 1.25rem;
-  display: grid;
-  gap: 0.6rem;
-  align-content: start;
-}
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 h2,
 p {
   margin: 0;
-}
-.close {
-  border: none;
-  background: transparent;
 }
 ul {
   list-style: none;
@@ -113,15 +79,6 @@ li {
   gap: 0.5rem;
 }
 @media (max-width: 40rem) {
-  .backdrop {
-    padding: 0;
-  }
-  .modal {
-    width: 100%;
-    height: 100vh;
-    max-height: 100vh;
-    border-radius: 0;
-  }
   button {
     min-height: 44px;
   }

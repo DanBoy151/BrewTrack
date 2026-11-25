@@ -639,7 +639,7 @@ describe('keyboard on a focused block', () => {
     const b = block('Pale Ale')
 
     await user.click(within(b).getByRole('button', { name: 'Brew actions' }))
-    await user.click(within(b).getByRole('menuitem', { name: 'Duplicate' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Duplicate' }))
     await waitFor(() => expect(screen.getAllByRole('gridcell')).toHaveLength(2))
 
     await user.click(within(block('Pale Ale')).getByRole('button', { name: 'Brew actions' }))
@@ -915,10 +915,12 @@ describe('managing fermenters from the calendar', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Fermenters' })
     await user.click(await within(dialog).findByRole('button', { name: '＋ Add fermenter' }))
 
-    await user.type(within(dialog).getByLabelText('Name'), 'Conical 1')
-    await user.type(within(dialog).getByLabelText('Type'), 'conical')
-    await user.type(within(dialog).getByLabelText('Capacity (L)'), '60')
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    // The form is its own popup over the manager.
+    const form = await screen.findByRole('dialog', { name: 'Add fermenter' })
+    await user.type(within(form).getByLabelText('Name'), 'Conical 1')
+    await user.type(within(form).getByLabelText('Type'), 'conical')
+    await user.type(within(form).getByLabelText('Capacity (L)'), '60')
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(api.fermenters).toHaveLength(2))
     await user.click(within(dialog).getByRole('button', { name: 'Close' }))
 

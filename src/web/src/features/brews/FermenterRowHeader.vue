@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useDismissable } from '../../shared/useDismissable'
+import FloatingMenu from '../../shared/ui/FloatingMenu.vue'
 import UnitDisplay from '../../shared/ui/UnitDisplay.vue'
 import type { Fermenter } from './brewsApi'
 
@@ -9,9 +9,7 @@ defineProps<{ fermenter: Fermenter; canMoveUp: boolean; canMoveDown: boolean }>(
 const emit = defineEmits<{ edit: []; retire: []; restore: []; up: []; down: [] }>()
 
 const open = ref(false)
-const root = ref<HTMLElement | null>(null)
-
-const { onFocusOut } = useDismissable(root, open)
+const menuButton = ref<HTMLElement | null>(null)
 
 function choose(action: 'edit' | 'retire' | 'restore' | 'up' | 'down') {
   open.value = false
@@ -24,10 +22,10 @@ function choose(action: 'edit' | 'retire' | 'restore' | 'up' | 'down') {
 </script>
 
 <template>
-  <div ref="root" class="header" :class="{ retired: !!fermenter.retiredAt }" @focusout="onFocusOut" @keydown.esc="open = false">
+  <div class="header" :class="{ retired: !!fermenter.retiredAt }">
     <div class="top">
       <span class="name" :title="fermenter.name">{{ fermenter.name }}</span>
-      <button type="button" class="menu-button" :aria-label="`Actions for ${fermenter.name}`" aria-haspopup="true" :aria-expanded="open" @click="open = !open">⋮</button>
+      <button ref="menuButton" type="button" class="menu-button" :aria-label="`Actions for ${fermenter.name}`" aria-haspopup="true" :aria-expanded="open" @click="open = !open">⋮</button>
     </div>
     <div class="meta">
       <UnitDisplay kind="volume" :value="fermenter.capacityL" />
@@ -35,13 +33,13 @@ function choose(action: 'edit' | 'retire' | 'restore' | 'up' | 'down') {
       <span v-if="fermenter.pressureCapable" title="Pressure capable" aria-label="Pressure capable">⏚</span>
       <span v-if="fermenter.retiredAt" class="tag">Retired</span>
     </div>
-    <div v-if="open" class="menu" role="menu">
+    <FloatingMenu :open="open" :anchor="menuButton" :label="`Actions for ${fermenter.name}`" align="start" @close="open = false">
       <button type="button" role="menuitem" @click="choose('edit')">Edit</button>
       <button v-if="!fermenter.retiredAt" type="button" role="menuitem" :disabled="!canMoveUp" @click="choose('up')">Move up</button>
       <button v-if="!fermenter.retiredAt" type="button" role="menuitem" :disabled="!canMoveDown" @click="choose('down')">Move down</button>
       <button v-if="!fermenter.retiredAt" type="button" role="menuitem" @click="choose('retire')">Retire</button>
       <button v-else type="button" role="menuitem" @click="choose('restore')">Restore</button>
-    </div>
+    </FloatingMenu>
   </div>
 </template>
 
@@ -95,24 +93,6 @@ function choose(action: 'edit' | 'retire' | 'restore' | 'up' | 'down') {
   border: none;
   background: transparent;
   min-height: 1.6rem;
-}
-.menu {
-  position: absolute;
-  top: 100%;
-  left: 0.5rem;
-  z-index: 30;
-  display: grid;
-  min-width: 9rem;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: 0.5rem;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
-  padding: 0.25rem;
-}
-.menu button {
-  text-align: left;
-  border: none;
-  background: transparent;
 }
 @media (max-width: 40rem) {
   .menu-button {

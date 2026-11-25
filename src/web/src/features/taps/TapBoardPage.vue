@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { vFocusFirst } from '../../shared/ui/focusFirst'
+import BaseDialog from '../../shared/ui/BaseDialog.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import SessionHistory from '../../shared/ui/SessionHistory.vue'
 import SessionToasts from '../../shared/ui/SessionToasts.vue'
@@ -322,34 +322,27 @@ onUnmounted(() => {
 
     <KegPicker v-if="picker" :tap-name="picker.tap.tap.name" :available="store.ready" @choose="choose" @close="picker = null" />
 
-    <div v-if="confirm" class="backdrop" @click.self="confirm = null">
-      <div v-focus-first class="modal" role="alertdialog" aria-modal="true" aria-label="Confirm putting a keg on a tap" @keydown.esc.stop="confirm = null">
-        <h2>Put {{ confirm.chosen.kegName }} on {{ confirm.tap.tap.name }}?</h2>
-        <p v-if="confirm.replaces">{{ confirm.tap.tap.name }} has <strong>{{ confirm.replaces }}</strong> on it. It comes off.</p>
-        <p v-if="confirm.movesFrom">{{ confirm.chosen.kegName }} is on <strong>{{ confirm.movesFrom }}</strong>. It moves from there.</p>
-        <div class="row">
-          <button type="button" @click="confirm = null">Cancel</button>
-          <button type="button" class="primary" @click="runAssign(confirm.tap, confirm.chosen, !!confirm.movesFrom)">{{ confirm.replaces ? 'Replace' : 'Move' }}</button>
-        </div>
-      </div>
-    </div>
+    <BaseDialog v-if="confirm" role="alertdialog" label="Confirm putting a keg on a tap" width="28rem" @close="confirm = null">
+      <template #title>Put {{ confirm.chosen.kegName }} on {{ confirm.tap.tap.name }}?</template>
+      <p v-if="confirm.replaces">{{ confirm.tap.tap.name }} has <strong>{{ confirm.replaces }}</strong> on it. It comes off.</p>
+      <p v-if="confirm.movesFrom">{{ confirm.chosen.kegName }} is on <strong>{{ confirm.movesFrom }}</strong>. It moves from there.</p>
+      <template #footer>
+        <button type="button" @click="confirm = null">Cancel</button>
+        <button type="button" class="primary" @click="runAssign(confirm.tap, confirm.chosen, !!confirm.movesFrom)">{{ confirm.replaces ? 'Replace' : 'Move' }}</button>
+      </template>
+    </BaseDialog>
 
-    <div v-if="tapHistory" class="backdrop" @click.self="tapHistory = null">
-      <div v-focus-first class="modal" role="dialog" aria-modal="true" :aria-label="`${tapHistory.tap.tap.name} history`" @keydown.esc.stop="tapHistory = null">
-        <header class="bar">
-          <h2>{{ tapHistory.tap.tap.name }} history</h2>
-          <button type="button" class="close" aria-label="Close" @click="tapHistory = null">✕</button>
-        </header>
-        <p v-if="tapHistory.failed" class="field-error" role="alert">Could not load the history.</p>
-        <p v-else-if="!tapHistory.rows" class="muted">Loading…</p>
-        <p v-else-if="tapHistory.rows.length === 0" class="muted">Nothing has been on this tap yet.</p>
-        <ul v-else class="history">
-          <li v-for="r in tapHistory.rows" :key="r.id">
-            <strong>{{ r.beer }}</strong> <span class="muted">{{ r.kegName }} · {{ day(r.fromAt) }} to {{ day(r.toAt) }}</span>
-          </li>
-        </ul>
-      </div>
-    </div>
+    <BaseDialog v-if="tapHistory" :label="`${tapHistory.tap.tap.name} history`" width="28rem" @close="tapHistory = null">
+      <template #title>{{ tapHistory.tap.tap.name }} history</template>
+      <p v-if="tapHistory.failed" class="field-error" role="alert">Could not load the history.</p>
+      <p v-else-if="!tapHistory.rows" class="muted">Loading…</p>
+      <p v-else-if="tapHistory.rows.length === 0" class="muted">Nothing has been on this tap yet.</p>
+      <ul v-else class="history">
+        <li v-for="r in tapHistory.rows" :key="r.id">
+          <strong>{{ r.beer }}</strong> <span class="muted">{{ r.kegName }} · {{ day(r.fromAt) }} to {{ day(r.toAt) }}</span>
+        </li>
+      </ul>
+    </BaseDialog>
 
     <TapAdmin v-if="adminOpen" :start-adding="adminAdd" @close="closeAdmin" />
     <SessionHistory
@@ -425,8 +418,9 @@ p {
   gap: 0.5rem;
   padding: 0.8rem;
   position: sticky;
-  top: 0.5rem;
-  max-height: calc(100vh - 2rem);
+  top: 4.5rem;
+  max-height: calc(100vh - 5.5rem);
+  max-height: calc(100dvh - 5.5rem);
   overflow-y: auto;
 }
 .kegs h2 {
@@ -479,7 +473,7 @@ p {
 }
 .ghost {
   position: fixed;
-  z-index: 70;
+  z-index: var(--z-toast);
   pointer-events: none;
   padding: 0.35rem 0.7rem;
   background: var(--accent);
@@ -487,32 +481,6 @@ p {
   border-radius: 999px;
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.3);
   white-space: nowrap;
-}
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  background: rgb(0 0 0 / 0.45);
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-.modal {
-  background: var(--surface);
-  border-radius: 0.9rem;
-  width: min(28rem, 100%);
-  padding: 1rem 1.25rem;
-  display: grid;
-  gap: 0.75rem;
-}
-.bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.close {
-  border: none;
-  background: transparent;
 }
 .row {
   display: flex;
@@ -538,14 +506,6 @@ p {
 @media (max-width: 40rem) {
   button {
     min-height: 44px;
-  }
-  .backdrop {
-    padding: 0;
-    align-items: end;
-  }
-  .modal {
-    width: 100%;
-    border-radius: 0.9rem 0.9rem 0 0;
   }
 }
 </style>
