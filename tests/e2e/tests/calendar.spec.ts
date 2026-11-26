@@ -150,10 +150,11 @@ test('fermenters can be added and retired from the calendar', async ({ page, req
   await page.getByRole('button', { name: 'Fermenters…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Fermenters' })
   await dialog.getByRole('button', { name: '＋ Add fermenter' }).click()
-  await dialog.getByLabel('Name').fill(name)
-  await dialog.getByLabel('Type').fill('keg-fermenter')
-  await dialog.getByLabel('Capacity (L)').fill('19')
-  await dialog.getByRole('button', { name: 'Save' }).click()
+  const form = page.getByRole('dialog', { name: 'Add fermenter' })   // the form is its own popup on top of the manager
+  await form.getByLabel('Name').fill(name)
+  await form.getByLabel('Type').fill('keg-fermenter')
+  await form.getByLabel('Capacity (L)').fill('19')
+  await form.getByRole('button', { name: 'Save' }).click()
   await expect(dialog.getByText(name, { exact: true })).toBeVisible()
 
   await dialog.getByRole('listitem').filter({ hasText: name }).getByRole('button', { name: 'Retire' }).click()
