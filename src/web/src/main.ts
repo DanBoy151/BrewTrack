@@ -6,7 +6,11 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { createAppRouter } from './app/router'
 import { useThemeStore } from './app/theme'
+import { installRandomUuidPolyfill } from './shared/randomUuidPolyfill'
 import './style.css'
+
+// Must run before any request is built: command ids use crypto.randomUUID(), missing over plain HTTP.
+installRandomUuidPolyfill()
 
 const app = createApp(App)
 const pinia = createPinia()

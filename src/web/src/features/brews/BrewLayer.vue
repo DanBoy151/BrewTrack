@@ -31,6 +31,8 @@ const emit = defineEmits<{
   duplicate: [brew: Brew]
   unschedule: [brew: Brew]
   delete: [brew: Brew]
+  viewBatch: [brew: Brew]
+  viewRecipe: [brew: Brew]
 }>()
 
 function span(brew: Brew) {
@@ -67,6 +69,8 @@ const ghostBrew = computed(() => props.ghost?.brew ?? { id: 'new', name: 'New br
       @duplicate="emit('duplicate', brew)"
       @unschedule="emit('unschedule', brew)"
       @delete="emit('delete', brew)"
+      @view-batch="emit('viewBatch', brew)"
+      @view-recipe="emit('viewRecipe', brew)"
     />
     <BrewBlock
       v-if="ghost"

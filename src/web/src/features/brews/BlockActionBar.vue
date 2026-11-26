@@ -64,7 +64,7 @@ const placed = computed(() => props.brew.fermenterId !== null)
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 35;
+  z-index: var(--z-bar);
   background: var(--surface);
   border-top: 1px solid var(--line-strong);
   box-shadow: 0 -4px 16px rgb(0 0 0 / 0.18);
@@ -82,14 +82,34 @@ const placed = computed(() => props.brew.fermenterId !== null)
   border: none;
   background: transparent;
 }
+.summary strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.summary .muted {
+  white-space: nowrap;
+}
 .buttons {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   gap: 0.4rem;
 }
 .buttons button,
 .close {
   min-height: 44px;
   min-width: 44px;
+}
+.buttons button {
+  padding-inline: 0.3rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+@media (min-width: 40rem) {
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
 }
 </style>

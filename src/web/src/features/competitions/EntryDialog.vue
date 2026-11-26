@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { vFocusFirst } from '../../shared/ui/focusFirst'
+import BaseDialog from '../../shared/ui/BaseDialog.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { brewfatherApi, type Batch } from '../brewfather/brewfatherApi'
 import { brewsApi, type Brew } from '../brews/brewsApi'
@@ -57,12 +57,8 @@ async function save() {
 </script>
 
 <template>
-  <div class="backdrop" @click.self="emit('close')">
-    <div class="modal" v-focus-first role="dialog" aria-modal="true" aria-label="Enter a beer" @keydown.esc.stop="emit('close')">
-      <header>
-        <h2>Enter a beer <span class="muted">· {{ competition.name }}</span></h2>
-        <button type="button" class="close" aria-label="Close" @click="emit('close')">✕</button>
-      </header>
+  <BaseDialog label="Enter a beer" width="26rem" @close="emit('close')">
+    <template #title>Enter a beer <span class="muted">· {{ competition.name }}</span></template>
       <p v-if="loadFailed" class="field-error" role="alert">Could not load your beers.</p>
 
       <form class="form" novalidate @submit.prevent="save">
@@ -118,43 +114,13 @@ async function save() {
           <button type="submit" class="primary">Enter beer</button>
         </div>
       </form>
-    </div>
-  </div>
+  </BaseDialog>
 </template>
 
 <style scoped>
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 62;
-  background: rgb(0 0 0 / 0.45);
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-.modal {
-  background: var(--surface);
-  border-radius: 0.9rem;
-  width: min(26rem, 100%);
-  max-height: calc(100vh - 2rem);
-  overflow-y: auto;
-  padding: 1rem 1.25rem;
-  display: grid;
-  gap: 0.75rem;
-  align-content: start;
-}
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 h2 {
   margin: 0;
   font-size: 1.15rem;
-}
-.close {
-  border: none;
-  background: transparent;
 }
 .form {
   display: grid;
@@ -182,13 +148,5 @@ label {
   flex: 1;
 }
 @media (max-width: 40rem) {
-  .backdrop {
-    padding: 0;
-    align-items: end;
-  }
-  .modal {
-    width: 100%;
-    border-radius: 0.9rem 0.9rem 0 0;
-  }
 }
 </style>

@@ -4483,6 +4483,22 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         ],
         "responses": {
@@ -7600,6 +7616,12 @@
           },
           "version": {
             "type": "string"
+          },
+          "bfBatchStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -9833,6 +9855,35 @@
         },
         "additionalProperties": false
       },
+      "GridCurrentDto": {
+        "required": [
+          "fillId",
+          "beer",
+          "colour",
+          "filledWeek"
+        ],
+        "type": "object",
+        "properties": {
+          "fillId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "beer": {
+            "type": "string"
+          },
+          "colour": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "filledWeek": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
       "GridLoanDto": {
         "required": [
           "id",
@@ -9869,6 +9920,7 @@
           "keg",
           "loan",
           "onTap",
+          "current",
           "cells"
         ],
         "type": "object",
@@ -9893,6 +9945,16 @@
               },
               {
                 "$ref": "#/components/schemas/OnTapDto"
+              }
+            ]
+          },
+          "current": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GridCurrentDto"
               }
             ]
           },

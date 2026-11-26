@@ -30,6 +30,38 @@ public class BrewfatherSyncTests(PostgresFixture postgres) : BrewApiTestBase(pos
     private async Task<JsonElement> ProviderAsync() =>
         (await GetJsonAsync("/api/status")).GetProperty("providers").EnumerateArray().Single(p => Str(p, "id") == "brewfather");
 
+    // ---- Paging and the calendar's view of a batch -----------------------------------------------------------------
+
+    [Fact]
+    public async Task The_batch_list_can_be_read_a_page_at_a_time_newest_first()
+    {
+        await SyncAsync();
+
+        var all = (await GetJsonAsync("/api/brewfather/batches")).EnumerateArray().Select(b => Str(b, "id")).ToList();
+        all.Count.ShouldBe(4);
+        var first = (await GetJsonAsync("/api/brewfather/batches?limit=3&offset=0")).EnumerateArray().Select(b => Str(b, "id")).ToList();
+        var next = (await GetJsonAsync("/api/brewfather/batches?limit=3&offset=3")).EnumerateArray().Select(b => Str(b, "id")).ToList();
+
+        first.ShouldBe(all.Take(3));
+        next.ShouldBe(all.Skip(3));
+        (await GetJsonAsync("/api/brewfather/batches?limit=3&offset=10")).GetArrayLength().ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_brew_on_the_calendar_carries_the_status_of_its_linked_batch()
+    {
+        await SyncAsync();
+        var fermenter = await CreateFermenterAsync();
+        var linked = await CreateBrewAsync("Linked", fermenter.Id, "2026-11-16", 3);
+        await SendAsync(HttpMethod.Put, $"/api/brews/{linked.Id}", new { name = "Linked", colour = "#E9A23B", fermenterId = fermenter.Id, startWeek = "2026-11-16", durationWeeks = 3, version = linked.Version, bfBatchId = FermentingId });
+        await CreateBrewAsync("Plain", fermenter.Id, "2026-11-23", 2);
+
+        var brews = (await CalendarAsync("2026-11-09", "2026-12-14")).GetProperty("brews").EnumerateArray().ToList();
+
+        Str(brews.Single(b => Str(b, "name") == "Linked"), "bfBatchStatus").ShouldBe("Fermenting");
+        brews.Single(b => Str(b, "name") == "Plain").GetProperty("bfBatchStatus").ValueKind.ShouldBe(JsonValueKind.Null);
+    }
+
     // ---- A first sync ------------------------------------------------------------------------------------------
 
     [Fact]

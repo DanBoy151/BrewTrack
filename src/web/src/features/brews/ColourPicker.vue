@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { useDismissable } from '../../shared/useDismissable'
+import FloatingMenu from '../../shared/ui/FloatingMenu.vue'
 import { PALETTE } from './palette'
 
 /** A swatch that opens a popup with the palette as quick choices and a free hex input (UI Design, section 4.2). */
@@ -8,8 +8,7 @@ const props = defineProps<{ modelValue: string }>()
 const emit = defineEmits<{ 'update:modelValue': [colour: string] }>()
 
 const open = ref(false)
-const root = ref<HTMLElement | null>(null)
-const { onFocusOut } = useDismissable(root, open)
+const button = ref<HTMLElement | null>(null)
 const hex = ref(props.modelValue)
 const invalid = ref(false)
 
@@ -32,8 +31,9 @@ function onHex(event: Event) {
 </script>
 
 <template>
-  <div ref="root" class="colour-picker" @focusout="onFocusOut">
+  <div class="colour-picker">
     <button
+      ref="button"
       type="button"
       class="swatch-button"
       :aria-expanded="open"
@@ -45,7 +45,8 @@ function onHex(event: Event) {
       <span>{{ modelValue }}</span>
       <span aria-hidden="true">▾</span>
     </button>
-    <div v-if="open" class="popup" role="dialog" aria-label="Choose a colour" @keydown.esc.stop="open = false">
+    <FloatingMenu :open="open" :anchor="button" role="dialog" label="Choose a colour" align="start" width="15rem" @close="open = false">
+      <div class="popup">
       <div class="palette">
         <button
           v-for="colour in PALETTE"
@@ -64,7 +65,8 @@ function onHex(event: Event) {
         <input :value="hex" maxlength="7" spellcheck="false" :aria-invalid="invalid" @input="onHex" />
       </label>
       <p v-if="invalid" class="field-error">Use a colour like #3A86FF.</p>
-    </div>
+      </div>
+    </FloatingMenu>
   </div>
 </template>
 
@@ -84,18 +86,9 @@ function onHex(event: Event) {
   border: 1px solid var(--line-strong);
 }
 .popup {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% + 0.25rem);
-  left: 0;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: 0.6rem;
-  padding: 0.7rem;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
   display: grid;
   gap: 0.6rem;
-  width: 14rem;
+  padding: 0.4rem;
 }
 .palette {
   display: grid;

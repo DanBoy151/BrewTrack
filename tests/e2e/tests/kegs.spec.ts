@@ -13,9 +13,10 @@ test('add a keg, record a fill, loan the keg out and see it all in the grid', as
   await page.getByRole('button', { name: 'Kegs…' }).click()
   const manager = page.getByRole('dialog', { name: 'Kegs' })
   await manager.getByRole('button', { name: '＋ Add keg' }).click()
-  await manager.getByLabel('Name').fill(name)
-  await manager.getByLabel('Type').fill('corny ball-lock')
-  await manager.getByRole('button', { name: 'Save' }).click()
+  const form = page.getByRole('dialog', { name: 'Add keg' })   // the form is its own popup on top of the manager
+  await form.getByLabel('Name').fill(name)
+  await form.getByLabel('Type').fill('corny ball-lock')
+  await form.getByRole('button', { name: 'Save' }).click()
   await expect(manager.getByText(name, { exact: true })).toBeVisible()
   const keg = await trackKeg(request, name)
   await manager.getByRole('button', { name: 'Close' }).click()

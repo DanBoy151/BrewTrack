@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { vFocusFirst } from '../../shared/ui/focusFirst'
+import BaseDialog from '../../shared/ui/BaseDialog.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import LookupEditor from './LookupEditor.vue'
 import { tapsApi, type Lookup, type Tap } from './tapsApi'
@@ -137,12 +137,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="backdrop" @click.self="emit('close')">
-    <div class="modal" v-focus-first role="dialog" aria-modal="true" aria-label="Manage taps" @keydown.esc.stop="emit('close')">
-      <header>
-        <h2>Manage taps</h2>
-        <button type="button" class="close" aria-label="Close" @click="emit('close')">✕</button>
-      </header>
+  <BaseDialog label="Manage taps" width="38rem" @close="emit('close')">
+    <template #title>Manage taps</template>
 
       <div class="tabs" role="tablist" aria-label="What to manage">
         <button v-for="t in (['taps', 'locations', 'types'] as const)" :key="t" type="button" role="tab" :aria-selected="tab === t" :class="{ on: tab === t }" @click="tab = t">
@@ -185,7 +181,8 @@ onMounted(async () => {
           </ul>
         </template>
 
-        <div v-if="pendingRetire" class="confirm" role="alertdialog" aria-label="Retire tap">
+        <BaseDialog v-if="pendingRetire" role="alertdialog" label="Retire tap" width="26rem" @close="pendingRetire = null">
+          <template #title>Retire {{ pendingRetire.tap.name }}?</template>
           <p>
             <strong>{{ pendingRetire.tap.name }}</strong> has
             <template v-if="pendingRetire.beer">{{ pendingRetire.beer }} on it</template>
@@ -193,93 +190,65 @@ onMounted(async () => {
             <template v-if="pendingRetire.queued">{{ pendingRetire.queued }} beer{{ pendingRetire.queued === 1 ? '' : 's' }} queued</template>.
             Retiring it takes the keg off and clears the queue. The history stays.
           </p>
-          <div class="row">
+          <template #footer>
             <button type="button" @click="pendingRetire = null">Cancel</button>
             <button type="button" class="primary" @click="doRetire(pendingRetire.tap)">Retire anyway</button>
-          </div>
-        </div>
+          </template>
+        </BaseDialog>
 
-        <form v-if="form" class="form" novalidate @submit.prevent="save">
-          <h3>{{ form.id ? 'Edit tap' : 'Add tap' }}</h3>
-          <label>
-            Name
-            <input v-model="form.name" :aria-invalid="(submitted && !!errors.name) || taken" />
-            <span v-if="submitted && errors.name" class="field-error">{{ errors.name }}</span>
-            <span v-else-if="taken" class="field-error">Another active tap already has this name.</span>
-          </label>
-          <label>
-            Location
-            <select v-model="form.locationId" :aria-invalid="submitted && !!errors.location">
-              <option v-for="l in activeLocations" :key="l.id" :value="l.id">{{ l.name }}</option>
-              <option v-if="form.locationId && !activeLocations.some((l) => l.id === form!.locationId)" :value="form.locationId">
-                {{ locations.find((l) => l.id === form!.locationId)?.name }} (retired)
-              </option>
-            </select>
-            <span v-if="submitted && errors.location" class="field-error">{{ errors.location }}</span>
-          </label>
-          <label>
-            Type
-            <select v-model="form.typeId" :aria-invalid="submitted && !!errors.type">
-              <option v-for="t in activeTypes" :key="t.id" :value="t.id">{{ t.name }}</option>
-              <option v-if="form.typeId && !activeTypes.some((t) => t.id === form!.typeId)" :value="form.typeId">
-                {{ types.find((t) => t.id === form!.typeId)?.name }} (retired)
-              </option>
-            </select>
-            <span v-if="submitted && errors.type" class="field-error">{{ errors.type }}</span>
-          </label>
-          <label>
-            Notes
-            <textarea v-model="form.notes" rows="2" />
-          </label>
-          <div class="row">
+        <BaseDialog v-if="form" :label="form.id ? 'Edit tap' : 'Add tap'" width="26rem" @close="form = null">
+          <template #title>{{ form.id ? 'Edit tap' : 'Add tap' }}</template>
+          <form id="tap-form" class="form" novalidate @submit.prevent="save">
+            <label>
+              Name
+              <input v-model="form.name" :aria-invalid="(submitted && !!errors.name) || taken" />
+              <span v-if="submitted && errors.name" class="field-error">{{ errors.name }}</span>
+              <span v-else-if="taken" class="field-error">Another active tap already has this name.</span>
+            </label>
+            <label>
+              Location
+              <select v-model="form.locationId" :aria-invalid="submitted && !!errors.location">
+                <option v-for="l in activeLocations" :key="l.id" :value="l.id">{{ l.name }}</option>
+                <option v-if="form.locationId && !activeLocations.some((l) => l.id === form!.locationId)" :value="form.locationId">
+                  {{ locations.find((l) => l.id === form!.locationId)?.name }} (retired)
+                </option>
+              </select>
+              <span v-if="submitted && errors.location" class="field-error">{{ errors.location }}</span>
+            </label>
+            <label>
+              Type
+              <select v-model="form.typeId" :aria-invalid="submitted && !!errors.type">
+                <option v-for="t in activeTypes" :key="t.id" :value="t.id">{{ t.name }}</option>
+                <option v-if="form.typeId && !activeTypes.some((t) => t.id === form!.typeId)" :value="form.typeId">
+                  {{ types.find((t) => t.id === form!.typeId)?.name }} (retired)
+                </option>
+              </select>
+              <span v-if="submitted && errors.type" class="field-error">{{ errors.type }}</span>
+            </label>
+            <label>
+              Notes
+              <textarea v-model="form.notes" rows="2" />
+            </label>
+          </form>
+          <template #footer>
             <button type="button" @click="form = null">Cancel</button>
-            <button type="submit" class="primary">Save</button>
-          </div>
-        </form>
-        <button v-else type="button" class="add" :disabled="activeLocations.length === 0" @click="startAdd">＋ Add tap</button>
-        <p v-if="!form && activeLocations.length === 0" class="muted">Add a location first, for example Kitchen, then the taps in it.</p>
+            <button type="submit" form="tap-form" class="primary">Save</button>
+          </template>
+        </BaseDialog>
+        <button type="button" class="add" :disabled="activeLocations.length === 0" @click="startAdd">＋ Add tap</button>
+        <p v-if="activeLocations.length === 0" class="muted">Add a location first, for example Kitchen, then the taps in it.</p>
       </template>
 
       <LookupEditor v-else-if="tab === 'locations'" kind="location" @changed="lookupsChanged" />
       <LookupEditor v-else kind="type" @changed="lookupsChanged" />
-    </div>
-  </div>
+  </BaseDialog>
 </template>
 
 <style scoped>
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  background: rgb(0 0 0 / 0.45);
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-.modal {
-  background: var(--surface);
-  border-radius: 0.9rem;
-  width: min(38rem, 100%);
-  max-height: calc(100vh - 2rem);
-  overflow-y: auto;
-  padding: 1rem 1.25rem;
-  display: grid;
-  gap: 0.75rem;
-  align-content: start;
-}
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 h2,
 h3,
 p {
   margin: 0;
-}
-.close {
-  border: none;
-  background: transparent;
 }
 .tabs {
   display: flex;
@@ -340,8 +309,6 @@ p {
 .form {
   display: grid;
   gap: 0.6rem;
-  border-top: 1px solid var(--line);
-  padding-top: 0.75rem;
 }
 label {
   display: grid;
@@ -356,15 +323,6 @@ label {
   justify-self: start;
 }
 @media (max-width: 40rem) {
-  .backdrop {
-    padding: 0;
-  }
-  .modal {
-    width: 100%;
-    max-height: 100vh;
-    height: 100vh;
-    border-radius: 0;
-  }
   button,
   input,
   select {

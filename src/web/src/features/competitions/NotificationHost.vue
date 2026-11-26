@@ -52,7 +52,7 @@ function daysText(days: number): string {
   position: fixed;
   top: 4rem;
   right: 1rem;
-  z-index: 70;
+  z-index: var(--z-toast);
   display: grid;
   gap: 0.5rem;
   width: min(22rem, calc(100vw - 2rem));
@@ -75,5 +75,15 @@ function daysText(days: number): string {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+@media (max-width: 40rem) {
+  /* Reminders go to the bottom on a phone, so they do not cover the toasts at the top. */
+  .host {
+    top: auto;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    right: 0.75rem;
+    left: 0.75rem;
+    width: auto;
+  }
 }
 </style>

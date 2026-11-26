@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useDismissable } from '../../shared/useDismissable'
+import FloatingMenu from '../../shared/ui/FloatingMenu.vue'
 import { textColourFor } from './contrast'
 import { blockLabelParts, type RangeKind } from './grid'
 import type { DragMode } from './dragController'
@@ -15,6 +15,10 @@ export interface BlockBrew {
   style: string | null
   colour: string
   isDone: boolean
+  /** The Brewfather batch and recipe this brew is linked to, and the batch's status, which the block shows. */
+  bfBatchId?: string | null
+  bfRecipeId?: string | null
+  bfBatchStatus?: string | null
 }
 
 const props = defineProps<{
@@ -45,12 +49,13 @@ const emit = defineEmits<{
   duplicate: []
   unschedule: []
   delete: []
+  viewBatch: []
+  viewRecipe: []
 }>()
 
 const LANE_HEIGHT_REM = 2.75
 const menuOpen = ref(false)
-const root = ref<HTMLElement | null>(null)
-const { onFocusOut } = useDismissable(root, menuOpen)
+const menuButton = ref<HTMLElement | null>(null)
 
 const clippedLeft = computed(() => props.start < 0)
 const clippedRight = computed(() => props.start + props.duration > props.weekCount)
@@ -73,6 +78,7 @@ const durationLabel = computed(() => `${props.duration} wk${props.duration === 1
 const label = computed(() => {
   const bits = [props.brew.name, props.position]
   if (props.brew.isDone) bits.push('done')
+  if (props.brew.bfBatchStatus) bits.push(`Brewfather: ${props.brew.bfBatchStatus}`)
   if (props.overlapNote) bits.push(`Warning: ${props.overlapNote}`)
   return bits.join(', ')
 })
@@ -88,9 +94,11 @@ function onHandlePress(mode: DragMode, event: PointerEvent) {
   emit('press', mode, event)
 }
 
-function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete') {
+function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete' | 'viewBatch' | 'viewRecipe') {
   menuOpen.value = false
   if (action === 'open') emit('open')
+  else if (action === 'viewBatch') emit('viewBatch')
+  else if (action === 'viewRecipe') emit('viewRecipe')
   else if (action === 'duplicate') emit('duplicate')
   else if (action === 'unschedule') emit('unschedule')
   else emit('delete')
@@ -99,9 +107,7 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete') {
 
 <template>
   <div
-    ref="root"
     class="brew-block"
-    @focusout="onFocusOut"
     :class="{
       selected,
       faded,
@@ -136,14 +142,16 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete') {
       <span v-if="overlapNote" class="warn-icon" aria-hidden="true">⚠</span>
       <span v-if="!narrow" class="text">
         <span class="name">{{ brew.name }}</span>
-        <span v-if="parts.style || parts.duration" class="sub">
+        <span v-if="parts.style || parts.duration || brew.bfBatchStatus" class="sub">
           <template v-if="parts.style && brew.style">{{ brew.style }}</template>
           <template v-if="parts.duration"> {{ durationLabel }}</template>
+          <template v-if="brew.bfBatchStatus"> <span class="bf-status" data-testid="bf-status">{{ brew.bfBatchStatus }}</span></template>
         </span>
       </span>
     </span>
     <button
       v-if="!ghost && !narrow"
+      ref="menuButton"
       type="button"
       class="menu-button"
       aria-label="Brew actions"
@@ -161,12 +169,14 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete') {
       data-handle="end"
       @pointerdown.stop="onHandlePress('resize-end', $event)"
     />
-    <div v-if="menuOpen" class="menu" role="menu" @pointerdown.stop @keydown.esc.stop="menuOpen = false">
+    <FloatingMenu v-if="!ghost" :open="menuOpen" :anchor="menuButton" :label="`Actions for ${brew.name}`" @close="menuOpen = false">
       <button type="button" role="menuitem" @click.stop="choose('open')">Edit</button>
+      <button v-if="brew.bfBatchId" type="button" role="menuitem" @click.stop="choose('viewBatch')">View batch</button>
+      <button v-if="brew.bfRecipeId" type="button" role="menuitem" @click.stop="choose('viewRecipe')">View recipe</button>
       <button type="button" role="menuitem" @click.stop="choose('duplicate')">Duplicate</button>
       <button type="button" role="menuitem" @click.stop="choose('unschedule')">Move to unscheduled</button>
       <button type="button" role="menuitem" class="danger" @click.stop="choose('delete')">Delete</button>
-    </div>
+    </FloatingMenu>
   </div>
 </template>
 
@@ -243,6 +253,12 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete') {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.bf-status {
+  font-weight: 600;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
+}
 .sub {
   font-size: 0.7rem;
   opacity: 0.85;
@@ -284,6 +300,15 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete') {
 }
 /* A bigger target on touch screens (at least 44 px, UI Design, section 7.1). */
 @media (pointer: coarse) {
+  /* The resize handles reach well inside the block, so the menu button gets its own room and sits above them. */
+  .menu-button {
+    position: relative;
+    z-index: 2;
+    margin-right: 1.5rem;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    font-size: 1.2rem;
+  }
   .handle {
     width: 2.75rem;
   }
@@ -301,25 +326,6 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete') {
 .clipped-right {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
-}
-.menu {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  z-index: 30;
-  display: grid;
-  min-width: 10rem;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--line-strong);
-  border-radius: 0.5rem;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
-  padding: 0.25rem;
-}
-.menu button {
-  text-align: left;
-  border: none;
-  background: transparent;
 }
 @media (prefers-reduced-motion: reduce) {
   .brew-block {

@@ -6,9 +6,11 @@ on:
   push:
     branches: ['**']
   pull_request:
+  workflow_call:   # publish.yml runs the same tests before it publishes images
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # github.workflow is the caller's name when called from publish.yml, so the two runs never cancel each other.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -51,7 +53,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
           cache-dependency-path: src/web/package-lock.json
       - name: Install
@@ -107,7 +109,7 @@ jobs:
           dotnet-version: 10.0.x
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
       - name: NuGet packages with known vulnerabilities
         run: dotnet list BrewTrack.sln package --vulnerable --include-transitive
       - name: npm packages with known vulnerabilities (shipped dependencies)

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { vFocusFirst } from '../../shared/ui/focusFirst'
+import BaseDialog from '../../shared/ui/BaseDialog.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { isMonday, isoWeekOf, mondayOf, type IsoDate } from '../../shared/isoWeek'
 import { volumeForInput, volumeToMetric } from '../../shared/units'
 import { useUnits } from '../../shared/useUnits'
 import { brewsApi, type Brew } from '../brews/brewsApi'
-import type { FillStatus, Keg, KegFill } from './kegsApi'
+import { kegsApi, type FillStatus, type Keg, type KegFill } from './kegsApi'
 import { useKegStore } from './kegStore'
 
 /**
@@ -21,6 +21,8 @@ const { system } = useUnits()
 
 const editing = computed(() => props.fill ?? null)
 const brews = ref<Brew[]>([])
+/** Brews that already have a fill that is not emptied, in this keg or another. They are shown greyed out so one beer is not put in two kegs. */
+const usedBrewIds = ref<Set<string>>(new Set())
 const submitted = ref(false)
 const confirmingDelete = ref(false)
 
@@ -135,23 +137,25 @@ onMounted(async () => {
   } catch {
     // Without the list the beer can still be typed.
   }
+  try {
+    const fills = await kegsApi.fills()
+    usedBrewIds.value = new Set(fills.filter((f) => f.status !== 'emptied' && f.brewId && f.id !== editing.value?.id).map((f) => f.brewId as string))
+  } catch {
+    // Without the fills nothing is greyed out.
+  }
 })
 </script>
 
 <template>
-  <div class="backdrop" @click.self="emit('close')">
-    <div class="modal" v-focus-first role="dialog" aria-modal="true" :aria-label="editing ? 'Edit fill' : 'New fill'" @keydown.esc.stop="emit('close')">
-      <header>
-        <h2>{{ editing ? 'Edit fill' : 'New fill' }} <span class="muted">· {{ keg.name }}</span></h2>
-        <button type="button" class="close" aria-label="Close" @click="emit('close')">✕</button>
-      </header>
+  <BaseDialog :label="editing ? 'Edit fill' : 'New fill'" width="30rem" @close="emit('close')">
+    <template #title>{{ editing ? 'Edit fill' : 'New fill' }} <span class="muted">· {{ keg.name }}</span></template>
 
       <form class="form" novalidate @submit.prevent="save">
         <label>
           Brew
           <select v-model="form.brewId" @change="onBrewChosen">
             <option value="">Another beer (type its name)</option>
-            <option v-for="b in brews" :key="b.id" :value="b.id">{{ b.name }}</option>
+            <option v-for="b in brews" :key="b.id" :value="b.id" :disabled="usedBrewIds.has(b.id) && b.id !== form.brewId">{{ b.name }}{{ usedBrewIds.has(b.id) ? ' (already in a keg)' : '' }}</option>
           </select>
         </label>
         <label v-if="!form.brewId">
@@ -210,43 +214,13 @@ onMounted(async () => {
           <button type="submit" class="primary">{{ editing ? 'Save' : 'Add fill' }}</button>
         </div>
       </form>
-    </div>
-  </div>
+  </BaseDialog>
 </template>
 
 <style scoped>
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  background: rgb(0 0 0 / 0.45);
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-.modal {
-  background: var(--surface);
-  border-radius: 0.9rem;
-  width: min(30rem, 100%);
-  max-height: calc(100vh - 2rem);
-  overflow-y: auto;
-  padding: 1rem 1.25rem;
-  display: grid;
-  gap: 0.75rem;
-  align-content: start;
-}
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 h2 {
   margin: 0;
   font-size: 1.15rem;
-}
-.close {
-  border: none;
-  background: transparent;
 }
 .form {
   display: grid;
@@ -287,15 +261,6 @@ label.check {
   flex: 1;
 }
 @media (max-width: 40rem) {
-  .backdrop {
-    padding: 0;
-  }
-  .modal {
-    width: 100%;
-    height: 100vh;
-    max-height: 100vh;
-    border-radius: 0;
-  }
   button,
   input,
   select {

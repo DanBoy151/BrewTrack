@@ -1,6 +1,6 @@
 # Build context is the repository root:  docker build -f src/web/Dockerfile .
 # (The type check includes tests that read tests/shared/date-vectors.json, so the context has to include it.)
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /repo/src/web
 COPY src/web/package.json src/web/package-lock.json ./
 RUN npm ci

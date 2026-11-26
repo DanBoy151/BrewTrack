@@ -68,7 +68,7 @@ onMounted(load)
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: 45;
+  z-index: var(--z-drawer);
   width: min(24rem, 100vw);
   background: var(--surface);
   border-left: 1px solid var(--line-strong);

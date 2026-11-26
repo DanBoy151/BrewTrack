@@ -19,6 +19,7 @@ import HistoryDrawer from './HistoryDrawer.vue'
 import { assignLanes } from './lanes'
 import { nextPaletteColour } from './palette'
 import RangeSwitcher from './RangeSwitcher.vue'
+import LinkedInfoPanel from '../brewfather/LinkedInfoPanel.vue'
 import DeadlineLayer from '../competitions/DeadlineLayer.vue'
 import { deadlinesOf } from '../competitions/competitionsApi'
 import ToastHost from './ToastHost.vue'
@@ -40,6 +41,8 @@ const managerOpen = ref(false)
 const managerAdd = ref(false)
 const historyOpen = ref(false)
 const trayOpen = ref(false)
+/** The linked Brewfather batch or recipe being looked at, opened from a brew's menu. */
+const viewing = ref<{ kind: 'batch' | 'recipe'; id: string } | null>(null)
 
 // The competition deadlines layer (UI Design, section 3). Whether it shows is remembered in this browser.
 const DEADLINES_KEY = 'brewtrack.calendar.showDeadlines'
@@ -497,7 +500,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="calendar-page" aria-label="Brew calendar">
+  <section class="calendar-page" :class="{ 'has-bar': !!barBrew }" aria-label="Brew calendar">
     <div class="toolbar">
       <RangeSwitcher
         :kind="store.kind"
@@ -578,6 +581,8 @@ onUnmounted(() => {
             @duplicate="store.duplicateBrew($event)"
             @unschedule="store.unscheduleBrew($event)"
             @delete="store.deleteBrew($event)"
+            @view-batch="(b) => b.bfBatchId && (viewing = { kind: 'batch', id: b.bfBatchId })"
+            @view-recipe="(b) => b.bfRecipeId && (viewing = { kind: 'recipe', id: b.bfRecipeId })"
           />
         </template>
         <template v-if="showDeadlines && deadlineMarkers.length > 0" #deadlines>
@@ -629,6 +634,7 @@ onUnmounted(() => {
       @close="store.select(null)"
     />
 
+    <LinkedInfoPanel v-if="viewing" :key="`${viewing.kind}:${viewing.id}`" :kind="viewing.kind" :id="viewing.id" @close="viewing = null" />
     <HistoryDrawer v-if="historyOpen" @close="historyOpen = false" />
     <FermenterManager v-if="managerOpen" :start-adding="managerAdd" @close="closeManager" />
     <ToastHost />
@@ -644,6 +650,10 @@ onUnmounted(() => {
 .calendar-page {
   display: grid;
   gap: 0.75rem;
+}
+/* Room under the grid for the action bar, so the last fermenter rows can still be scrolled clear of it. */
+.calendar-page.has-bar {
+  padding-bottom: 9rem;
 }
 .toolbar {
   display: grid;

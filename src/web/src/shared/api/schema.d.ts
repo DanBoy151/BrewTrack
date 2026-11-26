@@ -1757,6 +1757,7 @@ export interface components {
             /** Format: date-time */
             deletedAt: null | string;
             version: string;
+            bfBatchStatus?: null | string;
         };
         BrewMoveRequest: {
             /** Format: uuid */
@@ -2259,6 +2260,14 @@ export interface components {
             colour: null | string;
             overlap: boolean;
         };
+        GridCurrentDto: {
+            /** Format: uuid */
+            fillId: string;
+            beer: string;
+            colour: null | string;
+            /** Format: date */
+            filledWeek: string;
+        };
         GridLoanDto: {
             /** Format: uuid */
             id: string;
@@ -2273,6 +2282,7 @@ export interface components {
             keg: components["schemas"]["KegDto"];
             loan: null | components["schemas"]["GridLoanDto"];
             onTap: null | components["schemas"]["OnTapDto"];
+            current: null | components["schemas"]["GridCurrentDto"];
             cells: components["schemas"]["GridCellDto"][];
         };
         GridWeek: {
@@ -6021,6 +6031,8 @@ export interface operations {
                 q?: string;
                 linked?: boolean;
                 includeHidden?: boolean;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;

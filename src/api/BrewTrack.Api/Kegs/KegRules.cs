@@ -23,7 +23,7 @@ public sealed record GridCell(DateOnly WeekStart, CellState State, Guid? FillId,
 public static class KegRules
 {
     public const int DefaultGridWeeks = 8;
-    public const int MaxGridWeeks = 26;
+    public const int MaxGridWeeks = 52;
     public const decimal MaxVolume = 9999.99m;
 
     /// <summary>

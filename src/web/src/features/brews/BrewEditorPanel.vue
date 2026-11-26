@@ -6,12 +6,12 @@ import { useUnits } from '../../shared/useUnits'
 import type { Brew, BrewFields, Fermenter } from './brewsApi'
 import { brewfatherApi } from '../brewfather/brewfatherApi'
 import BrewfatherPicker from '../brewfather/BrewfatherPicker.vue'
-import LinkedInfoPanel from '../brewfather/LinkedInfoPanel.vue'
+import { vCloseOnOutside } from '../../shared/ui/closeOnOutside'
 import ColourPicker from './ColourPicker.vue'
 import { PALETTE } from './palette'
 
 /**
- * Create or edit one brew (UI Design, section 6). A side panel on wide screens and a bottom sheet on narrow ones.
+ * Create or edit one brew (UI Design, section 6). A side panel on wide screens and a centred popup on narrow ones.
  * Changes show on the calendar as a live preview and are saved as one command on Done, or on close (which keeps
  * the edit). Cancel changes reverts. A new brew is only created on Done; closing it discards it.
  */
@@ -178,6 +178,11 @@ function done() {
 }
 
 /** Closing keeps an edit (it was already previewed), but throws away a brew that was never created. */
+/** Pressing outside the panel closes it and drops what was typed: nothing is saved. */
+function discard() {
+  emit('close')
+}
+
 function close() {
   if (!isNew.value && dirty.value && Object.keys(errors.value).length === 0) {
     emit('save', fields())
@@ -191,7 +196,6 @@ function close() {
 /** What the linked batch and recipe are called, for display. They are looked up in the cached copy; a tag that is not there says so. */
 const bfLabels = reactive<{ batch: string | null; recipe: string | null }>({ batch: null, recipe: null })
 const picking = ref<'batch' | 'recipe' | null>(null)
-const viewing = ref<'batch' | 'recipe' | null>(null)
 
 async function describeLinks() {
   bfLabels.batch = null
@@ -252,7 +256,9 @@ onMounted(async () => {
 </script>
 
 <template>
-  <aside class="editor" role="dialog" :aria-label="isNew ? 'New brew' : 'Edit brew'" @keydown.esc.stop="close">
+  <Teleport to="body">
+  <div class="editor-scrim" aria-hidden="true" />
+  <aside v-close-on-outside="discard" class="editor" role="dialog" :aria-label="isNew ? 'New brew' : 'Edit brew'" @keydown.esc.stop="close">
     <header>
       <h2>{{ isNew ? 'New brew' : 'Edit brew' }}</h2>
       <button type="button" class="close" aria-label="Close" @click="close">✕</button>
@@ -342,7 +348,6 @@ onMounted(async () => {
           <span class="what">Batch</span>
           <span v-if="draft.bfBatchId" class="linked" data-testid="linked-batch">{{ bfLabels.batch ?? 'Looking…' }}</span>
           <span v-else class="muted">Not linked</span>
-          <button v-if="draft.bfBatchId" type="button" @click="viewing = 'batch'">View</button>
           <button type="button" @click="picking = 'batch'">{{ draft.bfBatchId ? 'Change…' : 'Link a batch…' }}</button>
           <button v-if="draft.bfBatchId" type="button" aria-label="Unlink the batch" @click="unlink('batch')">Unlink</button>
         </div>
@@ -350,7 +355,6 @@ onMounted(async () => {
           <span class="what">Recipe</span>
           <span v-if="draft.bfRecipeId" class="linked" data-testid="linked-recipe">{{ bfLabels.recipe ?? 'Looking…' }}</span>
           <span v-else class="muted">Not linked</span>
-          <button v-if="draft.bfRecipeId" type="button" @click="viewing = 'recipe'">View</button>
           <button type="button" @click="picking = 'recipe'">{{ draft.bfRecipeId ? 'Change…' : 'Link a recipe…' }}</button>
           <button v-if="draft.bfRecipeId" type="button" aria-label="Unlink the recipe" @click="unlink('recipe')">Unlink</button>
         </div>
@@ -370,14 +374,9 @@ onMounted(async () => {
         <button type="submit" class="primary">Done</button>
       </footer>
     </form>
-    <LinkedInfoPanel
-      v-if="viewing && (viewing === 'batch' ? draft.bfBatchId : draft.bfRecipeId)"
-      :kind="viewing"
-      :id="(viewing === 'batch' ? draft.bfBatchId : draft.bfRecipeId)!"
-      @close="viewing = null"
-    />
     <BrewfatherPicker v-if="picking" :kind="picking" :current-brew-id="brew?.id ?? null" @choose="choose" @close="picking = null" />
   </aside>
+  </Teleport>
 </template>
 
 <style scoped>
@@ -403,12 +402,15 @@ onMounted(async () => {
   font-weight: 600;
 }
 
+.editor-scrim {
+  display: none;
+}
 .editor {
   position: fixed;
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: 40;
+  z-index: var(--z-drawer);
   width: min(24rem, 100vw);
   background: var(--surface);
   border-left: 1px solid var(--line-strong);
@@ -418,10 +420,16 @@ onMounted(async () => {
   overflow-y: auto;
 }
 header {
+  /* Stays at the top while the form scrolls, so the close button is always in reach. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 1rem;
+  padding: 0.6rem 1rem;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 h2 {
@@ -429,8 +437,19 @@ h2 {
   font-size: 1.1rem;
 }
 .close {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
   border: none;
-  background: transparent;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.close:hover:not(:disabled) {
+  background: var(--line);
 }
 form {
   display: grid;
@@ -514,16 +533,26 @@ footer .danger {
   margin-right: auto;
 }
 @media (max-width: 48rem) {
-  /* Phone and tablet portrait: a bottom sheet covering most of the screen (UI Design, section 6). */
+  /* Phone and tablet portrait: a centred popup over a dimmed screen, never taller than what is visible (UI Design, section 6). */
+  .editor-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-drawer);
+    background: rgb(8 12 18 / 0.5);
+  }
   .editor {
-    top: auto;
-    left: 0;
-    width: 100%;
-    max-height: 88vh;
-    border-left: none;
-    border-top: 1px solid var(--line-strong);
-    border-radius: 1rem 1rem 0 0;
-    box-shadow: 0 -6px 24px rgb(0 0 0 / 0.25);
+    inset: 0;
+    z-index: calc(var(--z-drawer) + 1);
+    margin: auto;
+    width: min(32rem, calc(100% - 1.5rem));
+    height: fit-content;
+    max-height: calc(100vh - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+    border: 1px solid var(--line-strong);
+    border-radius: 1rem;
+    box-shadow: 0 20px 60px rgb(0 0 0 / 0.4);
+    overscroll-behavior: contain;
   }
   button,
   input,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { vFocusFirst } from '../../shared/ui/focusFirst'
+import BaseDialog from '../../shared/ui/BaseDialog.vue'
 import { computed, reactive, ref } from 'vue'
 import { addWeeks, type IsoDate } from '../../shared/isoWeek'
 import { browserToday } from '../brews/calendarStore'
@@ -59,12 +59,8 @@ async function markReturned() {
 </script>
 
 <template>
-  <div class="backdrop" @click.self="emit('close')">
-    <div class="modal" v-focus-first role="dialog" aria-modal="true" :aria-label="loan ? 'Keg loan' : 'Loan keg'" @keydown.esc.stop="emit('close')">
-      <header>
-        <h2>{{ loan ? 'Loan' : 'Loan out' }} <span class="muted">· {{ keg.name }}</span></h2>
-        <button type="button" class="close" aria-label="Close" @click="emit('close')">✕</button>
-      </header>
+  <BaseDialog :label="loan ? 'Keg loan' : 'Loan keg'" width="26rem" @close="emit('close')">
+    <template #title>{{ loan ? 'Loan' : 'Loan out' }} <span class="muted">· {{ keg.name }}</span></template>
 
       <p v-if="loan?.overdue" class="overdue" role="status">
         Overdue by {{ loan.daysOverdue }} day{{ loan.daysOverdue === 1 ? '' : 's' }}.
@@ -104,43 +100,13 @@ async function markReturned() {
           <button type="submit" class="primary">{{ loan ? 'Save' : 'Loan out' }}</button>
         </div>
       </form>
-    </div>
-  </div>
+  </BaseDialog>
 </template>
 
 <style scoped>
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 62;
-  background: rgb(0 0 0 / 0.45);
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-.modal {
-  background: var(--surface);
-  border-radius: 0.9rem;
-  width: min(26rem, 100%);
-  max-height: calc(100vh - 2rem);
-  overflow-y: auto;
-  padding: 1rem 1.25rem;
-  display: grid;
-  gap: 0.75rem;
-  align-content: start;
-}
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 h2 {
   margin: 0;
   font-size: 1.15rem;
-}
-.close {
-  border: none;
-  background: transparent;
 }
 .overdue {
   margin: 0;
@@ -168,15 +134,6 @@ label {
   flex: 1;
 }
 @media (max-width: 40rem) {
-  .backdrop {
-    padding: 0;
-  }
-  .modal {
-    width: 100%;
-    height: 100vh;
-    max-height: 100vh;
-    border-radius: 0;
-  }
   button,
   input {
     min-height: 44px;

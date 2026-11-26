@@ -9,6 +9,14 @@ import {
 
 export const GRID_WEEKS = 8
 
+/** The widths the keg grid can show: the default eight weeks, then a quarter, half a year and a year (as on the brew calendar). */
+export const GRID_RANGES = [
+  { weeks: GRID_WEEKS, label: '8 wks' },
+  { weeks: 13, label: 'Quarter' },
+  { weeks: 26, label: 'Half' },
+  { weeks: 52, label: 'Year' },
+] as const
+
 /** The Monday a fresh grid starts on: one week before the current one, so this week is the second column and last week gives context. */
 export function defaultGridStart(today: IsoDate = browserToday()): IsoDate {
   return addWeeks(mondayOf(today), -1)
@@ -21,13 +29,14 @@ export const useKegStore = defineStore('kegs', () => {
   const loading = ref(false)
   const loadError = ref<string | null>(null)
   const showRetired = ref(false)
+  const weekCount = ref<number>(GRID_WEEKS)
   let requestNumber = 0
 
   async function load(): Promise<void> {
     const mine = ++requestNumber
     loading.value = true
     try {
-      const result = await kegsApi.grid(from.value, GRID_WEEKS, showRetired.value)
+      const result = await kegsApi.grid(from.value, weekCount.value, showRetired.value)
       if (mine !== requestNumber) return   // a newer request has been made since
       grid.value = result
       loadError.value = null
@@ -57,6 +66,11 @@ export const useKegStore = defineStore('kegs', () => {
 
   async function goToToday(today: IsoDate = browserToday()): Promise<void> {
     from.value = defaultGridStart(today)
+    await load()
+  }
+
+  async function setWeekCount(count: number): Promise<void> {
+    weekCount.value = count
     await load()
   }
 
@@ -97,11 +111,11 @@ export const useKegStore = defineStore('kegs', () => {
   const returnLoan = (loan: KegLoan, returnedOn: IsoDate | null = null) => session.run(() => kegsApi.returnLoan(loan.id, loan.version, returnedOn))
 
   return {
-    from, grid, loading, loadError, showRetired,
+    from, grid, loading, loadError, showRetired, weekCount,
     rows, weeks, currentWeek, overdueCount,
     toasts: session.toasts, undoStack: session.undoStack, redoStack: session.redoStack, busy: session.busy,
     canUndo: session.canUndo, canRedo: session.canRedo,
-    initialise, load, shift, goToToday, setShowRetired,
+    initialise, load, shift, goToToday, setShowRetired, setWeekCount,
     pushToast: session.pushToast, dismissToast: session.dismissToast, undo: session.undo, redo: session.redo,
     createKeg, updateKeg, retireKeg, restoreKeg, reorderKegs,
     createFill, updateFill, emptyFill, deleteFill,

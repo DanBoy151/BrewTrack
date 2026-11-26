@@ -10,7 +10,7 @@ import FillDialog from './FillDialog.vue'
 import KegManager from './KegManager.vue'
 import KegPanel from './KegPanel.vue'
 import { kegsApi, type GridCell, type GridRow, type GridWeek, type Keg, type KegFill, type KegLoan } from './kegsApi'
-import { useKegStore } from './kegStore'
+import { GRID_RANGES, useKegStore } from './kegStore'
 import LoanDialog from './LoanDialog.vue'
 
 /**
@@ -36,6 +36,9 @@ const rangeLabel = computed(() => {
   return first.year === last.year ? `W${first.week}–W${last.week} ${first.year}` : `W${first.week} ${first.year} – W${last.week} ${last.year}`
 })
 
+/** Narrower weeks on the longer ranges, so a year still fits in a scroll rather than a mile of columns. */
+const minWidth = computed(() => `${13 + store.weekCount * (store.weekCount > 26 ? 1.4 : store.weekCount > 13 ? 2 : 3.25)}rem`)
+
 const STATE_TEXT: Record<string, string> = { empty: 'empty', newlyFilled: 'newly filled', occupied: 'occupied' }
 
 function weekNumber(week: GridWeek): string {
@@ -50,6 +53,72 @@ function cellLabel(row: GridRow, cell: GridCell, week: GridWeek): string {
   const base = `${row.keg.name}, week ${week.isoWeek}, ${STATE_TEXT[cell.state] ?? cell.state}`
   const beer = cell.beer ? ` with ${cell.beer}` : ''
   return `${base}${beer}${cell.overlap ? ', overlaps another fill' : ''}`
+}
+
+/**
+ * What one drawn cell shows. A run of weeks covered by the same fill is one segment on the long ranges (a bar with the beer
+ * named once, at its left edge) and one segment per week on the short ones, where the beer is named on the first visible week
+ * and again every REPEAT_EVERY weeks. A fill that began before the window is named on its first visible week, marked with ◀.
+ */
+interface Segment {
+  key: string
+  cell: GridCell
+  index: number
+  span: number
+  merged: boolean
+  label: string | null
+  continues: boolean
+  overlap: boolean
+  currentAt: number | null
+  title: string | undefined
+}
+
+const REPEAT_EVERY = 4
+const DENSE_ABOVE = 13
+
+function segmentsOf(row: GridRow): Segment[] {
+  const cells = row.cells
+  const weeks = store.weeks
+  const merge = store.weekCount > DENSE_ABOVE
+  const out: Segment[] = []
+  let i = 0
+  while (i < cells.length) {
+    const cell = cells[i]
+    let end = i + 1
+    if (cell.fillId) while (end < cells.length && cells[end].fillId === cell.fillId) end++
+    const beer = cell.fillId ? (cell.beer ?? 'Keg fill') : null
+    const continues = cell.state === 'occupied'
+    if (beer && merge) {
+      const currentAt = weeks.findIndex((w, k) => k >= i && k < end && w.isCurrent)
+      out.push({
+        key: cell.weekStart, cell, index: i, span: end - i, merged: true, label: beer, continues,
+        overlap: cells.slice(i, end).some((c) => c.overlap), currentAt: currentAt < 0 ? null : currentAt - i,
+        title: `${beer} · ${weekNumber(weeks[i])}${end - i > 1 ? `–${weekNumber(weeks[end - 1])}` : ''}`,
+      })
+    } else {
+      for (let j = i; j < end; j++) {
+        const first = j === i
+        out.push({
+          key: cells[j].weekStart, cell: cells[j], index: j, span: 1, merged: false,
+          label: beer && (first || (j - i) % REPEAT_EVERY === 0) ? beer : null,
+          continues: first && continues, overlap: cells[j].overlap, currentAt: null,
+          title: beer ? `${beer} · ${weekNumber(weeks[j])}, ${STATE_TEXT[cells[j].state] ?? cells[j].state}` : undefined,
+        })
+      }
+    }
+    i = end
+  }
+  return out
+}
+
+function segmentLabel(row: GridRow, seg: Segment): string {
+  if (!seg.merged || seg.span === 1) return cellLabel(row, seg.cell, store.weeks[seg.index])
+  const last = store.weeks[seg.index + seg.span - 1]
+  return `${row.keg.name}, weeks ${store.weeks[seg.index].isoWeek} to ${last.isoWeek}, with ${seg.label}${seg.overlap ? ', overlaps another fill' : ''}`
+}
+
+function sinceWeek(weekStart: string): string {
+  return `W${isoWeekOf(weekStart).week}`
 }
 
 function cellStyle(cell: GridCell) {
@@ -128,6 +197,18 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         <button type="button" aria-label="Next weeks" @click="store.shift(4)">▶</button>
         <span class="label" data-testid="range-label" aria-live="polite">{{ rangeLabel }}</span>
       </div>
+      <div class="ranges" role="group" aria-label="Range">
+        <button
+          v-for="r in GRID_RANGES"
+          :key="r.weeks"
+          type="button"
+          :aria-pressed="r.weeks === store.weekCount"
+          :class="{ active: r.weeks === store.weekCount }"
+          @click="store.setWeekCount(r.weeks)"
+        >
+          {{ r.label }}
+        </button>
+      </div>
       <label class="check"><input type="checkbox" :checked="store.showRetired" @change="store.setShowRetired(($event.target as HTMLInputElement).checked)" /> Show retired</label>
       <span class="spacer" />
       <button type="button" @click="openManager()">Kegs…</button>
@@ -146,7 +227,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
     </div>
 
     <div v-else class="scroller">
-      <table class="grid" role="grid" aria-label="Keg grid">
+      <table class="grid" :class="{ dense: store.weekCount > 13 }" role="grid" aria-label="Keg grid">
         <thead>
           <tr>
             <th scope="col" class="corner">Keg</th>
@@ -160,6 +241,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <th scope="row" class="keg">
               <button type="button" class="name" :aria-label="`${row.keg.name} details`" @click="panelKeg = row.keg">{{ row.keg.name }}</button>
               <span class="meta muted">{{ row.keg.type }} · <UnitDisplay kind="volume" :value="row.keg.volumeL" /></span>
+              <span v-if="row.current" class="current-beer" :title="`In the keg now: ${row.current.beer}, filled ${sinceWeek(row.current.filledWeek)}`">
+                <span class="swatch" :style="{ background: row.current.colour ?? '#8A8F98' }" aria-hidden="true" />
+                <span class="beer-name">{{ row.current.beer }}</span>{{ ' ' }}<span class="since muted">since {{ sinceWeek(row.current.filledWeek) }}</span>
+              </span>
               <span class="chips">
                 <button v-if="row.loan" type="button" class="chip loan" :class="{ overdue: row.loan.overdue }" @click="openLoan(row)">
                   {{ row.loan.overdue ? 'Overdue' : 'On loan' }}: {{ row.loan.borrower }}
@@ -168,17 +253,23 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                 <span v-if="row.keg.retiredAt" class="chip">Retired</span>
               </span>
             </th>
-            <td v-for="(cell, i) in row.cells" :key="cell.weekStart" :class="{ current: store.weeks[i]?.isCurrent }">
+            <td
+              v-for="seg in segmentsOf(row)"
+              :key="seg.key"
+              :colspan="seg.span > 1 ? seg.span : undefined"
+              :class="{ current: !seg.merged && store.weeks[seg.index]?.isCurrent }"
+            >
               <button
                 type="button"
                 class="cell"
-                :class="cell.state"
-                :style="cellStyle(cell)"
-                :aria-label="cellLabel(row, cell, store.weeks[i])"
-                @click="openCell(row, cell)"
+                :class="[seg.cell.state, { merged: seg.merged, continues: seg.continues, 'has-current': seg.currentAt !== null }]"
+                :style="[cellStyle(seg.cell), seg.currentAt !== null ? { '--cur-left': `${(seg.currentAt / seg.span) * 100}%`, '--cur-width': `${100 / seg.span}%` } : {}]"
+                :aria-label="segmentLabel(row, seg)"
+                :title="seg.title"
+                @click="openCell(row, seg.cell)"
               >
-                <span v-if="cell.state === 'newlyFilled'" class="beer">{{ cell.beer }}</span>
-                <span v-if="cell.overlap" class="overlap" title="Two fills cover this week" aria-hidden="true">⚠</span>
+                <span v-if="seg.label" class="beer"><template v-if="seg.continues">◀ </template>{{ seg.label }}</span>
+                <span v-if="seg.overlap" class="overlap" title="Two fills cover this week" aria-hidden="true">⚠</span>
               </button>
             </td>
           </tr>
@@ -231,6 +322,25 @@ h2 {
   margin-left: 0.4rem;
   font-variant-numeric: tabular-nums;
 }
+.ranges {
+  display: flex;
+}
+.ranges button {
+  border-radius: 0;
+  margin-left: -1px;
+}
+.ranges button:first-child {
+  border-radius: 0.5rem 0 0 0.5rem;
+  margin-left: 0;
+}
+.ranges button:last-child {
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+.ranges button.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
 .check {
   display: flex;
   gap: 0.4rem;
@@ -254,7 +364,7 @@ h2 {
 .grid {
   border-collapse: collapse;
   width: 100%;
-  min-width: 52rem;
+  min-width: v-bind(minWidth);
   table-layout: fixed;
 }
 .grid th,
@@ -285,6 +395,12 @@ h2 {
 }
 .week .date {
   font-weight: 400;
+}
+.grid.dense .week .date {
+  display: none;
+}
+.grid.dense .week .wk {
+  font-size: 0.7rem;
 }
 .week.current,
 td.current {
@@ -352,6 +468,48 @@ tr.retired .keg {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* A fill drawn as one bar across its weeks: the beer is named at the left edge, where it stays in view as the grid scrolls. */
+.cell.merged {
+  justify-content: flex-start;
+  padding-left: 0.5rem;
+}
+.cell.merged:not(.continues) {
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--text);
+}
+.cell.has-current::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--cur-left);
+  width: var(--cur-width);
+  border-inline: 2px solid var(--accent);
+  pointer-events: none;
+}
+.current-beer {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+.current-beer .swatch {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+}
+.current-beer .beer-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.current-beer .since {
+  flex: none;
 }
 .cell:hover:not(:disabled) {
   outline: 2px solid var(--accent);

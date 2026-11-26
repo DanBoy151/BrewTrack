@@ -5,7 +5,7 @@ const handlers = new WeakMap<HTMLElement, (event: PointerEvent) => void>()
 
 /**
  * Closes a side panel or drawer when the user presses anywhere outside it, so there is no need to hunt for the close button.
- * Use as <aside v-close-on-outside="onClose">. A press inside a modal dialog does not count (a panel can open a dialog over
+ * Use as <aside v-close-on-outside="onClose">. A press inside a modal dialog or an open menu does not count (a panel can open a dialog over
  * itself), and the listener only starts after the press that opened the panel has finished.
  */
 export const vCloseOnOutside: ObjectDirective<HTMLElement, Handler> = {
@@ -13,7 +13,7 @@ export const vCloseOnOutside: ObjectDirective<HTMLElement, Handler> = {
     const listener = (event: PointerEvent) => {
       const target = event.target as Element | null
       if (!target || el.contains(target)) return
-      if (target.closest('[aria-modal="true"]')) return
+      if (target.closest('[aria-modal="true"], [data-floating-layer]')) return
       binding.value()
     }
     handlers.set(el, listener)

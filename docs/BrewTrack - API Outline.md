@@ -259,6 +259,7 @@ Rules:
       "keg": { "id": "…", "name": "Keg 07", "volumeL": 19, "type": "corny ball-lock", "version": "…" },
       "loan": { "id": "…", "borrower": "Sam", "dateOut": "2026-10-30", "expectedReturn": "2026-11-20", "overdue": false },
       "onTap": { "tapId": "…", "tapName": "Tap 2" },
+      "current": { "fillId": "…", "beer": "Winter Stout", "colour": "#5B3A2E", "filledWeek": "2026-11-02" },
       "cells": [
         { "weekStart": "2026-11-09", "state": "occupied", "fillId": "…", "beer": "Winter Stout", "colour": "#5B3A2E", "overlap": false },
         { "weekStart": "2026-11-16", "state": "empty", "fillId": null, "beer": null, "colour": null, "overlap": false }
@@ -269,7 +270,7 @@ Rules:
 ```
 
 - `state` is `empty`, `occupied` or `newlyFilled`, calculated by the rules in Data Model 5.2. `overlap` marks cells where two fills cover the same keg and week.
-- `weeks` defaults to 8 (the K3 view), up to 26.
+- `weeks` defaults to 8 (the K3 view), up to 52 (a year).
 - Clicking a cell opens the fill via `fillId`, an empty cell creates a fill pre-filled with the keg and week.
 
 ### 6.2 Kegs

@@ -18,6 +18,15 @@
   --warn-line: #c98a00;
   --danger: #b3261e;
 
+  /* One stacking order for the whole app, so nothing can end up behind something it should be above. */
+  --z-sticky: 4;
+  --z-topbar: 90;
+  --z-bar: 35;
+  --z-drawer: 95;
+  --z-dialog: 1000;
+  --z-menu: 1100;
+  --z-toast: 1200;
+
   --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-heading: 'Space Grotesk', 'Inter Variable', system-ui, sans-serif;
 
@@ -70,8 +79,15 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
@@ -92,7 +108,8 @@ a {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -103,6 +120,12 @@ button {
   border: 1px solid var(--line-strong);
   border-radius: 0.5rem;
   cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.12s, border-color 0.12s, filter 0.12s;
+}
+
+button:active:not(:disabled) {
+  filter: brightness(0.94);
 }
 
 button:hover:not(:disabled) {
@@ -131,11 +154,25 @@ button.danger {
 }
 
 input,
-select {
+select,
+textarea {
   padding: 0.4rem 0.6rem;
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: 0.5rem;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+
+input[aria-invalid='true'],
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: var(--danger);
 }
 
 :focus-visible {
@@ -163,4 +200,42 @@ select {
 
 .muted {
   color: var(--muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/*
+ * Touch screens: every control is at least 44 px tall so it is easy to hit, and text fields are 16 px so iOS does not zoom the
+ * page in when one is focused. Small icon-only controls in dense areas (calendar blocks, drag handles) set their own sizes.
+ */
+@media (pointer: coarse), (max-width: 40rem) {
+  button,
+  select,
+  input:not([type='checkbox']):not([type='radio']),
+  textarea {
+    min-height: 44px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  main {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
 }
