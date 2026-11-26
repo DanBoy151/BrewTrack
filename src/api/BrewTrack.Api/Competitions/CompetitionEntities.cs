@@ -25,8 +25,11 @@ public sealed class CompetitionRow : IRow, IStamped
 
     public string? ShippingDetails { get; set; }
 
-    /// <summary>Typed by hand (C4), not picked from a style guide.</summary>
+    /// <summary>Free-text eligibility notes. The styles a competition takes are in <see cref="Categories"/>.</summary>
     public string? EligibleStyles { get; set; }
+
+    /// <summary>The categories the competition judges and the styles in each, as JSON (see <see cref="CompetitionCategories"/>). Null when none are set up.</summary>
+    public string? Categories { get; set; }
 
     public DateOnly? EntryDeadline { get; set; }
 
@@ -67,6 +70,9 @@ public sealed class CompetitionEntryRow : IRow, IStamped
     public Guid BrewId { get; set; }
 
     public string? Category { get; set; }
+
+    /// <summary>The style within <see cref="Category"/>, when the competition has set its categories up.</summary>
+    public string? Style { get; set; }
 
     public string Status { get; set; } = EntryStatus.Planned;
 

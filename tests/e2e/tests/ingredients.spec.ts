@@ -69,7 +69,7 @@ test('a total opens to the batch lines behind it, and a year is chosen from the 
 
   await page.goto('/ingredients')
   await page.getByRole('button', { name: 'Hops' }).click()
-  await page.getByRole('button', { name: 'Batches for Rakau' }).click()
+  await page.getByRole('row', { name: /^Rakau/ }).click()
 
   const lines = page.getByRole('list', { name: 'Batch lines for Rakau' })
   await expect(lines.getByRole('listitem')).toHaveCount(1)

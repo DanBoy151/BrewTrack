@@ -83,7 +83,7 @@ public sealed class CompetitionSupport(BrewTrackDb db, SettingsService settings)
             brews.TryGetValue(r.BrewId, out var brew);
             return new EntryDto(
                 r.Id, r.CompetitionId, competition.Name, CompetitionRules.SeasonYear(competition), competition.CountsTowardBoty,
-                r.BrewId, brew?.Name ?? "Unknown beer", brew?.Colour, r.Category, r.Status, r.Medal, r.Placing, r.Score, r.ResultNotes, r.Notes,
+                r.BrewId, brew?.Name ?? "Unknown beer", brew?.Colour, r.Category, r.Style, r.Status, r.Medal, r.Placing, r.Score, r.ResultNotes, r.Notes,
                 competition.CountsTowardBoty ? points.For(r.Medal) : 0,
                 sheets.TryGetValue(r.Id, out var list) ? list : [], r.RetiredAt, r.Version.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }).ToList();

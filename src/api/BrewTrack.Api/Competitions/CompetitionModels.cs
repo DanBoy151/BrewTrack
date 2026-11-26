@@ -6,19 +6,22 @@ namespace BrewTrack.Api.Competitions;
 
 public sealed record CompetitionDto(
     Guid Id, string Name, string? Location, string? Website, decimal? EntryFee, string? FeeCurrency, int? MaxEntries,
-    string? ShippingDetails, string? EligibleStyles, DateOnly? EntryDeadline, DateOnly? JudgingDate, DateOnly? ShippingDeadline,
+    string? ShippingDetails, string? EligibleStyles, IReadOnlyList<CompetitionCategory> Categories, DateOnly? EntryDeadline, DateOnly? JudgingDate, DateOnly? ShippingDeadline,
     DateOnly? ConditionBy, bool ConditionByIsManual, DateOnly? ProposedConditionBy,
     DateOnly? BrewBy, bool BrewByIsManual, DateOnly? ProposedBrewBy,
     bool CountsTowardBoty, string? Notes, int SeasonYear, int EntryCount, DateTimeOffset? RetiredAt, string Version)
 {
     public static CompetitionDto From(CompetitionRow r, ResolvedChain chain, int entryCount) => new(
-        r.Id, r.Name, r.Location, r.Website, r.EntryFee, r.FeeCurrency, r.MaxEntries, r.ShippingDetails, r.EligibleStyles,
+        r.Id, r.Name, r.Location, r.Website, r.EntryFee, r.FeeCurrency, r.MaxEntries, r.ShippingDetails, r.EligibleStyles, CompetitionCategories.Parse(r.Categories),
         r.EntryDeadline, r.JudgingDate, r.ShippingDeadline,
         chain.ConditionBy, chain.ConditionByIsManual, chain.ProposedConditionBy,
         chain.BrewBy, chain.BrewByIsManual, chain.ProposedBrewBy,
         r.CountsTowardBoty, r.Notes, CompetitionRules.SeasonYear(r), entryCount, r.RetiredAt,
         r.Version.ToString(CultureInfo.InvariantCulture));
 }
+
+/// <summary>A category a competition judges, and the styles (BJCP or typed in) that can be entered in it.</summary>
+public sealed record CompetitionCategory(string Name, IReadOnlyList<string> Styles);
 
 public sealed record ScoresheetDto(Guid Id, Guid EntryId, string Url, string? Title)
 {
@@ -27,7 +30,7 @@ public sealed record ScoresheetDto(Guid Id, Guid EntryId, string Url, string? Ti
 
 public sealed record EntryDto(
     Guid Id, Guid CompetitionId, string CompetitionName, int SeasonYear, bool CountsTowardBoty, Guid BrewId, string BrewName,
-    string? Colour, string? Category, string Status, string? Medal, int? Placing, decimal? Score, string? ResultNotes,
+    string? Colour, string? Category, string? Style, string Status, string? Medal, int? Placing, decimal? Score, string? ResultNotes,
     string? Notes, int Points, IReadOnlyList<ScoresheetDto> Scoresheets, DateTimeOffset? RetiredAt, string Version);
 
 public sealed record NotificationDto(
@@ -64,19 +67,19 @@ public sealed record BotyDto(
 
 public sealed record CompetitionRequest(
     string Name, string? Location, string? Website, decimal? EntryFee, string? FeeCurrency, int? MaxEntries, string? ShippingDetails,
-    string? EligibleStyles, DateOnly? EntryDeadline, DateOnly? JudgingDate, DateOnly? ShippingDeadline,
+    string? EligibleStyles, IReadOnlyList<CompetitionCategory>? Categories, DateOnly? EntryDeadline, DateOnly? JudgingDate, DateOnly? ShippingDeadline,
     DateOnly? ConditionBy, DateOnly? BrewBy, bool? CountsTowardBoty, string? Notes);
 
 public sealed record CompetitionUpdateRequest(
     string Name, string? Location, string? Website, decimal? EntryFee, string? FeeCurrency, int? MaxEntries, string? ShippingDetails,
-    string? EligibleStyles, DateOnly? EntryDeadline, DateOnly? JudgingDate, DateOnly? ShippingDeadline,
+    string? EligibleStyles, IReadOnlyList<CompetitionCategory>? Categories, DateOnly? EntryDeadline, DateOnly? JudgingDate, DateOnly? ShippingDeadline,
     DateOnly? ConditionBy, DateOnly? BrewBy, bool? CountsTowardBoty, string? Notes, string Version);
 
 public sealed record ResetDeadlinesRequest(IReadOnlyList<string> Fields, string Version);
 
-public sealed record EntryRequest(Guid CompetitionId, Guid? BrewId, string? BfBatchId, string? Category, string? Status, string? Notes);
+public sealed record EntryRequest(Guid CompetitionId, Guid? BrewId, string? BfBatchId, string? Category, string? Style, string? Status, string? Notes);
 
-public sealed record EntryUpdateRequest(Guid CompetitionId, string? Category, string Status, string? Notes, string Version);
+public sealed record EntryUpdateRequest(Guid CompetitionId, string? Category, string? Style, string Status, string? Notes, string Version);
 
 public sealed record ResultRequest(string? Medal, int? Placing, decimal? Score, string? ResultNotes, string Version);
 

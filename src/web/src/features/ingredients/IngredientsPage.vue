@@ -135,26 +135,31 @@ async function brew() {
               <th :aria-sort="ariaSort('name')"><button type="button" class="sort" @click="sortBy('name')">{{ category.value === 'style' ? 'Style' : 'Name' }}{{ arrow('name') }}</button></th>
               <th class="num" :aria-sort="ariaSort('batches')"><button type="button" class="sort" @click="sortBy('batches')">Batches{{ arrow('batches') }}</button></th>
               <th v-if="category.value !== 'style'" class="num" :aria-sort="ariaSort('amount')"><button type="button" class="sort" @click="sortBy('amount')">Total{{ arrow('amount') }}</button></th>
-              <th><span class="sr">Details</span></th>
             </tr>
           </thead>
           <tbody>
             <template v-for="row in sorted" :key="row.ref">
-              <tr :class="{ open: store.openRef === row.ref }">
+              <tr
+                class="row"
+                :class="{ open: store.openRef === row.ref }"
+                tabindex="0"
+                :aria-expanded="store.openRef === row.ref"
+                @click="store.toggleLines(row.ref)"
+                @keydown.enter.self.prevent="store.toggleLines(row.ref)"
+                @keydown.space.self.prevent="store.toggleLines(row.ref)"
+              >
                 <td>
                   <strong>{{ row.name }}</strong>
                   <span v-if="row.variants.length > 1" class="muted variants"> · {{ row.variants.join(', ') }}</span>
                 </td>
                 <td class="num">{{ row.batches }}</td>
                 <td v-if="category.value !== 'style'" class="num">{{ formatTotals(row.totals, system) }}</td>
-                <td class="end">
-                  <button type="button" :aria-expanded="store.openRef === row.ref" :aria-label="`Batches for ${row.name}`" @click="store.toggleLines(row.ref)">
-                    {{ store.openRef === row.ref ? 'Hide' : 'Batches' }}
-                  </button>
-                </td>
               </tr>
               <tr v-if="store.openRef === row.ref" class="lines">
-                <td :colspan="category.value === 'style' ? 3 : 4">
+                <td :colspan="category.value === 'style' ? 2 : 3">
+                  <div class="lines-head">
+                    <button type="button" class="hide" :aria-label="`Hide batches for ${row.name}`" @click="store.toggleLines(row.ref)">Hide</button>
+                  </div>
                   <p v-if="store.linesLoading" class="muted">Loading…</p>
                   <ul v-else :aria-label="`Batch lines for ${row.name}`">
                     <li v-for="(line, i) in store.lines" :key="`${line.batchId}-${i}`">
@@ -182,7 +187,6 @@ async function brew() {
               <th>All {{ category.label.toLowerCase() }}</th>
               <td class="num" />
               <td class="num">{{ formatTotals(totals, system) }}</td>
-              <td />
             </tr>
           </tfoot>
         </table>
@@ -299,8 +303,16 @@ td {
   text-align: right;
   white-space: nowrap;
 }
-.end {
-  text-align: right;
+.row {
+  cursor: pointer;
+}
+.row:hover > td {
+  background: var(--accent-soft);
+}
+.lines-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.35rem;
 }
 .sort {
   border: none;

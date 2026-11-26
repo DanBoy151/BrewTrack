@@ -4,6 +4,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useSettingsStore } from '../settings/settingsStore'
 import type { Competition } from './competitionsApi'
 import { useCompetitionStore } from './competitionStore'
+import CategoriesEditor, { type CategoryDraft } from './CategoriesEditor.vue'
 import { proposeChain } from './deadlines'
 
 /**
@@ -33,6 +34,7 @@ const form = reactive({
   countsTowardBoty: c?.countsTowardBoty ?? true,
   notes: c?.notes ?? '',
 })
+const categories = ref<CategoryDraft[]>((c?.categories ?? []).map((x) => ({ name: x.name, styles: [...x.styles] })))
 
 /** The dates the user typed. Null means "use the proposed date". */
 const manualCondition = ref<string | null>(c?.conditionByIsManual ? ((c.conditionBy as string | null) ?? null) : null)
@@ -68,6 +70,8 @@ const errors = computed(() => {
   if (form.entryFee.trim() && !(Number(form.entryFee) >= 0)) result.entryFee = 'Use an amount of 0 or more.'
   if (form.feeCurrency.trim() && !/^[A-Za-z]{3}$/.test(form.feeCurrency.trim())) result.feeCurrency = 'Use a three-letter code, such as AUD.'
   if (form.maxEntries.trim() && !(Number.isInteger(Number(form.maxEntries)) && Number(form.maxEntries) >= 1)) result.maxEntries = 'Use a whole number of 1 or more.'
+  if (categories.value.some((x) => !x.name.trim())) result.categories = 'Give every category a name, or remove it.'
+  else if (new Set(categories.value.map((x) => x.name.trim().toLowerCase())).size < categories.value.length) result.categories = 'Each category needs its own name.'
   return result
 })
 
@@ -81,6 +85,7 @@ function fields() {
     maxEntries: form.maxEntries.trim() ? Number(form.maxEntries) : null,
     shippingDetails: form.shippingDetails.trim() || null,
     eligibleStyles: form.eligibleStyles.trim() || null,
+    categories: categories.value.map((x) => ({ name: x.name.trim(), styles: x.styles })),
     entryDeadline: form.entryDeadline || null,
     judgingDate: form.judgingDate || null,
     shippingDeadline: form.shippingDeadline || null,
@@ -184,8 +189,10 @@ async function save() {
           <input v-model="form.maxEntries" inputmode="numeric" :aria-invalid="submitted && !!errors.maxEntries" />
           <span v-if="submitted && errors.maxEntries" class="field-error">{{ errors.maxEntries }}</span>
         </label>
+        <CategoriesEditor v-model="categories" />
+        <span v-if="submitted && errors.categories" class="field-error">{{ errors.categories }}</span>
         <label>
-          Eligible styles
+          Eligibility notes
           <textarea v-model="form.eligibleStyles" rows="2" />
         </label>
         <label>

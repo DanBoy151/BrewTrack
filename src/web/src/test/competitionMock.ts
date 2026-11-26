@@ -45,7 +45,7 @@ export function mockCompetitionApi(): CompetitionMock {
       const shipping = (extra.shippingDeadline as string | undefined) ?? null
       const row = chain({
         id: uuid(), name, location: null, website: null, entryFee: null, feeCurrency: null, maxEntries: null, shippingDetails: null,
-        eligibleStyles: null, entryDeadline: null, judgingDate: null, shippingDeadline: shipping, conditionBy: null, conditionByIsManual: false,
+        eligibleStyles: null, categories: [], entryDeadline: null, judgingDate: null, shippingDeadline: shipping, conditionBy: null, conditionByIsManual: false,
         proposedConditionBy: null, brewBy: null, brewByIsManual: false, proposedBrewBy: null, countsTowardBoty: true, notes: null,
         seasonYear: 2026, entryCount: 0, retiredAt: null, version: '1', ...extra,
       } as Competition)
@@ -60,7 +60,7 @@ export function mockCompetitionApi(): CompetitionMock {
     addEntry(competition, brew, extra = {}) {
       const entry = {
         id: uuid(), competitionId: competition.id, competitionName: competition.name, seasonYear: competition.seasonYear,
-        countsTowardBoty: competition.countsTowardBoty, brewId: brew.id, brewName: brew.name, colour: brew.colour, category: null,
+        countsTowardBoty: competition.countsTowardBoty, brewId: brew.id, brewName: brew.name, colour: brew.colour, category: null, style: null,
         status: 'planned', medal: null, placing: null, score: null, resultNotes: null, notes: null, points: 0, scoresheets: [],
         retiredAt: null, version: '1', ...extra,
       } as CompetitionEntry
@@ -117,7 +117,7 @@ export function mockCompetitionApi(): CompetitionMock {
         if (!b.name?.trim()) return problem(400, 'VALIDATION_FAILED', 'Validation failed', { errors: { name: ['Name is required.'] } })
         const row = state.addCompetition(b.name, {
           location: b.location, website: b.website, entryFee: b.entryFee, feeCurrency: b.feeCurrency, maxEntries: b.maxEntries,
-          shippingDetails: b.shippingDetails, eligibleStyles: b.eligibleStyles, entryDeadline: b.entryDeadline, judgingDate: b.judgingDate,
+          shippingDetails: b.shippingDetails, eligibleStyles: b.eligibleStyles, categories: b.categories ?? [], entryDeadline: b.entryDeadline, judgingDate: b.judgingDate,
           shippingDeadline: b.shippingDeadline, countsTowardBoty: b.countsTowardBoty ?? true, notes: b.notes,
           conditionBy: b.conditionBy, conditionByIsManual: b.conditionBy != null, brewBy: b.brewBy, brewByIsManual: b.brewBy != null,
         })
@@ -130,7 +130,7 @@ export function mockCompetitionApi(): CompetitionMock {
         if (!row) return problem(404, 'NOT_FOUND', 'Not found')
         Object.assign(row, {
           name: b.name, location: b.location, website: b.website, entryFee: b.entryFee, feeCurrency: b.feeCurrency, maxEntries: b.maxEntries,
-          shippingDetails: b.shippingDetails, eligibleStyles: b.eligibleStyles, entryDeadline: b.entryDeadline, judgingDate: b.judgingDate,
+          shippingDetails: b.shippingDetails, eligibleStyles: b.eligibleStyles, categories: b.categories ?? [], entryDeadline: b.entryDeadline, judgingDate: b.judgingDate,
           shippingDeadline: b.shippingDeadline, countsTowardBoty: b.countsTowardBoty ?? true, notes: b.notes,
           conditionBy: b.conditionBy, conditionByIsManual: b.conditionBy != null, brewBy: b.brewBy, brewByIsManual: b.brewBy != null,
           version: bump(row.version),
@@ -169,7 +169,7 @@ export function mockCompetitionApi(): CompetitionMock {
         const competition = comp(b.competitionId)
         const brew = state.brews.find((x) => x.id === b.brewId)
         if (!competition || !brew) return problem(404, 'NOT_FOUND', 'Not found')
-        return { data: state.addEntry(competition, brew, { category: b.category, notes: b.notes }) }
+        return { data: state.addEntry(competition, brew, { category: b.category, style: b.style, notes: b.notes }) }
       }),
     ),
     http.put('*/api/competition-entries/:id/result', ({ request, params }) =>
