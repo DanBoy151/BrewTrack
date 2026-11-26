@@ -300,6 +300,15 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete' | 'viewBa
 }
 /* A bigger target on touch screens (at least 44 px, UI Design, section 7.1). */
 @media (pointer: coarse) {
+  /* The resize handles reach well inside the block, so the menu button gets its own room and sits above them. */
+  .menu-button {
+    position: relative;
+    z-index: 2;
+    margin-right: 1.5rem;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    font-size: 1.2rem;
+  }
   .handle {
     width: 2.75rem;
   }
