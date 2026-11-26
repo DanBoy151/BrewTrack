@@ -420,10 +420,16 @@ onMounted(async () => {
   overflow-y: auto;
 }
 header {
+  /* Stays at the top while the form scrolls, so the close button is always in reach. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 1rem;
+  padding: 0.6rem 1rem;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 h2 {
@@ -431,8 +437,19 @@ h2 {
   font-size: 1.1rem;
 }
 .close {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
   border: none;
-  background: transparent;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.close:hover:not(:disabled) {
+  background: var(--line);
 }
 form {
   display: grid;
