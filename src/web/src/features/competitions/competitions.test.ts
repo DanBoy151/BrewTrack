@@ -86,22 +86,30 @@ describe('the competitions list', () => {
     const dialog = screen.getByRole('dialog', { name: 'Add competition' })
 
     await user.type(within(dialog).getByLabelText('Name'), 'Categorised')
-    await user.click(within(dialog).getByRole('button', { name: 'Add a category' }))
+    await user.click(within(dialog).getByRole('button', { name: '＋ Add a category' }))
     await user.type(within(dialog).getByLabelText('Name of category 1'), 'Pale Ales')
-    await user.selectOptions(within(dialog).getByLabelText('Add a BJCP style to Pale Ales'), '18B American Pale Ale')
-    await user.selectOptions(within(dialog).getByLabelText('Add every style in a BJCP category to Pale Ales'), '12')
-    await user.type(within(dialog).getByLabelText('Other style for Pale Ales'), 'House Pale{Enter}')
+    const picker = within(dialog).getByRole('group', { name: 'Styles for Pale Ales' })
+    await user.click(within(picker).getByRole('checkbox', { name: '18B American Pale Ale' }))
+    await user.click(within(picker).getByRole('checkbox', { name: 'All styles in 12. Pale Commonwealth Beer' }))
+    await user.type(within(picker).getByLabelText('Other style for Pale Ales'), 'House Pale{Enter}')
 
     const chips = within(dialog).getByRole('list', { name: 'Styles in Pale Ales' })
     expect(within(chips).getAllByRole('listitem').map((li) => li.textContent?.replace('×', '').trim())).toEqual([
       '18B American Pale Ale', '12A British Golden Ale', '12B Australian Sparkling Ale', '12C English IPA', 'House Pale',
     ])
-    await user.click(within(dialog).getByRole('button', { name: 'Remove 12B Australian Sparkling Ale from Pale Ales' }))
+    await user.click(within(picker).getByRole('checkbox', { name: '12B Australian Sparkling Ale' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Remove 12A British Golden Ale from Pale Ales' }))
+    await user.clear(within(picker).getByLabelText('Search styles for Pale Ales'))
+    await user.type(within(picker).getByLabelText('Search styles for Pale Ales'), 'stout')
+    expect(within(picker).queryByRole('checkbox', { name: '18B American Pale Ale' })).not.toBeInTheDocument()
+    expect(within(picker).getByRole('checkbox', { name: '20B American Stout' })).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Choose styles for Pale Ales' }))
+    expect(within(dialog).queryByRole('group', { name: 'Styles for Pale Ales' })).not.toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Add competition' }))
 
     await waitFor(() => expect(writes()).toHaveLength(1))
     expect(writes()[0].body).toMatchObject({
-      categories: [{ name: 'Pale Ales', styles: ['18B American Pale Ale', '12A British Golden Ale', '12C English IPA', 'House Pale'] }],
+      categories: [{ name: 'Pale Ales', styles: ['18B American Pale Ale', '12C English IPA', 'House Pale'] }],
     })
   })
 
@@ -111,7 +119,7 @@ describe('the competitions list', () => {
     const dialog = screen.getByRole('dialog', { name: 'Add competition' })
 
     await user.type(within(dialog).getByLabelText('Name'), 'Unnamed')
-    await user.click(within(dialog).getByRole('button', { name: 'Add a category' }))
+    await user.click(within(dialog).getByRole('button', { name: '＋ Add a category' }))
     await user.click(within(dialog).getByRole('button', { name: 'Add competition' }))
 
     expect(await screen.findByText('Give every category a name, or remove it.')).toBeInTheDocument()

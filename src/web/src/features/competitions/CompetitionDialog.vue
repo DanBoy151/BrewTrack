@@ -231,9 +231,10 @@ async function save() {
 .modal {
   background: var(--surface);
   border-radius: 0.9rem;
-  width: min(34rem, 100%);
+  width: min(38rem, 100%);
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
+  overflow-x: hidden;   /* never scroll sideways: wide content wraps instead */
   padding: 1rem 1.25rem;
   display: grid;
   gap: 0.75rem;
@@ -254,11 +255,20 @@ h2 {
 }
 .form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
 }
 label {
   display: grid;
   gap: 0.2rem;
+  min-width: 0;
+}
+.form input:not([type='checkbox']):not([type='radio']),
+.form textarea,
+.form select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 .check {
   display: flex;
@@ -267,10 +277,11 @@ label {
 }
 .two {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.6rem;
 }
 fieldset {
+  min-width: 0;
   display: grid;
   gap: 0.6rem;
   border: 1px solid var(--line);
@@ -309,6 +320,11 @@ legend {
   display: flex;
   gap: 0.5rem;
   align-items: center;
+  position: sticky;
+  bottom: -1rem;
+  padding: 0.6rem 0;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
 }
 .spacer {
   flex: 1;
@@ -323,7 +339,7 @@ legend {
     border-radius: 0.9rem 0.9rem 0 0;
   }
   .two {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>
