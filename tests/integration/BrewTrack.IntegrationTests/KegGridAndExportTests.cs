@@ -84,6 +84,26 @@ public class KegGridAndExportTests(PostgresFixture postgres) : KegApiTestBase(po
     }
 
     [Fact]
+    public async Task A_row_reports_the_fill_in_the_keg_this_week_even_when_the_window_is_elsewhere()
+    {
+        var keg = await CreateKegAsync("Keg 01");
+        await CreateFillAsync(keg.Id, "Winter Stout", filledWeek: "2026-10-05", expectedEmptyWeek: "2026-12-14", status: "filled");
+        var empty = await CreateKegAsync("Keg 02");
+        var done = await CreateFillAsync(empty.Id, "Old Pale", filledWeek: "2026-10-05", status: "filled");
+        await PostAsync($"/api/keg-fills/{done.Id}/empty", new { emptiedWeek = "2026-11-02", version = done.Version });
+
+        // A window entirely before this week, and one entirely after the fill began.
+        foreach (var from in new[] { "2026-09-07", "2026-11-23" })
+        {
+            var grid = await GridAsync(from, 4);
+            var current = Row(grid, "Keg 01").GetProperty("current");
+            Str(current, "beer").ShouldBe("Winter Stout");
+            Str(current, "filledWeek").ShouldBe("2026-10-05");
+            Row(grid, "Keg 02").GetProperty("current").ValueKind.ShouldBe(JsonValueKind.Null);
+        }
+    }
+
+    [Fact]
     public async Task The_grid_window_can_cross_the_iso_year_boundary_with_week_53_then_week_1()
     {
         var keg = await CreateKegAsync("Keg 01");

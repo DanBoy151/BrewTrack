@@ -68,6 +68,46 @@ describe('what it shows', () => {
     expect(cell('Keg 01, week 50, empty')).toBeInTheDocument()
   })
 
+  it('names a fill that began before the window on its first visible week, and again every fourth week', async () => {
+    const keg = api.addKeg('Keg 01')
+    api.addFill(keg, 'Winter Stout', '2026-10-26', { expectedEmptyWeek: '2026-12-14' })   // W44 to W51
+    await show()
+
+    expect(await screen.findByRole('button', { name: 'Keg 01, week 46, occupied with Winter Stout' })).toHaveTextContent('◀ Winter Stout')
+    for (const week of [47, 48, 49]) expect(cell(`Keg 01, week ${week}, occupied with Winter Stout`)).toHaveTextContent('')
+    expect(cell('Keg 01, week 50, occupied with Winter Stout')).toHaveTextContent(/^Winter Stout$/)
+    expect(cell('Keg 01, week 50, occupied with Winter Stout')).toHaveAttribute('title', 'Winter Stout · W50, occupied')
+  })
+
+  it('says what is in each keg now in its row header, whichever weeks are in view', async () => {
+    const keg = api.addKeg('Keg 01')
+    api.addFill(keg, 'Winter Stout', '2026-10-26')
+    api.addFill(api.addKeg('Keg 02'), 'Old Pale', '2026-09-07', { emptiedWeek: '2026-10-05', status: 'emptied' })
+    const { user } = await show()
+
+    expect(await screen.findByTitle('In the keg now: Winter Stout, filled W44')).toHaveTextContent('Winter Stout since W44')
+    expect(screen.queryByTitle(/In the keg now: Old Pale/)).not.toBeInTheDocument()
+
+    for (let i = 0; i < 3; i++) await user.click(screen.getByRole('button', { name: 'Next weeks' }))
+    await waitFor(() => expect(screen.getByTestId('range-label')).toHaveTextContent('W5–W12 2027'))
+    expect(screen.getByTitle('In the keg now: Winter Stout, filled W44')).toBeInTheDocument()
+  })
+
+  it('draws a fill as one named bar on the long ranges', async () => {
+    const keg = api.addKeg('Keg 01')
+    api.addFill(keg, 'Winter Stout', '2026-10-26', { expectedEmptyWeek: '2026-12-14' })
+    const { user } = await show()
+    await screen.findByRole('button', { name: /Keg 01, week 46/ })
+
+    await user.click(screen.getByRole('button', { name: 'Half' }))
+
+    const bar = await screen.findByRole('button', { name: 'Keg 01, weeks 46 to 51, with Winter Stout' })
+    expect(bar).toHaveTextContent('◀ Winter Stout')
+    expect(bar.closest('td')).toHaveAttribute('colspan', '6')
+    expect(bar).toHaveAttribute('title', 'Winter Stout · W46–W51')
+    expect(screen.queryByRole('button', { name: /Keg 01, week 47/ })).not.toBeInTheDocument()
+  })
+
   it('colours a cell with the beer colour and keeps the text readable on it', async () => {
     const keg = api.addKeg('Keg 01')
     api.addFill(keg, 'Pale Ale', '2026-11-16', { colour: '#F2D45C', expectedEmptyWeek: '2026-11-16' })
