@@ -112,8 +112,9 @@ test('retire a tap: the keg comes off, the queue is cleared and the history stay
   await page.getByRole('button', { name: 'Manage taps…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Manage taps' })
   await dialog.getByRole('listitem').filter({ hasText: tap1.name }).getByRole('button', { name: 'Retire' }).click()
-  await expect(dialog.getByRole('alertdialog')).toContainText('takes the keg off and clears the queue')
-  await dialog.getByRole('button', { name: 'Retire anyway' }).click()
+  const confirm = page.getByRole('alertdialog', { name: 'Retire tap' })   // the question is its own popup on top of the manager
+  await expect(confirm).toContainText('takes the keg off and clears the queue')
+  await confirm.getByRole('button', { name: 'Retire anyway' }).click()
   await expect(dialog.getByRole('list', { name: 'Retired taps' })).toContainText(tap1.name)
   await dialog.getByRole('button', { name: 'Close' }).click()
 
@@ -136,14 +137,16 @@ test('add a location and a tap from Manage taps, then see the tap on the board',
   const dialog = page.getByRole('dialog', { name: 'Manage taps' })
   await dialog.getByRole('tab', { name: 'Locations' }).click()
   await dialog.getByRole('button', { name: '＋ Add location' }).click()
-  await dialog.getByLabel('New location').fill(locationName)
-  await dialog.getByRole('button', { name: 'Save' }).click()
+  const locationForm = page.getByRole('dialog', { name: 'New location' })   // the form is its own popup on top of the manager
+  await locationForm.getByLabel('Name').fill(locationName)
+  await locationForm.getByRole('button', { name: 'Save' }).click()
   await expect(dialog.getByRole('list', { name: 'Active tap locations' })).toContainText(locationName)
   await dialog.getByRole('tab', { name: 'Taps' }).click()
   await dialog.getByRole('button', { name: '＋ Add tap' }).click()
-  await dialog.getByLabel('Name', { exact: true }).fill(tapName)
-  await dialog.getByLabel('Location').selectOption({ label: locationName })
-  await dialog.getByRole('button', { name: 'Save' }).click()
+  const tapForm = page.getByRole('dialog', { name: 'Add tap' })
+  await tapForm.getByLabel('Name', { exact: true }).fill(tapName)
+  await tapForm.getByLabel('Location').selectOption({ label: locationName })
+  await tapForm.getByRole('button', { name: 'Save' }).click()
   await expect(dialog.getByRole('list', { name: 'Active taps' })).toContainText(tapName)
   await dialog.getByRole('button', { name: 'Close' }).click()
 
