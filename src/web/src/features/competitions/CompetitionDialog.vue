@@ -220,11 +220,20 @@ h2 {
 }
 .form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
 }
 label {
   display: grid;
   gap: 0.2rem;
+  min-width: 0;
+}
+.form input:not([type='checkbox']):not([type='radio']),
+.form textarea,
+.form select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 .check {
   display: flex;
@@ -233,10 +242,11 @@ label {
 }
 .two {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.6rem;
 }
 fieldset {
+  min-width: 0;
   display: grid;
   gap: 0.6rem;
   border: 1px solid var(--line);
@@ -275,13 +285,18 @@ legend {
   display: flex;
   gap: 0.5rem;
   align-items: center;
+  position: sticky;
+  bottom: -1rem;
+  padding: 0.6rem 0;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
 }
 .spacer {
   flex: 1;
 }
 @media (max-width: 40rem) {
   .two {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>
