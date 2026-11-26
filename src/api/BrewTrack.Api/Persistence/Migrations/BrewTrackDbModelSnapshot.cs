@@ -239,6 +239,10 @@ namespace BrewTrack.Api.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("status");
 
+                    b.Property<string>("Style")
+                        .HasColumnType("text")
+                        .HasColumnName("style");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -281,6 +285,10 @@ namespace BrewTrack.Api.Persistence.Migrations
                     b.Property<bool>("BrewByIsManual")
                         .HasColumnType("boolean")
                         .HasColumnName("brew_by_is_manual");
+
+                    b.Property<string>("Categories")
+                        .HasColumnType("text")
+                        .HasColumnName("categories");
 
                     b.Property<DateOnly?>("ConditionBy")
                         .HasColumnType("date")

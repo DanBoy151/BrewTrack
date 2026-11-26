@@ -80,6 +80,44 @@ describe('the competitions list', () => {
     expect(within(card).queryByText('Edited')).not.toBeInTheDocument()
   })
 
+  it('sets up categories with BJCP styles, a typed style, and saves them with the competition', async () => {
+    const { user } = await showPage()
+    await user.click(await screen.findByRole('button', { name: '＋ Add competition' }))
+    const dialog = screen.getByRole('dialog', { name: 'Add competition' })
+
+    await user.type(within(dialog).getByLabelText('Name'), 'Categorised')
+    await user.click(within(dialog).getByRole('button', { name: 'Add a category' }))
+    await user.type(within(dialog).getByLabelText('Name of category 1'), 'Pale Ales')
+    await user.selectOptions(within(dialog).getByLabelText('Add a BJCP style to Pale Ales'), '18B American Pale Ale')
+    await user.selectOptions(within(dialog).getByLabelText('Add every style in a BJCP category to Pale Ales'), '12')
+    await user.type(within(dialog).getByLabelText('Other style for Pale Ales'), 'House Pale{Enter}')
+
+    const chips = within(dialog).getByRole('list', { name: 'Styles in Pale Ales' })
+    expect(within(chips).getAllByRole('listitem').map((li) => li.textContent?.replace('×', '').trim())).toEqual([
+      '18B American Pale Ale', '12A British Golden Ale', '12B Australian Sparkling Ale', '12C English IPA', 'House Pale',
+    ])
+    await user.click(within(dialog).getByRole('button', { name: 'Remove 12B Australian Sparkling Ale from Pale Ales' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Add competition' }))
+
+    await waitFor(() => expect(writes()).toHaveLength(1))
+    expect(writes()[0].body).toMatchObject({
+      categories: [{ name: 'Pale Ales', styles: ['18B American Pale Ale', '12A British Golden Ale', '12C English IPA', 'House Pale'] }],
+    })
+  })
+
+  it('does not save a category without a name', async () => {
+    const { user } = await showPage()
+    await user.click(await screen.findByRole('button', { name: '＋ Add competition' }))
+    const dialog = screen.getByRole('dialog', { name: 'Add competition' })
+
+    await user.type(within(dialog).getByLabelText('Name'), 'Unnamed')
+    await user.click(within(dialog).getByRole('button', { name: 'Add a category' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Add competition' }))
+
+    expect(await screen.findByText('Give every category a name, or remove it.')).toBeInTheDocument()
+    expect(writes()).toHaveLength(0)
+  })
+
   it('does not save a competition without a name', async () => {
     const { user } = await showPage()
     await user.click(await screen.findByRole('button', { name: '＋ Add competition' }))
@@ -128,6 +166,31 @@ describe('the competitions list', () => {
 })
 
 describe('entries, results and the tally', () => {
+  it('offers only the categories and styles the competition set up when a beer is entered', async () => {
+    const comp = api.addCompetition('Set up', {
+      shippingDeadline: '2026-12-18',
+      categories: [{ name: 'Pale Ales', styles: ['18B American Pale Ale', '12C English IPA'] }, { name: 'Dark Beers', styles: ['20B American Stout'] }],
+    })
+    api.addBrew('Pale Ale')
+    const { user } = await showPage()
+    const card = await screen.findByRole('article', { name: 'Set up' })
+
+    await user.click(within(card).getByRole('button', { name: '＋ Enter a beer' }))
+    const entry = screen.getByRole('dialog', { name: 'Enter a beer' })
+    await user.selectOptions(await within(entry).findByLabelText('Beer'), 'Pale Ale')
+    expect(within(entry).queryByRole('textbox', { name: 'Category' })).not.toBeInTheDocument()
+    expect(within(within(entry).getByLabelText('Category')).getAllByRole('option').map((o) => o.textContent)).toEqual(['No category', 'Pale Ales', 'Dark Beers'])
+    expect(within(entry).queryByLabelText('Style')).not.toBeInTheDocument()
+
+    await user.selectOptions(within(entry).getByLabelText('Category'), 'Pale Ales')
+    expect(within(within(entry).getByLabelText('Style')).getAllByRole('option').map((o) => o.textContent)).toEqual(['No style', '18B American Pale Ale', '12C English IPA'])
+    await user.selectOptions(within(entry).getByLabelText('Style'), '12C English IPA')
+    await user.click(within(entry).getByRole('button', { name: 'Enter beer' }))
+
+    await waitFor(() => expect(within(card).getByText(/12C English IPA/)).toBeInTheDocument())
+    expect(writes()[0].body).toMatchObject({ competitionId: comp.id, category: 'Pale Ales', style: '12C English IPA' })
+  })
+
   it('enters a beer, records a medal, and the tally and Brewer of the Year update', async () => {
     const comp = api.addCompetition('Counted', { shippingDeadline: '2026-12-18', judgingDate: '2026-12-30' })
     api.addBrew('Pale Ale')

@@ -17,12 +17,12 @@ namespace BrewTrack.Api.Competitions;
 /// </summary>
 public sealed record CreateCompetitionCommand(
     string Name, string? Location, string? Website, decimal? EntryFee, string? FeeCurrency, int? MaxEntries, string? ShippingDetails,
-    string? EligibleStyles, DateOnly? EntryDeadline, DateOnly? JudgingDate, DateOnly? ShippingDeadline,
+    string? EligibleStyles, IReadOnlyList<CompetitionCategory>? Categories, DateOnly? EntryDeadline, DateOnly? JudgingDate, DateOnly? ShippingDeadline,
     DateOnly? ConditionBy, DateOnly? BrewBy, bool? CountsTowardBoty, string? Notes) : ICommand<CompetitionDto>;
 
 public sealed record UpdateCompetitionCommand(
     Guid Id, string Name, string? Location, string? Website, decimal? EntryFee, string? FeeCurrency, int? MaxEntries,
-    string? ShippingDetails, string? EligibleStyles, DateOnly? EntryDeadline, DateOnly? JudgingDate, DateOnly? ShippingDeadline,
+    string? ShippingDetails, string? EligibleStyles, IReadOnlyList<CompetitionCategory>? Categories, DateOnly? EntryDeadline, DateOnly? JudgingDate, DateOnly? ShippingDeadline,
     DateOnly? ConditionBy, DateOnly? BrewBy, bool? CountsTowardBoty, string? Notes, string Version) : ICommand<CompetitionDto>;
 
 public sealed record RetireCompetitionCommand(Guid Id, string Version) : ICommand<CompetitionDto>;
@@ -33,10 +33,10 @@ public sealed record RestoreCompetitionCommand(Guid Id, string Version) : IComma
 public sealed record ResetDeadlinesCommand(Guid Id, IReadOnlyList<string> Fields, string Version) : ICommand<CompetitionDto>;
 
 /// <summary>Enters a beer: either a brew, or a cached Brewfather batch that a brew is made from when there is none (V14).</summary>
-public sealed record CreateEntryCommand(Guid CompetitionId, Guid? BrewId, string? BfBatchId, string? Category, string? Status, string? Notes)
+public sealed record CreateEntryCommand(Guid CompetitionId, Guid? BrewId, string? BfBatchId, string? Category, string? Style, string? Status, string? Notes)
     : ICommand<EntryDto>;
 
-public sealed record UpdateEntryCommand(Guid Id, Guid CompetitionId, string? Category, string Status, string? Notes, string Version) : ICommand<EntryDto>;
+public sealed record UpdateEntryCommand(Guid Id, Guid CompetitionId, string? Category, string? Style, string Status, string? Notes, string Version) : ICommand<EntryDto>;
 
 /// <summary>Records the result and marks the entry judged. With nothing in it, the result is cleared and the entry goes back to entered.</summary>
 public sealed record RecordResultCommand(Guid Id, string? Medal, int? Placing, decimal? Score, string? ResultNotes, string Version) : ICommand<EntryDto>;
@@ -59,7 +59,7 @@ public static class CompetitionValidation
 
     public static Dictionary<string, string[]> Competition(
         string? name, string? location, string? website, decimal? entryFee, string? feeCurrency, int? maxEntries, string? shippingDetails,
-        string? eligibleStyles, string? notes)
+        string? eligibleStyles, IReadOnlyList<CompetitionCategory>? categories, string? notes)
     {
         var errors = new Dictionary<string, string[]>();
         if (string.IsNullOrWhiteSpace(name)) errors["name"] = ["Name is required."];
@@ -71,6 +71,7 @@ public static class CompetitionValidation
         if (maxEntries is < 1 or > 1000) errors["maxEntries"] = ["Must be from 1 to 1000."];
         if (shippingDetails is { Length: > MaxText }) errors["shippingDetails"] = [$"Must be {MaxText} characters or fewer."];
         if (eligibleStyles is { Length: > MaxText }) errors["eligibleStyles"] = [$"Must be {MaxText} characters or fewer."];
+        if (CompetitionCategories.Validate(categories) is { } categoryError) errors["categories"] = [categoryError];
         if (notes is { Length: > MaxText }) errors["notes"] = [$"Notes must be {MaxText} characters or fewer."];
         return errors;
     }
@@ -87,10 +88,11 @@ public static class CompetitionValidation
         return errors;
     }
 
-    public static Dictionary<string, string[]> Entry(string? category, string? status, string? notes, bool allowJudged)
+    public static Dictionary<string, string[]> Entry(string? category, string? style, string? status, string? notes, bool allowJudged)
     {
         var errors = new Dictionary<string, string[]>();
         if (category is { Length: > MaxName }) errors["category"] = [$"Category must be {MaxName} characters or fewer."];
+        if (style is { Length: > MaxName }) errors["style"] = [$"Style must be {MaxName} characters or fewer."];
         if (status is not null && !(status is EntryStatus.Planned or EntryStatus.Entered || (allowJudged && status == EntryStatus.Judged)))
             errors["status"] = ["Must be planned or entered. Record a result to mark an entry judged."];
         if (notes is { Length: > MaxText }) errors["notes"] = [$"Notes must be {MaxText} characters or fewer."];
@@ -117,11 +119,11 @@ public sealed class CompetitionValidators :
     IValidator<AddScoresheetCommand>, IValidator<RemoveScoresheetCommand>
 {
     public IReadOnlyDictionary<string, string[]> Validate(CreateCompetitionCommand c) =>
-        CompetitionValidation.Competition(c.Name, c.Location, c.Website, c.EntryFee, c.FeeCurrency, c.MaxEntries, c.ShippingDetails, c.EligibleStyles, c.Notes);
+        CompetitionValidation.Competition(c.Name, c.Location, c.Website, c.EntryFee, c.FeeCurrency, c.MaxEntries, c.ShippingDetails, c.EligibleStyles, c.Categories, c.Notes);
 
     public IReadOnlyDictionary<string, string[]> Validate(UpdateCompetitionCommand c) =>
         CompetitionValidation.Version(
-            CompetitionValidation.Competition(c.Name, c.Location, c.Website, c.EntryFee, c.FeeCurrency, c.MaxEntries, c.ShippingDetails, c.EligibleStyles, c.Notes),
+            CompetitionValidation.Competition(c.Name, c.Location, c.Website, c.EntryFee, c.FeeCurrency, c.MaxEntries, c.ShippingDetails, c.EligibleStyles, c.Categories, c.Notes),
             c.Version);
 
     public IReadOnlyDictionary<string, string[]> Validate(RetireCompetitionCommand c) => CompetitionValidation.Version(new(), c.Version);
@@ -138,13 +140,13 @@ public sealed class CompetitionValidators :
 
     public IReadOnlyDictionary<string, string[]> Validate(CreateEntryCommand c)
     {
-        var errors = CompetitionValidation.Entry(c.Category, c.Status, c.Notes, allowJudged: false);
+        var errors = CompetitionValidation.Entry(c.Category, c.Style, c.Status, c.Notes, allowJudged: false);
         if (c.BrewId is null == string.IsNullOrWhiteSpace(c.BfBatchId)) errors["brewId"] = ["Give either a brew or a Brewfather batch."];
         return errors;
     }
 
     public IReadOnlyDictionary<string, string[]> Validate(UpdateEntryCommand c) =>
-        CompetitionValidation.Version(CompetitionValidation.Entry(c.Category, c.Status, c.Notes, allowJudged: true), c.Version);
+        CompetitionValidation.Version(CompetitionValidation.Entry(c.Category, c.Style, c.Status, c.Notes, allowJudged: true), c.Version);
 
     public IReadOnlyDictionary<string, string[]> Validate(RecordResultCommand c) =>
         CompetitionValidation.Version(CompetitionValidation.Result(c.Medal, c.Placing, c.Score, c.ResultNotes), c.Version);
@@ -179,7 +181,7 @@ public sealed class CreateCompetitionHandler(BrewTrackDb db, CompetitionSupport 
         var at = RowJson.Micro(scope.At);
         var row = new CompetitionRow { Id = Guid.CreateVersion7(), CreatedAt = at, UpdatedAt = at };
         await CompetitionFields.ApplyAsync(row, support, command.Name, command.Location, command.Website, command.EntryFee, command.FeeCurrency,
-            command.MaxEntries, command.ShippingDetails, command.EligibleStyles, command.EntryDeadline, command.JudgingDate,
+            command.MaxEntries, command.ShippingDetails, command.EligibleStyles, command.Categories, command.EntryDeadline, command.JudgingDate,
             command.ShippingDeadline, command.ConditionBy, command.BrewBy, command.CountsTowardBoty, command.Notes, cancellationToken);
         db.Competitions.Add(row);
         scope.Record("competition", row.Id, AuditActions.Create, null, RowMapper<CompetitionRow>.ToJson(row));
@@ -196,7 +198,7 @@ public sealed class UpdateCompetitionHandler(BrewTrackDb db, CompetitionSupport 
         await support.CheckCompetitionVersionAsync(command.Version, row, cancellationToken);
         var before = RowMapper<CompetitionRow>.ToJson(row);
         await CompetitionFields.ApplyAsync(row, support, command.Name, command.Location, command.Website, command.EntryFee, command.FeeCurrency,
-            command.MaxEntries, command.ShippingDetails, command.EligibleStyles, command.EntryDeadline, command.JudgingDate,
+            command.MaxEntries, command.ShippingDetails, command.EligibleStyles, command.Categories, command.EntryDeadline, command.JudgingDate,
             command.ShippingDeadline, command.ConditionBy, command.BrewBy, command.CountsTowardBoty, command.Notes, cancellationToken);
         if (JsonNode.DeepEquals(before, RowMapper<CompetitionRow>.ToJson(row))) return await support.DtoAsync(row, cancellationToken);
 
@@ -212,7 +214,7 @@ internal static class CompetitionFields
 {
     public static async Task ApplyAsync(
         CompetitionRow row, CompetitionSupport support, string name, string? location, string? website, decimal? entryFee, string? feeCurrency,
-        int? maxEntries, string? shippingDetails, string? eligibleStyles, DateOnly? entryDeadline, DateOnly? judgingDate,
+        int? maxEntries, string? shippingDetails, string? eligibleStyles, IReadOnlyList<CompetitionCategory>? categories, DateOnly? entryDeadline, DateOnly? judgingDate,
         DateOnly? shippingDeadline, DateOnly? conditionBy, DateOnly? brewBy, bool? countsTowardBoty, string? notes, CancellationToken cancellationToken)
     {
         row.Name = name.Trim();
@@ -223,6 +225,7 @@ internal static class CompetitionFields
         row.MaxEntries = maxEntries;
         row.ShippingDetails = CompetitionValidation.Blank(shippingDetails);
         row.EligibleStyles = CompetitionValidation.Blank(eligibleStyles);
+        row.Categories = CompetitionCategories.Serialise(categories);
         row.EntryDeadline = entryDeadline;
         row.JudgingDate = judgingDate;
         row.ShippingDeadline = shippingDeadline;
@@ -321,6 +324,8 @@ public sealed class CreateEntryHandler(BrewTrackDb db, CompetitionSupport suppor
             (brew, _) = await fromBatch.EnsureAsync(command.BfBatchId!, scope, cancellationToken);
         }
 
+        CompetitionCategories.CheckEntry(competition, command.Category, command.Style);
+
         var at = RowJson.Micro(scope.At);
         var row = new CompetitionEntryRow
         {
@@ -328,6 +333,7 @@ public sealed class CreateEntryHandler(BrewTrackDb db, CompetitionSupport suppor
             CompetitionId = competition.Id,
             BrewId = brew.Id,
             Category = CompetitionValidation.Blank(command.Category),
+            Style = CompetitionValidation.Blank(command.Style),
             Status = command.Status ?? EntryStatus.Planned,
             Notes = CompetitionValidation.Blank(command.Notes),
             CreatedAt = at,
@@ -357,7 +363,8 @@ internal static class Warnings
         }
 
         var duplicate = siblings.FirstOrDefault(x => x.BrewId == brew.Id &&
-            string.Equals(x.Category ?? "", entry.Category ?? "", StringComparison.OrdinalIgnoreCase));
+            string.Equals(x.Category ?? "", entry.Category ?? "", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(x.Style ?? "", entry.Style ?? "", StringComparison.OrdinalIgnoreCase));
         if (duplicate is not null)
         {
             scope.Warn(new Warning("ENTRY_DUPLICATE",
@@ -383,8 +390,15 @@ public sealed class UpdateEntryHandler(BrewTrackDb db, CompetitionSupport suppor
             : await support.RequireActiveCompetitionAsync(command.CompetitionId, cancellationToken);
 
         var before = RowMapper<CompetitionEntryRow>.ToJson(row);
+        // Only an entry moved to another competition, category or style has to match what the competition has set up, so an old
+        // entry can still be edited (result, notes, status) after the competition changes its categories.
+        var category = CompetitionValidation.Blank(command.Category);
+        var style = CompetitionValidation.Blank(command.Style);
+        if (competition.Id != row.CompetitionId || category != row.Category || style != row.Style)
+            CompetitionCategories.CheckEntry(competition, category, style);
         row.CompetitionId = competition.Id;
-        row.Category = CompetitionValidation.Blank(command.Category);
+        row.Category = category;
+        row.Style = style;
         row.Notes = CompetitionValidation.Blank(command.Notes);
         // A judged entry stays judged. A result is recorded or cleared through RecordResult.
         if (row.Status != EntryStatus.Judged) row.Status = command.Status == EntryStatus.Judged ? row.Status : command.Status;

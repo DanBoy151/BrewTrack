@@ -18,7 +18,11 @@ const brews = ref<Brew[]>([])
 const batches = ref<Batch[]>([])
 const loadFailed = ref(false)
 const submitted = ref(false)
-const form = reactive({ source: 'brew' as 'brew' | 'batch', brewId: '', batchId: '', category: '', notes: '' })
+const form = reactive({ source: 'brew' as 'brew' | 'batch', brewId: '', batchId: '', category: '', style: '', notes: '' })
+
+/** The categories the competition set up. With none, the category is typed by hand. */
+const configured = computed(() => props.competition.categories ?? [])
+const styleOptions = computed(() => configured.value.find((x) => x.name === form.category)?.styles ?? [])
 
 onMounted(async () => {
   try {
@@ -45,6 +49,7 @@ async function save() {
     brewId: form.source === 'brew' ? form.brewId : null,
     bfBatchId: form.source === 'batch' ? form.batchId : null,
     category: form.category.trim() || null,
+    style: configured.value.length ? form.style || null : null,
     notes: form.notes.trim() || null,
   })
   if (result) emit('close')
@@ -78,7 +83,24 @@ async function save() {
           <span v-if="submitted && errors.beer" class="field-error">{{ errors.beer }}</span>
           <span class="muted">A brew is made from the batch so it can be tracked here.</span>
         </label>
-        <label>
+        <template v-if="configured.length">
+          <label>
+            Category
+            <select v-model="form.category" @change="form.style = ''">
+              <option value="">No category</option>
+              <option v-for="x in configured" :key="x.name" :value="x.name">{{ x.name }}</option>
+            </select>
+          </label>
+          <label v-if="form.category">
+            Style
+            <select v-model="form.style">
+              <option value="">No style</option>
+              <option v-for="s in styleOptions" :key="s" :value="s">{{ s }}</option>
+            </select>
+            <span v-if="styleOptions.length === 0" class="muted">This category has no styles set up.</span>
+          </label>
+        </template>
+        <label v-else>
           Category
           <input v-model="form.category" />
         </label>

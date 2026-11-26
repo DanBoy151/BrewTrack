@@ -1982,6 +1982,10 @@ export interface components {
             data: null | components["schemas"]["UndoResult"];
             warnings: components["schemas"]["Warning"][];
         };
+        CompetitionCategory: {
+            name: string;
+            styles: string[];
+        };
         CompetitionDto: {
             /** Format: uuid */
             id: string;
@@ -1995,6 +1999,7 @@ export interface components {
             maxEntries: null | number;
             shippingDetails: null | string;
             eligibleStyles: null | string;
+            categories: components["schemas"]["CompetitionCategory"][];
             /** Format: date */
             entryDeadline: null | string;
             /** Format: date */
@@ -2032,6 +2037,7 @@ export interface components {
             maxEntries: null | number;
             shippingDetails: null | string;
             eligibleStyles: null | string;
+            categories: null | components["schemas"]["CompetitionCategory"][];
             /** Format: date */
             entryDeadline: null | string;
             /** Format: date */
@@ -2064,6 +2070,7 @@ export interface components {
             maxEntries: null | number;
             shippingDetails: null | string;
             eligibleStyles: null | string;
+            categories: null | components["schemas"]["CompetitionCategory"][];
             /** Format: date */
             entryDeadline: null | string;
             /** Format: date */
@@ -2139,6 +2146,7 @@ export interface components {
             brewName: string;
             colour: null | string;
             category: null | string;
+            style: null | string;
             status: string;
             medal: null | string;
             /** Format: int32 */
@@ -2161,6 +2169,7 @@ export interface components {
             brewId: null | string;
             bfBatchId: null | string;
             category: null | string;
+            style: null | string;
             status: null | string;
             notes: null | string;
         };
@@ -2168,6 +2177,7 @@ export interface components {
             /** Format: uuid */
             competitionId: string;
             category: null | string;
+            style: null | string;
             status: string;
             notes: null | string;
             version: string;

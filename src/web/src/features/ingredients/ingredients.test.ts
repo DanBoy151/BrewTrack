@@ -280,7 +280,7 @@ describe('tracing a total to its batch lines', () => {
     await user.click(screen.getByRole('button', { name: 'Hops' }))
     await screen.findByText('Citra')
 
-    await user.click(screen.getByRole('button', { name: 'Batches for Citra' }))
+    await user.click(screen.getByRole('row', { name: /^Citra/ }))
 
     const list = await screen.findByRole('list', { name: 'Batch lines for Citra' })
     const items = within(list).getAllByRole('listitem')
@@ -291,9 +291,15 @@ describe('tracing a total to its batch lines', () => {
     expect(items[1]).toHaveTextContent('#120 Old Pale')
     expect(items[1]).toHaveTextContent('100 g')
     expect(items[1]).not.toHaveTextContent('as “')
-    expect(screen.getByRole('button', { name: 'Batches for Citra' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('row', { name: /^Citra/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByRole('button', { name: 'Batches for Citra' })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Batches for Citra' }))
+    await user.click(screen.getByRole('button', { name: 'Hide batches for Citra' }))
+    expect(screen.queryByRole('list', { name: 'Batch lines for Citra' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('row', { name: /^Citra/ }))
+    await screen.findByRole('list', { name: 'Batch lines for Citra' })
+    await user.click(screen.getByRole('row', { name: /^Citra/ }))
     expect(screen.queryByRole('list', { name: 'Batch lines for Citra' })).not.toBeInTheDocument()
   })
 
@@ -304,7 +310,7 @@ describe('tracing a total to its batch lines', () => {
     await user.click(screen.getByRole('button', { name: 'Hops' }))
     await screen.findByText('Citra')
 
-    await user.click(screen.getByRole('button', { name: 'Batches for Citra' }))
+    await user.click(screen.getByRole('row', { name: /^Citra/ }))
 
     const items = within(await screen.findByRole('list', { name: 'Batch lines for Citra' })).getAllByRole('listitem')
     expect(items[0]).toHaveTextContent('date edited')

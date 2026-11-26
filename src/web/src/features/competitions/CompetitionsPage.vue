@@ -130,7 +130,7 @@ function medalClass(medal: string | null | undefined): string {
               <li v-for="e in store.entriesOf(c.id)" :key="e.id">
                 <span class="swatch" :style="{ background: e.colour ?? 'var(--line)' }" aria-hidden="true" />
                 <span class="beer">
-                  {{ e.brewName }}<span v-if="e.category" class="muted"> · {{ e.category }}</span>
+                  {{ e.brewName }}<span v-if="e.category" class="muted"> · {{ e.category }}<template v-if="e.style"> · {{ e.style }}</template></span>
                 </span>
                 <span :class="medalClass(e.medal)">{{ e.medal ? MEDAL_LABEL[e.medal] : e.status === 'judged' ? 'Judged' : e.status === 'entered' ? 'Entered' : 'Planned' }}</span>
                 <span v-if="e.points" class="points">{{ e.points }} pt{{ e.points === 1 ? '' : 's' }}</span>

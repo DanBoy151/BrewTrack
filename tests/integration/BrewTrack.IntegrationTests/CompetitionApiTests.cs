@@ -197,6 +197,73 @@ public class CompetitionApiTests(PostgresFixture postgres) : KegApiTestBase(post
     }
 
     [Fact]
+    public async Task A_competition_with_categories_only_takes_entries_in_the_categories_and_styles_it_set_up()
+    {
+        var categories = new[]
+        {
+            new { name = "Pale Ales", styles = new[] { "18B American Pale Ale", "12C English IPA" } },
+            new { name = "Dark Beers", styles = new[] { "20B American Stout" } },
+        };
+        var created = await PostAsync("/api/competitions", new { name = "Categorised", shippingDeadline = "2026-12-18", categories });
+        created.Status.ShouldBe(HttpStatusCode.Created, created.Body.GetRawText());
+        created.Data.GetProperty("categories").GetArrayLength().ShouldBe(2);
+        created.Data.GetProperty("categories")[0].GetProperty("styles")[1].GetString().ShouldBe("12C English IPA");
+        var brew = await CreateBrewAsync("Pale Ale");
+
+        var entered = await PostAsync("/api/competition-entries",
+            new { competitionId = created.Id, brewId = brew.Id, category = "pale ales", style = "12C English IPA" });
+        entered.Status.ShouldBe(HttpStatusCode.Created, entered.Body.GetRawText());
+        entered.Data.GetProperty("style").GetString().ShouldBe("12C English IPA");
+
+        var wrongCategory = await PostAsync("/api/competition-entries", new { competitionId = created.Id, brewId = brew.Id, category = "Sours" });
+        wrongCategory.Status.ShouldBe(HttpStatusCode.BadRequest);
+        wrongCategory.Body.GetProperty("errors").TryGetProperty("category", out _).ShouldBeTrue();
+        var wrongStyle = await PostAsync("/api/competition-entries",
+            new { competitionId = created.Id, brewId = brew.Id, category = "Dark Beers", style = "12C English IPA" });
+        wrongStyle.Status.ShouldBe(HttpStatusCode.BadRequest);
+        wrongStyle.Body.GetProperty("errors").TryGetProperty("style", out _).ShouldBeTrue();
+
+        // A competition without categories still takes free text.
+        var free = await CreateCompetitionAsync("Free text");
+        (await EnterAsync(free, brew, "Anything")).Status.ShouldBe(HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task Categories_are_cleaned_and_an_entry_can_still_be_judged_after_its_category_is_removed()
+    {
+        var created = await PostAsync("/api/competitions", new
+        {
+            name = "Cleaned", shippingDeadline = "2026-12-18",
+            categories = new[] { new { name = " Lagers ", styles = new[] { " 5D German Pils ", "5d german pils", "" } } },
+        });
+        created.Status.ShouldBe(HttpStatusCode.Created, created.Body.GetRawText());
+        var stored = created.Data.GetProperty("categories");
+        stored.GetArrayLength().ShouldBe(1);
+        stored[0].GetProperty("name").GetString().ShouldBe("Lagers");
+        stored[0].GetProperty("styles").GetArrayLength().ShouldBe(1);
+
+        var brew = await CreateBrewAsync("Pils");
+        var entry = await PostAsync("/api/competition-entries", new { competitionId = created.Id, brewId = brew.Id, category = "Lagers", style = "5D German Pils" });
+        entry.Status.ShouldBe(HttpStatusCode.Created, entry.Body.GetRawText());
+
+        var changed = await SendAsync(HttpMethod.Put, $"/api/competitions/{created.Id}", new
+        {
+            name = "Cleaned", shippingDeadline = "2026-12-18", categories = new[] { new { name = "Ales", styles = new[] { "18B American Pale Ale" } } },
+            version = created.Version,
+        });
+        changed.Status.ShouldBe(HttpStatusCode.OK, changed.Body.GetRawText());
+
+        (await ResultAsync(entry, "gold")).Status.ShouldBe(HttpStatusCode.OK);
+        var twice = await PostAsync("/api/competitions", new
+        {
+            name = "Twice", categories = new[] { new { name = "Lagers", styles = Array.Empty<string>() }, new { name = "lagers", styles = Array.Empty<string>() } },
+        });
+        twice.Status.ShouldBe(HttpStatusCode.BadRequest);
+        var blank = await PostAsync("/api/competitions", new { name = "Blank", categories = new[] { new { name = " ", styles = Array.Empty<string>() } } });
+        blank.Status.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Entering_a_cached_batch_creates_a_brew_once_and_undo_removes_both()
     {
         (await PostAsync("/api/integrations/brewfather/refresh?wait=true")).Status.ShouldBe(HttpStatusCode.OK);

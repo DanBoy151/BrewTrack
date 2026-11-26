@@ -31,7 +31,7 @@ public static class CompetitionEndpoints
                 CompetitionRequest b, [FromHeader(Name = CommandIdHeader)] Guid? commandId, CommandExecutor executor, CancellationToken ct) =>
                 TypedResults.Created("/api/competitions", await executor.ExecuteAsync<CreateCompetitionCommand, CompetitionDto>(
                     new CreateCompetitionCommand(b.Name, b.Location, b.Website, b.EntryFee, b.FeeCurrency, b.MaxEntries, b.ShippingDetails,
-                        b.EligibleStyles, b.EntryDeadline, b.JudgingDate, b.ShippingDeadline, b.ConditionBy, b.BrewBy, b.CountsTowardBoty, b.Notes),
+                        b.EligibleStyles, b.Categories, b.EntryDeadline, b.JudgingDate, b.ShippingDeadline, b.ConditionBy, b.BrewBy, b.CountsTowardBoty, b.Notes),
                     commandId, ct)))
             .WithName("competitions_create")
             .ProducesProblem(StatusCodes.Status400BadRequest);
@@ -45,7 +45,7 @@ public static class CompetitionEndpoints
                 Guid id, CompetitionUpdateRequest b, [FromHeader(Name = CommandIdHeader)] Guid? commandId, CommandExecutor executor, CancellationToken ct) =>
                 TypedResults.Ok(await executor.ExecuteAsync<UpdateCompetitionCommand, CompetitionDto>(
                     new UpdateCompetitionCommand(id, b.Name, b.Location, b.Website, b.EntryFee, b.FeeCurrency, b.MaxEntries, b.ShippingDetails,
-                        b.EligibleStyles, b.EntryDeadline, b.JudgingDate, b.ShippingDeadline, b.ConditionBy, b.BrewBy, b.CountsTowardBoty, b.Notes, b.Version),
+                        b.EligibleStyles, b.Categories, b.EntryDeadline, b.JudgingDate, b.ShippingDeadline, b.ConditionBy, b.BrewBy, b.CountsTowardBoty, b.Notes, b.Version),
                     commandId, ct)))
             .WithName("competitions_update")
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -84,7 +84,7 @@ public static class CompetitionEndpoints
         api.MapPost("/competition-entries", async (
                 EntryRequest b, [FromHeader(Name = CommandIdHeader)] Guid? commandId, CommandExecutor executor, CancellationToken ct) =>
                 TypedResults.Created("/api/competition-entries", await executor.ExecuteAsync<CreateEntryCommand, EntryDto>(
-                    new CreateEntryCommand(b.CompetitionId, b.BrewId, b.BfBatchId, b.Category, b.Status, b.Notes), commandId, ct)))
+                    new CreateEntryCommand(b.CompetitionId, b.BrewId, b.BfBatchId, b.Category, b.Style, b.Status, b.Notes), commandId, ct)))
             .WithName("competition_entries_create")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -98,7 +98,7 @@ public static class CompetitionEndpoints
         api.MapPut("/competition-entries/{id:guid}", async (
                 Guid id, EntryUpdateRequest b, [FromHeader(Name = CommandIdHeader)] Guid? commandId, CommandExecutor executor, CancellationToken ct) =>
                 TypedResults.Ok(await executor.ExecuteAsync<UpdateEntryCommand, EntryDto>(
-                    new UpdateEntryCommand(id, b.CompetitionId, b.Category, b.Status, b.Notes, b.Version), commandId, ct)))
+                    new UpdateEntryCommand(id, b.CompetitionId, b.Category, b.Style, b.Status, b.Notes, b.Version), commandId, ct)))
             .WithName("competition_entries_update")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)

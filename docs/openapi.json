@@ -8669,6 +8669,25 @@
         },
         "additionalProperties": false
       },
+      "CompetitionCategory": {
+        "required": [
+          "name",
+          "styles"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "styles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "CompetitionDto": {
         "required": [
           "id",
@@ -8680,6 +8699,7 @@
           "maxEntries",
           "shippingDetails",
           "eligibleStyles",
+          "categories",
           "entryDeadline",
           "judgingDate",
           "shippingDeadline",
@@ -8748,6 +8768,12 @@
               "null",
               "string"
             ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompetitionCategory"
+            }
           },
           "entryDeadline": {
             "type": [
@@ -8844,6 +8870,7 @@
           "maxEntries",
           "shippingDetails",
           "eligibleStyles",
+          "categories",
           "entryDeadline",
           "judgingDate",
           "shippingDeadline",
@@ -8900,6 +8927,15 @@
               "null",
               "string"
             ]
+          },
+          "categories": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CompetitionCategory"
+            }
           },
           "entryDeadline": {
             "type": [
@@ -8990,6 +9026,7 @@
           "maxEntries",
           "shippingDetails",
           "eligibleStyles",
+          "categories",
           "entryDeadline",
           "judgingDate",
           "shippingDeadline",
@@ -9047,6 +9084,15 @@
               "null",
               "string"
             ]
+          },
+          "categories": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CompetitionCategory"
+            }
           },
           "entryDeadline": {
             "type": [
@@ -9290,6 +9336,7 @@
           "brewName",
           "colour",
           "category",
+          "style",
           "status",
           "medal",
           "placing",
@@ -9335,6 +9382,12 @@
             ]
           },
           "category": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "style": {
             "type": [
               "null",
               "string"
@@ -9404,6 +9457,7 @@
           "brewId",
           "bfBatchId",
           "category",
+          "style",
           "status",
           "notes"
         ],
@@ -9432,6 +9486,12 @@
               "string"
             ]
           },
+          "style": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "status": {
             "type": [
               "null",
@@ -9451,6 +9511,7 @@
         "required": [
           "competitionId",
           "category",
+          "style",
           "status",
           "notes",
           "version"
@@ -9462,6 +9523,12 @@
             "format": "uuid"
           },
           "category": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "style": {
             "type": [
               "null",
               "string"

@@ -39,6 +39,7 @@ export interface CompetitionFields {
   maxEntries?: number | null
   shippingDetails?: string | null
   eligibleStyles?: string | null
+  categories?: { name: string; styles: string[] }[] | null
   entryDeadline?: IsoDate | null
   judgingDate?: IsoDate | null
   shippingDeadline?: IsoDate | null
@@ -53,6 +54,7 @@ export interface EntryFields {
   brewId?: string | null
   bfBatchId?: string | null
   category?: string | null
+  style?: string | null
   status?: 'planned' | 'entered' | null
   notes?: string | null
 }
@@ -65,10 +67,10 @@ export interface ResultFields {
 }
 
 const COMPETITION_KEYS = [
-  'location', 'website', 'entryFee', 'feeCurrency', 'maxEntries', 'shippingDetails', 'eligibleStyles', 'entryDeadline', 'judgingDate',
+  'location', 'website', 'entryFee', 'feeCurrency', 'maxEntries', 'shippingDetails', 'eligibleStyles', 'categories', 'entryDeadline', 'judgingDate',
   'shippingDeadline', 'conditionBy', 'brewBy', 'countsTowardBoty', 'notes',
 ] as const
-const ENTRY_KEYS = ['brewId', 'bfBatchId', 'category', 'status', 'notes'] as const
+const ENTRY_KEYS = ['brewId', 'bfBatchId', 'category', 'style', 'status', 'notes'] as const
 const RESULT_KEYS = ['medal', 'placing', 'score', 'resultNotes'] as const
 
 /** Narrows the calendar's untyped deadline list. */
