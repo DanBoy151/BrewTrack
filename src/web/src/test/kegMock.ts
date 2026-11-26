@@ -191,6 +191,15 @@ export function mockKegApi(today: IsoDate = '2026-11-18'): KegMock {
     return open && tap ? { tapId: tap.id, tapName: tap.name, fillId: open.kegFillId } : null
   }
 
+  /** The live fill covering this week, as the API reports it on a grid row whatever weeks are in view. */
+  const currentOf = (kegId: string) => {
+    const monday = mondayOf(state.today)
+    const [fill] = state.fills
+      .filter((f) => f.kegId === kegId && f.status !== 'emptied' && f.filledWeek <= monday && (!f.emptiedWeek && !f.expectedEmptyWeek ? true : monday <= (f.emptiedWeek ?? f.expectedEmptyWeek ?? monday)))
+      .sort((a, b) => b.filledWeek.localeCompare(a.filledWeek))
+    return fill ? { fillId: fill.id, beer: fill.beer, colour: fill.colour ?? null, filledWeek: fill.filledWeek } : null
+  }
+
   const boardTap = (tap: Tap): BoardTap => {
     const open = state.assignments.find((a) => a.tapId === tap.id && !a.toAt)
     const fill = open && state.fills.find((f) => f.id === open.kegFillId)
@@ -229,6 +238,7 @@ export function mockKegApi(today: IsoDate = '2026-11-18'): KegMock {
             keg: clone(keg),
             loan: loan ? { id: loan.id, borrower: loan.borrower, dateOut: loan.dateOut, expectedReturn: loan.expectedReturn, overdue: loan.overdue } : null,
             onTap: onTapOf(keg.id),
+            current: currentOf(keg.id),
             cells,
           } as GridRow
         })

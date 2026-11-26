@@ -29,7 +29,9 @@ public sealed class KegReader(BrewTrackDb db, BrewSupport brews, KegSupport supp
         }).ToList();
 
         var kegs = await db.Kegs.AsNoTracking().OrderBy(x => x.SortOrder).ThenBy(x => x.CreatedAt).ToListAsync(cancellationToken);
-        var fillRows = await db.KegFills.AsNoTracking().Where(x => x.FilledWeek <= last).ToListAsync(cancellationToken);
+        // Fills up to the later of the window's end and this week, so each row can also report what is in the keg now.
+        var horizon = last > monday ? last : monday;
+        var fillRows = await db.KegFills.AsNoTracking().Where(x => x.FilledWeek <= horizon).ToListAsync(cancellationToken);
         var beers = await support.BeersAsync(fillRows, cancellationToken);
         var loans = await db.KegLoans.AsNoTracking().Where(x => x.ReturnedOn == null).ToDictionaryAsync(x => x.KegId, cancellationToken);
         var onTap = await OnTapByKegAsync(cancellationToken);
@@ -47,11 +49,16 @@ public sealed class KegReader(BrewTrackDb db, BrewSupport brews, KegSupport supp
                 c.FillId, c.FillId is { } id ? beers[id].Beer : null, c.FillId is { } id2 ? beers[id2].Colour : null, c.Overlap)).ToList();
             loans.TryGetValue(keg.Id, out var loan);
             onTap.TryGetValue(keg.Id, out var tap);
+            // What is in the keg now: the live (not emptied) fill covering this week, the most recent if two do.
+            var current = mine.Where(f => f.Status != FillStatus.Emptied && KegRules.SpanOf(f).Covers(monday))
+                .OrderByDescending(f => f.FilledWeek).ThenByDescending(f => f.CreatedAt).FirstOrDefault();
             rows.Add(new GridRowDto(
                 KegDto.From(keg),
                 loan is null ? null : new GridLoanDto(loan.Id, loan.Borrower, loan.DateOut, loan.ExpectedReturn,
                     KegRules.IsOverdue(loan.ExpectedReturn, loan.ReturnedOn, today)),
-                tap, cellDtos));
+                tap,
+                current is null ? null : new GridCurrentDto(current.Id, beers[current.Id].Beer, beers[current.Id].Colour, current.FilledWeek),
+                cellDtos));
         }
         return new KegGridResponse(from, weeks, rows);
     }

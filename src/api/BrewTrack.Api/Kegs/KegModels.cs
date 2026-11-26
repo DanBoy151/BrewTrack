@@ -43,7 +43,10 @@ public sealed record GridCellDto(DateOnly WeekStart, string State, Guid? FillId,
 
 public sealed record GridLoanDto(Guid Id, string Borrower, DateOnly DateOut, DateOnly ExpectedReturn, bool Overdue);
 
-public sealed record GridRowDto(KegDto Keg, GridLoanDto? Loan, OnTapDto? OnTap, IReadOnlyList<GridCellDto> Cells);
+/// <summary>The fill in a keg this week, whatever weeks the grid is showing, so a row can say what is in the keg at a glance.</summary>
+public sealed record GridCurrentDto(Guid FillId, string Beer, string? Colour, DateOnly FilledWeek);
+
+public sealed record GridRowDto(KegDto Keg, GridLoanDto? Loan, OnTapDto? OnTap, GridCurrentDto? Current, IReadOnlyList<GridCellDto> Cells);
 
 /// <summary>A fill expected to run out soon. <c>Late</c> means its expected week has passed and it is not marked emptied.</summary>
 public sealed record EmptySoonDto(KegFillDto Fill, string KegName, DateOnly LastWeek, bool Late, OnTapDto? OnTap);
