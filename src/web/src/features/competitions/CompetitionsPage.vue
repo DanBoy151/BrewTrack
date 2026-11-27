@@ -15,6 +15,14 @@ const editing = ref<Competition | null>(null)
 const adding = ref(false)
 const entering = ref<Competition | null>(null)
 const resulting = ref<CompetitionEntry | null>(null)
+/** The competitions whose categories and styles are showing. They start folded away so a card stays short. */
+const showCategories = ref(new Set<string>())
+
+function toggleCategories(id: string) {
+  const next = new Set(showCategories.value)
+  if (!next.delete(id)) next.add(id)
+  showCategories.value = next
+}
 
 onMounted(() => void store.load())
 
@@ -120,6 +128,27 @@ function medalClass(medal: string | null | undefined): string {
               Reset to proposed
             </button>
           </p>
+
+          <div v-if="c.categories?.length" class="cats">
+            <button
+              type="button"
+              class="link cats-toggle"
+              :aria-expanded="showCategories.has(c.id)"
+              :aria-controls="`cats-${c.id}`"
+              @click="toggleCategories(c.id)"
+            >
+              {{ showCategories.has(c.id) ? '▾' : '▸' }} Categories and styles ({{ c.categories.length }})
+            </button>
+            <div v-if="showCategories.has(c.id)" :id="`cats-${c.id}`" class="cats-body" role="region" :aria-label="`Categories and styles for ${c.name}`">
+              <section v-for="cat in c.categories" :key="cat.name" class="cat">
+                <h4>{{ cat.name }}</h4>
+                <ul v-if="cat.styles.length">
+                  <li v-for="style in cat.styles" :key="style">{{ style }}</li>
+                </ul>
+                <p v-else class="muted">No styles set up.</p>
+              </section>
+            </div>
+          </div>
 
           <section class="entries" :aria-label="`Entries in ${c.name}`">
             <h3>
@@ -419,5 +448,39 @@ h3 {
   .layout {
     grid-template-columns: 1fr;
   }
+}
+
+.cats {
+  display: grid;
+  gap: 0.4rem;
+}
+.cats-toggle {
+  justify-self: start;
+  text-decoration: none;
+  font-weight: 600;
+}
+.cats-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.5rem;
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface-2);
+}
+.cat h4 {
+  margin: 0 0 0.2rem;
+  font-size: 0.95rem;
+}
+.cat ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+}
+.cat p {
+  margin: 0;
+  font-size: 0.85rem;
 }
 </style>
