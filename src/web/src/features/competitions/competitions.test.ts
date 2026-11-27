@@ -126,6 +126,33 @@ describe('the competitions list', () => {
     expect(writes()).toHaveLength(0)
   })
 
+  it('shows the categories and styles from a competition card without editing, folded away until asked for', async () => {
+    api.addCompetition('Plain', { shippingDeadline: '2026-12-18' })
+    api.addCompetition('Set up', {
+      shippingDeadline: '2026-12-18',
+      categories: [{ name: 'Pale Ales', styles: ['18B American Pale Ale', '12C English IPA'] }, { name: 'Dark Beers', styles: [] }],
+    })
+    const { user } = await showPage()
+    const plain = await screen.findByRole('article', { name: 'Plain' })
+    const card = await screen.findByRole('article', { name: 'Set up' })
+    expect(within(plain).queryByRole('button', { name: /Categories and styles/ })).not.toBeInTheDocument()
+    expect(within(card).queryByText('18B American Pale Ale')).not.toBeInTheDocument()
+
+    const toggle = within(card).getByRole('button', { name: /Categories and styles \(2\)/ })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await user.click(toggle)
+
+    const region = within(card).getByRole('region', { name: 'Categories and styles for Set up' })
+    expect(within(region).getByRole('heading', { name: 'Pale Ales' })).toBeInTheDocument()
+    expect(within(region).getByText('12C English IPA')).toBeInTheDocument()
+    expect(within(region).getByText('No styles set up.')).toBeInTheDocument()
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(writes()).toHaveLength(0)
+
+    await user.click(toggle)
+    expect(within(card).queryByRole('region', { name: 'Categories and styles for Set up' })).not.toBeInTheDocument()
+  })
+
   it('does not save a competition without a name', async () => {
     const { user } = await showPage()
     await user.click(await screen.findByRole('button', { name: '＋ Add competition' }))
