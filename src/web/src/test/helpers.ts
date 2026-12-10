@@ -19,6 +19,7 @@ export const defaultSettings: Settings = {
   'competition.brew_lead_weeks': 3,
   'competition.boty_points': { gold: 3, silver: 2, bronze: 1 },
   'notifications.lead_days': 7,
+  'planning.order_lead_weeks': 2,
 }
 
 export interface ProviderFixture {

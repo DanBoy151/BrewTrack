@@ -79,7 +79,7 @@ public static class BrewfatherNormaliser
 
     public static NormalisedInventoryItem InventoryItem(string type, JsonElement raw) => new(
         type, Text(raw, "_id") ?? throw new FormatException("An inventory item has no _id."), Text(raw, "name") ?? "Unnamed",
-        Number(raw, "inventory") ?? Number(raw, "amount"),
+        Number(raw, "inventory"),   // not "amount", which is a default recipe quantity rather than stock
         type switch { "fermentables" => "kg", "hops" => "g", _ => Text(raw, "unit") ?? Text(raw, "inventoryUnit") ?? (type == "yeasts" ? "pkg" : null) });
 
     // ---- Ingredients --------------------------------------------------------------------------------------------

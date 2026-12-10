@@ -50,7 +50,7 @@ public class DatabaseTests(PostgresFixture postgres) : ApiTestBase(postgres)
         settings.EnumerateObject().Select(p => p.Name).Order().ShouldBe(
         [
             "calendar.default_duration_weeks", "calendar.default_range", "competition.boty_points",
-            "competition.brew_lead_weeks", "competition.condition_lead_weeks", "notifications.lead_days",
+            "competition.brew_lead_weeks", "competition.condition_lead_weeks", "notifications.lead_days", "planning.order_lead_weeks",
             "sync.interval_minutes", "time.zone", "ui.theme", "units.system",
         ]);
         settings.GetProperty("units.system").GetString().ShouldBe("metric");

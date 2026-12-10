@@ -69,6 +69,7 @@ onUnmounted(() => {
       <RouterLink to="/taps">Taps</RouterLink>
       <RouterLink to="/competitions">Competitions</RouterLink>
       <RouterLink to="/ingredients">Ingredient Usage</RouterLink>
+      <RouterLink to="/planner">Order Planner</RouterLink>
       <RouterLink to="/batches">Brewfather</RouterLink>
       <RouterLink to="/notifications" aria-label="Reminders">Reminders<span v-if="notifications.upcomingCount > 0" class="count">{{ notifications.upcomingCount }}</span></RouterLink>
       <RouterLink to="/settings">Settings</RouterLink>
@@ -97,7 +98,7 @@ onUnmounted(() => {
   z-index: var(--z-topbar);
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 0.75rem;
   padding: 0.6rem 1rem;
   padding-top: calc(0.6rem + env(safe-area-inset-top));
   background: var(--surface);
@@ -120,13 +121,13 @@ onUnmounted(() => {
 }
 nav {
   display: flex;
-  gap: 0.35rem;
+  gap: 0.15rem;
   flex: 1;
 }
 nav a {
   color: var(--muted);
   text-decoration: none;
-  padding: 0.25rem 0.6rem;
+  padding: 0.25rem 0.45rem;
   border-radius: 0.4rem;
   white-space: nowrap;
 }
@@ -157,8 +158,15 @@ main {
 main.wide {
   max-width: none;
 }
+/* A tablet held sideways, or a small laptop: the links stay in the bar, a little smaller so they all fit. */
+@media (max-width: 80rem) {
+  nav a {
+    font-size: 0.9rem;
+    padding-inline: 0.35rem;
+  }
+}
 /* Narrower screens: the links collapse into a menu that drops down from the bar and fits the screen, scrolling inside itself if it must. */
-@media (max-width: 64rem) {
+@media (max-width: 70rem) {
   .topbar {
     gap: 0.5rem;
     padding-inline: 0.75rem;

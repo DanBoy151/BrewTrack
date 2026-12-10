@@ -28,6 +28,7 @@ public sealed class SettingsCatalog
             new SettingDefinition("competition.boty_points",
                 () => new JsonObject { ["gold"] = 3, ["silver"] = 2, ["bronze"] = 1 }, BotyPoints),
             Def("notifications.lead_days", 7, IntBetween(0, 60)),
+            Def("planning.order_lead_weeks", 2, IntBetween(0, 26)),
         };
         _definitions = list.ToDictionary(d => d.Key);
     }

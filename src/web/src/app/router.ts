@@ -23,6 +23,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()) {
       { path: '/batches', name: 'batches', component: () => import('../features/brewfather/BatchesPage.vue'), meta: { wide: true } },
       { path: '/competitions', name: 'competitions', component: () => import('../features/competitions/CompetitionsPage.vue'), meta: { wide: true } },
       { path: '/ingredients', name: 'ingredients', component: () => import('../features/ingredients/IngredientsPage.vue'), meta: { wide: true } },
+      { path: '/planner', name: 'planner', component: () => import('../features/planner/PlannerPage.vue'), meta: { wide: true } },
       { path: '/notifications', name: 'notifications', component: () => import('../features/competitions/NotificationsPage.vue') },
       { path: '/settings', name: 'settings', component: () => import('../features/settings/SettingsPage.vue') },
       { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('./NotFoundPage.vue') },

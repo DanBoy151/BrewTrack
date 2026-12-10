@@ -33,6 +33,7 @@ public class SettingsTests
         Default("competition.condition_lead_weeks").ShouldBe("3");
         Default("competition.brew_lead_weeks").ShouldBe("3");
         Default("notifications.lead_days").ShouldBe("7");
+        Default("planning.order_lead_weeks").ShouldBe("2");
         Default("competition.boty_points").ShouldBe("{\"gold\":3,\"silver\":2,\"bronze\":1}");
     }
 
