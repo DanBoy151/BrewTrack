@@ -94,7 +94,7 @@ Each stage is one pull request, and the app is usable after each.
 | 1. Home | Merged |
 | 2. Brew calendar and Kegs | Merged |
 | 3. Taps and Competitions | Merged |
-| 4. Order planner, Brewfather, Ingredient usage | Built on `ui-stage-4-planner-brewfather-ingredients` |
-| 5 | Not started |
+| 4. Order planner, Brewfather, Ingredient usage | Merged |
+| 5. Reminders, Settings, finish | Built on `ui-stage-5-finish` |
 
 Found in stage 0: on touch screens the menu button on a 1 or 2 week brew block could take a tap meant for the middle of the block (already so on phones). On those short blocks it now sits at the edge.

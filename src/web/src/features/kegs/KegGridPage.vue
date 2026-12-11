@@ -247,7 +247,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         <span class="label" data-testid="range-label" aria-live="polite">{{ rangeLabel }}</span>
       </div>
       <SegmentedControl v-model="weekCount" label="Range" :options="rangeOptions" />
-      <SegmentedControl v-model="filter" label="Show" :options="KEG_FILTERS" />
+      <SegmentedControl v-if="hasKegs" v-model="filter" label="Show" :options="KEG_FILTERS" />
       <label class="check"><input type="checkbox" :checked="store.showRetired" @change="store.setShowRetired(($event.target as HTMLInputElement).checked)" /> Show retired</label>
       <UndoBar class="undo" :can-undo="store.canUndo" :can-redo="store.canRedo" @undo="store.undo()" @redo="store.redo()" @history="historyOpen = true" />
     </div>

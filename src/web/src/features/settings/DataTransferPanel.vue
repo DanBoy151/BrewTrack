@@ -155,7 +155,18 @@ async function confirmImport() {
 <style scoped>
 .transfer {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
+  align-content: start;
+  min-width: 0;
+  overflow-x: auto;
+}
+.transfer h2,
+.transfer p {
+  margin: 0;
+}
+.transfer h2 {
+  font-size: 1.05rem;
 }
 .actions {
   display: flex;

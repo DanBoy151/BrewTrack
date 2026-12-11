@@ -1,6 +1,5 @@
 import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
 
-/** Routes grow with each stage: competitions, ingredients and the dashboard arrive later. */
 export function createAppRouter(history: RouterHistory = createWebHistory()) {
   return createRouter({
     history,
@@ -24,8 +23,8 @@ export function createAppRouter(history: RouterHistory = createWebHistory()) {
       { path: '/competitions', name: 'competitions', component: () => import('../features/competitions/CompetitionsPage.vue'), meta: { wide: true } },
       { path: '/ingredients', name: 'ingredients', component: () => import('../features/ingredients/IngredientsPage.vue'), meta: { wide: true } },
       { path: '/planner', name: 'planner', component: () => import('../features/planner/PlannerPage.vue'), meta: { wide: true } },
-      { path: '/notifications', name: 'notifications', component: () => import('../features/competitions/NotificationsPage.vue') },
-      { path: '/settings', name: 'settings', component: () => import('../features/settings/SettingsPage.vue') },
+      { path: '/notifications', name: 'notifications', component: () => import('../features/competitions/NotificationsPage.vue'), meta: { wide: true } },
+      { path: '/settings', name: 'settings', component: () => import('../features/settings/SettingsPage.vue'), meta: { wide: true } },
       { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('./NotFoundPage.vue') },
     ],
   })

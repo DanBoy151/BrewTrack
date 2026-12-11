@@ -4,7 +4,7 @@ A self-hosted web app for running a home brewery: a brew planning calendar, keg 
 
 > **No login.** BrewTrack has no authentication, so it must stay on your home network. Never port-forward it. See [docker-compose.yml](docker-compose.yml) for how to expose it to your own devices safely.
 
-**Status:** stages 0 to 3 of the [implementation plan](docs/BrewTrack%20-%20Implementation%20Plan.md) are built. You can plan brews on a weekly grid with drag and drop, keep a keg grid with fills and loans, run a tap board with a queue per tap, keep a read-only copy of your Brewfather batches and recipes with your own edits over it, undo mistakes and export your data, on desktop and tablet. The order planner compares the ingredients your upcoming brews need with your Brewfather inventory. Competitions and the ingredient dashboard arrive next. See the [release notes](docs/Release%20Notes.md).
+**Status:** stages 0 to 6 of the [implementation plan](docs/BrewTrack%20-%20Implementation%20Plan.md) are built. You can plan brews on a weekly grid with drag and drop, keep a keg grid with fills and loans, run a tap board with a queue per tap, track competitions and Brewer of the Year, see which ingredients you have used, keep a read-only copy of your Brewfather batches and recipes with your own edits over it, undo mistakes and export your data, on desktop, tablet and phone. The order planner compares the ingredients your upcoming brews need with your Brewfather inventory. See the [release notes](docs/Release%20Notes.md).
 
 ## Brewfather
 
