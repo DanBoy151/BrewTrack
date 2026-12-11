@@ -33,7 +33,7 @@ The theme switch moves to the sidebar foot (and the More sheet on phones). The r
 |------|------------------------------------------|
 | Summary tiles | Tap board, calendar, keg loans, competition deadlines |
 | Fermenter timeline | Calendar brews and fermenters; readings from the batch linked to each brew |
-| Taps | Tap board; fill level is remaining volume over keg volume (unknown shows no level) |
+| Taps | Tap board and kegs due to run out. A fill level shows only once a scale reports the amount left (the KegKing adapter, a later phase) |
 | Needs attention | Overdue loan, keg empty soon, reading 7 or more days old, empty tap with a queue |
 | Competitions | Brewer of the Year and deadlines |
 
@@ -48,7 +48,7 @@ The theme switch moves to the sidebar foot (and the More sheet on phones). The r
 |--------|-----------------|---------------|
 | Brew calendar | Header and single toolbar; taller rows; deadline row; unscheduled brews in a side panel on desktop | Side panel replaces the toggled tray (tray stays on narrow screens) |
 | Kegs | Summary tiles; clearer bars; status chips beside each keg | Filter: All, On tap, Full, Empty, Loaned |
-| Taps | Cards with a keg glass; one main button, the rest under "⋯"; keg tray on the right | Take off and History move into the menu |
+| Taps | Cards with the beer colour (a keg glass once a scale reports levels); one main button, the rest under "⋯"; keg tray on the right | Take off and History move into the menu |
 | Competitions | Dates as a five-step strip; entries as rows; tally and Brewer of the Year on the right | Strip marks dates done and next |
 | Order planner | Summary tiles; brews on the left, ingredients on the right | Tiles count short, to check, enough |
 | Brewfather | Filter chips; list with the batch detail beside it | Detail sits beside the list on wide screens |
@@ -91,6 +91,7 @@ Each stage is one pull request, and the app is usable after each.
 | Stage | State |
 |-------|-------|
 | 0. Shell and shared parts | Built on `ui-stage-0-shell` |
-| 1 to 5 | Not started |
+| 1. Home | Built on `ui-stage-1-home` |
+| 2 to 5 | Not started |
 
 Found in stage 0: on touch screens the menu button on a 1 or 2 week brew block could take a tap meant for the middle of the block (already so on phones). On those short blocks it now sits at the edge.

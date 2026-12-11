@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { addWeeks, mondayOf } from '../../shared/isoWeek'
 import { useSettingsStore } from '../settings/settingsStore'
 import BlockActionBar from './BlockActionBar.vue'
@@ -480,6 +481,9 @@ async function barDelete() {
   if (b) await store.deleteBrew(b)
 }
 
+const route = useRoute()
+const router = useRouter()
+
 onMounted(async () => {
   window.addEventListener('keydown', onShortcut)
   if (!settings.settings) {
@@ -491,6 +495,11 @@ onMounted(async () => {
   }
   store.initialise()
   await store.load()
+  // The home screen's "Plan a brew" lands here. The query is cleared so a refresh or going back does not open it again.
+  if (route.query.action === 'new') {
+    openEditor(null)
+    await router.replace({ query: {} })
+  }
 })
 
 onUnmounted(() => {

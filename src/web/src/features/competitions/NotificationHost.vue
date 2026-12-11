@@ -50,7 +50,8 @@ function daysText(days: number): string {
 <style scoped>
 .host {
   position: fixed;
-  top: 1rem;
+  /* The bottom corner, so a reminder never covers a screen's title or actions. */
+  bottom: 1rem;
   right: 1rem;
   z-index: var(--z-toast);
   display: grid;
@@ -79,7 +80,6 @@ function daysText(days: number): string {
 @media (max-width: 40rem) {
   /* Reminders go to the bottom on a phone, so they do not cover the toasts at the top. */
   .host {
-    top: auto;
     bottom: calc(var(--nav-bottom) + 0.75rem);
     right: 0.75rem;
     left: 0.75rem;

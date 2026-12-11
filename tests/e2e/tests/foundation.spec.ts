@@ -15,7 +15,7 @@ async function selectTheme(page: Page, wanted: 'System' | 'Light' | 'Dark') {
 
 test('theme and settings persist across a reload', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'BrewTrack' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Brewery overview' })).toBeVisible()
 
   await selectTheme(page, 'Dark')
   await expect(page.getByRole('button', { name: 'Theme: Dark. Switch theme' })).toBeVisible()

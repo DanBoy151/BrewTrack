@@ -150,6 +150,34 @@ button:hover:not(:disabled) {
   background: var(--surface-2);
 }
 
+a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.button:hover {
+  background: var(--surface-2);
+}
+
+a.button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+a.button.primary:hover {
+  filter: brightness(1.08);
+}
+
 button:disabled {
   opacity: 0.55;
   cursor: not-allowed;

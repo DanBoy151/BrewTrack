@@ -16,7 +16,7 @@ test('the API answers through the web proxy', async ({ request }) => {
 
 test('the app is served and routes inside the app load on a refresh', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'BrewTrack' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Brewery overview' })).toBeVisible()
 
   // A deep link must fall back to the app, not to a 404 from the web server.
   await page.goto('/settings')

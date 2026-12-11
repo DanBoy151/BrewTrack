@@ -356,3 +356,24 @@ describe('undo, redo and history', () => {
     expect(screen.getByRole('dialog', { name: 'New fill' })).toBeInTheDocument()   // stays open so nothing typed is lost
   })
 })
+
+describe('arriving from "Fill a keg" on the home screen', () => {
+  it('asks which keg, then opens the fill for it', async () => {
+    api.addKeg('Keg 01')
+    const { router } = await renderWithApp(KegGridPage, { route: '/kegs?action=fill' })
+    const user = userEvent.setup()
+
+    const picker = await screen.findByRole('dialog', { name: 'Which keg are you filling?' })
+    await waitFor(() => expect(router.currentRoute.value.query).toEqual({}))
+    await user.click(within(picker).getAllByRole('button', { name: /Keg/ })[0])
+
+    expect(screen.queryByRole('dialog', { name: 'Which keg are you filling?' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'New fill' })).toHaveTextContent('Keg 01')
+  })
+
+  it('offers to add the first keg when there are none', async () => {
+    await renderWithApp(KegGridPage, { route: '/kegs?action=fill' })
+
+    expect(await screen.findByRole('heading', { name: 'Add keg' })).toBeInTheDocument()
+  })
+})
