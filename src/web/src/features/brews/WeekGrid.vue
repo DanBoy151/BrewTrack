@@ -40,7 +40,7 @@ const LABEL_MIN = 96
 const LABEL_MAX = 420
 const LABEL_STEP = 16
 
-const LANE_HEIGHT_REM = 2.75
+const LANE_HEIGHT_REM = 3.5
 const ROW_PADDING_REM = 0.5
 
 const scroller = ref<HTMLElement | null>(null)
@@ -216,7 +216,7 @@ defineExpose({ getGeometry, scroller })
           <div
             :ref="(el) => { if (el) cellsEls[i] = el as HTMLElement }"
             class="cells"
-            :style="{ height: rowHeight(row) }"
+            :style="{ minHeight: rowHeight(row) }"
             data-testid="grid-cells"
             @pointerdown="onPress($event, i)"
           >
@@ -248,11 +248,12 @@ defineExpose({ getGeometry, scroller })
   --label-width: 10.5rem;
   display: flex;
   flex-direction: column;
-  /* Fills the screen below the toolbar, so the grid does not stop short of the bottom. */
-  min-height: calc(100vh - 10.5rem - var(--nav-bottom));
+  /* Takes what is left of the screen below the toolbar. */
+  flex: 1;
+  min-height: 18rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   overflow: hidden;
   font-variant-numeric: tabular-nums;
 }

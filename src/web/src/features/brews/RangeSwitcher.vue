@@ -61,23 +61,21 @@ function onSelect(event: Event) {
 }
 .ranges {
   display: flex;
+  gap: 0.15rem;
+  padding: 0.15rem;
+  border-radius: 0.75rem;
+  background: var(--surface-2);
 }
 .ranges button {
-  border-radius: 0;
-  margin-left: -1px;
-}
-.ranges button:first-child {
-  border-radius: 0.5rem 0 0 0.5rem;
-  margin-left: 0;
-}
-.ranges button:last-child {
-  border-radius: 0 0.5rem 0.5rem 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
 }
 .ranges button.active {
-  background: var(--accent-soft);
+  background: var(--surface);
   color: var(--accent);
-  border-color: var(--accent);
-  position: relative;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
 }
 .range-select {
   display: none;

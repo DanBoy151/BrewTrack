@@ -238,6 +238,18 @@ textarea[aria-invalid='true'] {
   padding: 1rem;
 }
 
+/* The one row of dates, ranges, filters and undo under a screen's header. */
+.toolbar-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem 0.65rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
 .field-error {
   color: var(--danger);
   font-size: 0.875rem;

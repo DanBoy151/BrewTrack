@@ -76,6 +76,23 @@ test('a brew from the unscheduled tray can be dragged onto the calendar', async 
   await expect(brewBlock(page, brew.name)).toBeVisible()
 })
 
+test('on a very wide screen the unscheduled brews sit beside the grid and drag from there', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1600, height: 900 })
+  const a = await createFermenter(request, unique('Bucket'))
+  const brew = await createBrew(request, unique('Side Lager'))
+  await openCalendar(page)
+
+  const chip = page.getByRole('button', { name: new RegExp(brew.name) })
+  await expect(chip).toBeVisible()
+  await showRows(page, a.name)
+  await page.evaluate(() => window.scrollBy(0, 0))
+  const grid = (await page.locator('.week-grid').boundingBox())!
+  expect((await chip.boundingBox())!.x).toBeGreaterThan(grid.x + grid.width)
+  await dragMouse(page, await center(chip), { x: await weekX(page, week(2)), y: await rowY(page, a.name) })
+
+  await expectBrew(request, brew.id, { fermenterId: a.id, startWeek: week(2) })
+})
+
 test('creating a brew by clicking an empty week, and an overlap warning with Undo', async ({ page, request }) => {
   const a = await createFermenter(request, unique('Bucket'))
   const saison = await createBrew(request, unique('Saison'), { fermenterId: a.id, startWeek: week(1), durationWeeks: 3 })

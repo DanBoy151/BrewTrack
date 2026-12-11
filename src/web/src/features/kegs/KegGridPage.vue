@@ -2,13 +2,18 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { isoWeekOf } from '../../shared/isoWeek'
+import PageHeader from '../../shared/ui/PageHeader.vue'
+import SegmentedControl from '../../shared/ui/SegmentedControl.vue'
 import SessionHistory from '../../shared/ui/SessionHistory.vue'
 import SessionToasts from '../../shared/ui/SessionToasts.vue'
+import StatTile from '../../shared/ui/StatTile.vue'
+import StatusChip from '../../shared/ui/StatusChip.vue'
 import UnitDisplay from '../../shared/ui/UnitDisplay.vue'
 import { textColourFor } from '../brews/contrast'
 import UndoBar from '../brews/UndoBar.vue'
 import FillDialog from './FillDialog.vue'
 import FillKegPicker from './FillKegPicker.vue'
+import { KEG_FILTERS, kegSummary, matchesFilter, type KegFilter } from './kegSummary'
 import KegManager from './KegManager.vue'
 import KegPanel from './KegPanel.vue'
 import { kegsApi, type GridCell, type GridRow, type GridWeek, type Keg, type KegFill, type KegLoan } from './kegsApi'
@@ -30,6 +35,18 @@ const fillDialog = ref<{ keg: Keg; fill: KegFill | null; week: string | null; ke
 const loanDialog = ref<{ keg: Keg; loan: KegLoan | null; key: number } | null>(null)
 let dialogKey = 0
 const pickingKeg = ref(false)
+
+const filter = ref<KegFilter>('all')
+const shownRows = computed(() => store.rows.filter((r) => matchesFilter(r, filter.value)))
+const summary = computed(() => kegSummary(store.rows))
+const hasKegs = computed(() => store.rows.length > 0)
+const subtitle = computed(() => {
+  if (!store.grid) return undefined
+  const inUse = store.rows.filter((r) => !r.keg.retiredAt).length
+  return `${inUse} ${inUse === 1 ? 'keg' : 'kegs'} in use`
+})
+const rangeOptions = GRID_RANGES.map((r) => ({ value: r.weeks as number, label: r.label }))
+const weekCount = computed({ get: () => store.weekCount, set: (count: number) => void store.setWeekCount(count) })
 
 function fillKeg(keg: Keg) {
   pickingKeg.value = false
@@ -79,6 +96,9 @@ interface Segment {
   overlap: boolean
   currentAt: number | null
   title: string | undefined
+  /** Whether the fill's bar starts or ends here, so a bar drawn over several cells is only rounded at its two ends. */
+  first: boolean
+  last: boolean
 }
 
 const REPEAT_EVERY = 4
@@ -102,6 +122,7 @@ function segmentsOf(row: GridRow): Segment[] {
         key: cell.weekStart, cell, index: i, span: end - i, merged: true, label: beer, continues,
         overlap: cells.slice(i, end).some((c) => c.overlap), currentAt: currentAt < 0 ? null : currentAt - i,
         title: `${beer} · ${weekNumber(weeks[i])}${end - i > 1 ? `–${weekNumber(weeks[end - 1])}` : ''}`,
+        first: true, last: true,
       })
     } else {
       for (let j = i; j < end; j++) {
@@ -111,6 +132,7 @@ function segmentsOf(row: GridRow): Segment[] {
           label: beer && (first || (j - i) % REPEAT_EVERY === 0) ? beer : null,
           continues: first && continues, overlap: cells[j].overlap, currentAt: null,
           title: beer ? `${beer} · ${weekNumber(weeks[j])}, ${STATE_TEXT[cells[j].state] ?? cells[j].state}` : undefined,
+          first, last: j === end - 1,
         })
       }
     }
@@ -206,31 +228,29 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <section class="page kegs">
-    <header class="toolbar">
-      <h1>Kegs</h1>
+    <PageHeader title="Kegs" :subtitle="subtitle">
+      <template #actions>
+        <button type="button" @click="openManager()">Kegs…</button>
+        <button v-if="hasKegs" type="button" class="primary" @click="pickingKeg = true">＋ Fill a keg</button>
+      </template>
+    </PageHeader>
+
+    <div v-if="hasKegs" class="tiles">
+      <StatTile v-for="tile in summary" :key="tile.label" v-bind="tile" />
+    </div>
+
+    <div class="toolbar-card">
       <div class="nav">
         <button type="button" @click="store.goToToday()">Today</button>
         <button type="button" aria-label="Previous weeks" @click="store.shift(-4)">◀</button>
         <button type="button" aria-label="Next weeks" @click="store.shift(4)">▶</button>
         <span class="label" data-testid="range-label" aria-live="polite">{{ rangeLabel }}</span>
       </div>
-      <div class="ranges" role="group" aria-label="Range">
-        <button
-          v-for="r in GRID_RANGES"
-          :key="r.weeks"
-          type="button"
-          :aria-pressed="r.weeks === store.weekCount"
-          :class="{ active: r.weeks === store.weekCount }"
-          @click="store.setWeekCount(r.weeks)"
-        >
-          {{ r.label }}
-        </button>
-      </div>
+      <SegmentedControl v-model="weekCount" label="Range" :options="rangeOptions" />
+      <SegmentedControl v-model="filter" label="Show" :options="KEG_FILTERS" />
       <label class="check"><input type="checkbox" :checked="store.showRetired" @change="store.setShowRetired(($event.target as HTMLInputElement).checked)" /> Show retired</label>
-      <span class="spacer" />
-      <button type="button" @click="openManager()">Kegs…</button>
-      <UndoBar :can-undo="store.canUndo" :can-redo="store.canRedo" @undo="store.undo()" @redo="store.redo()" @history="historyOpen = true" />
-    </header>
+      <UndoBar class="undo" :can-undo="store.canUndo" :can-redo="store.canRedo" @undo="store.undo()" @redo="store.redo()" @history="historyOpen = true" />
+    </div>
 
     <p v-if="store.loadError" class="field-error" role="alert">
       {{ store.loadError }} <button type="button" @click="store.load()">Retry</button>
@@ -254,7 +274,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           </tr>
         </thead>
         <tbody>
-          <tr v-for="row in store.rows" :key="row.keg.id" :class="{ retired: !!row.keg.retiredAt }" :aria-label="row.keg.name">
+          <tr v-for="row in shownRows" :key="row.keg.id" :class="{ retired: !!row.keg.retiredAt }" :aria-label="row.keg.name">
             <th scope="row" class="keg">
               <button type="button" class="name" :aria-label="`${row.keg.name} details`" @click="panelKeg = row.keg">{{ row.keg.name }}</button>
               <span class="meta muted">{{ row.keg.type }} · <UnitDisplay kind="volume" :value="row.keg.volumeL" /></span>
@@ -266,8 +286,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                 <button v-if="row.loan" type="button" class="chip loan" :class="{ overdue: row.loan.overdue }" @click="openLoan(row)">
                   {{ row.loan.overdue ? 'Overdue' : 'On loan' }}: {{ row.loan.borrower }}
                 </button>
-                <span v-if="row.onTap" class="chip tap">On {{ row.onTap.tapName }}</span>
-                <span v-if="row.keg.retiredAt" class="chip">Retired</span>
+                <StatusChip v-if="row.onTap" tone="info">On {{ row.onTap.tapName }}</StatusChip>
+                <StatusChip v-if="row.keg.retiredAt">Retired</StatusChip>
+                <StatusChip v-else-if="!row.loan && !row.onTap">{{ row.current ? 'Full' : 'Empty' }}</StatusChip>
               </span>
             </th>
             <td
@@ -279,7 +300,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
               <button
                 type="button"
                 class="cell"
-                :class="[seg.cell.state, { merged: seg.merged, continues: seg.continues, 'has-current': seg.currentAt !== null }]"
+                :class="[seg.cell.state, { merged: seg.merged, continues: seg.continues, first: seg.first, last: seg.last, 'has-current': seg.currentAt !== null }]"
                 :style="[cellStyle(seg.cell), seg.currentAt !== null ? { '--cur-left': `${(seg.currentAt / seg.span) * 100}%`, '--cur-width': `${100 / seg.span}%` } : {}]"
                 :aria-label="segmentLabel(row, seg)"
                 :title="seg.title"
@@ -293,6 +314,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         </tbody>
       </table>
     </div>
+
+    <p v-if="hasKegs && shownRows.length === 0" class="muted none">No kegs match "{{ KEG_FILTERS.find((f) => f.value === filter)?.label }}".</p>
 
     <p v-if="store.overdueCount > 0" class="overdue-note" role="status">
       {{ store.overdueCount }} keg{{ store.overdueCount === 1 ? ' is' : 's are' }} overdue to come back.
@@ -319,17 +342,25 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 <style scoped>
 .page {
   display: grid;
+  /* A wide toolbar or grid scrolls inside itself instead of stretching the page past a phone. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 1rem;
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
 }
-h1,
+@media (max-width: 43.74rem) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 h2 {
   margin: 0;
+}
+.undo {
+  margin-left: auto;
 }
 .nav {
   display: flex;
@@ -340,32 +371,10 @@ h2 {
   margin-left: 0.4rem;
   font-variant-numeric: tabular-nums;
 }
-.ranges {
-  display: flex;
-}
-.ranges button {
-  border-radius: 0;
-  margin-left: -1px;
-}
-.ranges button:first-child {
-  border-radius: 0.5rem 0 0 0.5rem;
-  margin-left: 0;
-}
-.ranges button:last-child {
-  border-radius: 0 0.5rem 0.5rem 0;
-}
-.ranges button.active {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: var(--accent);
-}
 .check {
   display: flex;
   gap: 0.4rem;
   align-items: center;
-}
-.spacer {
-  flex: 1;
 }
 .empty {
   display: grid;
@@ -376,7 +385,7 @@ h2 {
 .scroller {
   overflow-x: auto;
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   background: var(--surface);
 }
 .grid {
@@ -400,6 +409,11 @@ h2 {
   left: 0;
   background: var(--surface);
   z-index: 1;
+}
+/* Two classes, to win over the zero padding every cell of the grid starts with. */
+.grid th.corner,
+.grid th.keg {
+  padding: 0.4rem 0.6rem;
 }
 .week {
   padding: 0.3rem 0.2rem;
@@ -462,6 +476,27 @@ td.current {
 }
 tr.retired .keg {
   background: var(--surface-2);
+}
+/* A fill reads as a rounded bar: only its two ends are rounded, so one drawn across several weeks stays one bar. */
+.cell:not(.empty) {
+  height: 2.4rem;
+}
+.cell:not(.empty).first {
+  margin-left: 3px;
+  width: calc(100% - 3px);
+  border-radius: 0.55rem 0 0 0.55rem;
+}
+.cell:not(.empty).last {
+  margin-right: 3px;
+  width: calc(100% - 3px);
+  border-radius: 0 0.55rem 0.55rem 0;
+}
+.cell:not(.empty).first.last {
+  width: calc(100% - 6px);
+  border-radius: 0.55rem;
+}
+.none {
+  margin: 0;
 }
 .cell {
   display: flex;
