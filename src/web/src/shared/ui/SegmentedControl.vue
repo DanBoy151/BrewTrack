@@ -38,4 +38,10 @@ button[aria-pressed='true'] {
   color: var(--accent);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
 }
+/* Tighter on a phone, so five choices fit across it. */
+@media (max-width: 43.74rem) {
+  button {
+    padding-inline: 0.65rem;
+  }
+}
 </style>

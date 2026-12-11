@@ -76,6 +76,16 @@ ul {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+/* Beside the grid the chips are a list down the side. */
+@media (min-width: 90rem) {
+  ul {
+    flex-direction: column;
+  }
+  .chip {
+    width: 100%;
+    text-align: left;
+  }
+}
 .chip {
   border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
   font-weight: 600;

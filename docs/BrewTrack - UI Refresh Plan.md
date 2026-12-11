@@ -46,7 +46,7 @@ The theme switch moves to the sidebar foot (and the More sheet on phones). The r
 
 | Screen | Proposed change | New behaviour |
 |--------|-----------------|---------------|
-| Brew calendar | Header and single toolbar; taller rows; deadline row; unscheduled brews in a side panel on desktop | Side panel replaces the toggled tray (tray stays on narrow screens) |
+| Brew calendar | Header and single toolbar; taller rows; deadline row; unscheduled brews in a side panel on desktop | Side panel from 1440 px, where 12 weeks still fit beside it; the toggled tray stays below that |
 | Kegs | Summary tiles; clearer bars; status chips beside each keg | Filter: All, On tap, Full, Empty, Loaned |
 | Taps | Cards with the beer colour (a keg glass once a scale reports levels); one main button, the rest under "⋯"; keg tray on the right | Take off and History move into the menu |
 | Competitions | Dates as a five-step strip; entries as rows; tally and Brewer of the Year on the right | Strip marks dates done and next |
@@ -91,7 +91,8 @@ Each stage is one pull request, and the app is usable after each.
 | Stage | State |
 |-------|-------|
 | 0. Shell and shared parts | Built on `ui-stage-0-shell` |
-| 1. Home | Built on `ui-stage-1-home` |
-| 2 to 5 | Not started |
+| 1. Home | Merged |
+| 2. Brew calendar and Kegs | Built on `ui-stage-2-brews-kegs` |
+| 3 to 5 | Not started |
 
 Found in stage 0: on touch screens the menu button on a 1 or 2 week brew block could take a tap meant for the middle of the block (already so on phones). On those short blocks it now sits at the edge.

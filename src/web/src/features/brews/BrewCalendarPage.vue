@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { addWeeks, mondayOf } from '../../shared/isoWeek'
+import PageHeader from '../../shared/ui/PageHeader.vue'
 import { useSettingsStore } from '../settings/settingsStore'
 import BlockActionBar from './BlockActionBar.vue'
 import type { Brew } from './brewsApi'
@@ -41,7 +42,22 @@ const draft = ref<EditorDraft | null>(null)
 const managerOpen = ref(false)
 const managerAdd = ref(false)
 const historyOpen = ref(false)
-const trayOpen = ref(false)
+/**
+ * From this width the default range still fits with the unscheduled brews beside the grid, so they show there without being asked
+ * for. Narrower screens keep them in a tray above the grid. The same width is in the styles below and in UnscheduledTray.
+ */
+const wideQuery = typeof window !== 'undefined' ? window.matchMedia?.('(min-width: 90rem)') : undefined
+const wide = ref(wideQuery?.matches === true)
+const onWidth = (event: MediaQueryListEvent) => (wide.value = event.matches)
+wideQuery?.addEventListener?.('change', onWidth)
+onUnmounted(() => wideQuery?.removeEventListener?.('change', onWidth))
+/** What the user last chose, or null while they have not: then it follows the screen and whether there is anything to show. */
+const trayChoice = ref<boolean | null>(null)
+const trayOpen = computed({
+  get: () => trayChoice.value ?? (wide.value && store.unscheduled.length > 0),
+  set: (value: boolean) => (trayChoice.value = value),
+})
+const tray = ref<InstanceType<typeof UnscheduledTray> | null>(null)
 /** The linked Brewfather batch or recipe being looked at, opened from a brew's menu. */
 const viewing = ref<{ kind: 'batch' | 'recipe'; id: string } | null>(null)
 
@@ -175,10 +191,17 @@ let dragBrew: Brew | null = null
 let onSelectAction: (() => void) | null = null
 let scrollTimer: ReturnType<typeof setInterval> | null = null
 
+function overTray(x: number, y: number): boolean {
+  const box = (tray.value?.$el as HTMLElement | undefined)?.getBoundingClientRect?.()
+  return !!box && x >= box.left && x < box.right && y >= box.top && y < box.bottom
+}
+
 const controller = new DragController({
   cellAt(x, y) {
     const g = grid.value?.getGeometry()
     if (!g) return null
+    // Beside the grid, the tray is close enough to count as the last week: letting go over it must not schedule anything.
+    if (overTray(x, y)) return { week: 0, row: null }
     const outsideSideways = x < g.left - 80 || x > g.left + g.columnWidth * g.weekCount + 80
     return { week: clampedWeekIndexAt(x, g), row: outsideSideways ? null : rowIndexAt(y, g) }
   },
@@ -250,6 +273,8 @@ function onTouchMove(event: TouchEvent) {
 /** Near an edge the grid (and the page) scroll by themselves, so far-away weeks can be reached without dropping. */
 function autoScroll(x: number, y: number) {
   stopAutoScroll()
+  // A drag that starts in the tray is past the grid's edge before it has gone anywhere.
+  if (overTray(x, y)) return
   const scroller = grid.value?.scroller
   const edge = 48
   let dx = 0
@@ -510,7 +535,14 @@ onUnmounted(() => {
 
 <template>
   <section class="calendar-page" :class="{ 'has-bar': !!barBrew }" aria-label="Brew calendar">
-    <div class="toolbar">
+    <PageHeader title="Brew calendar" subtitle="What is in each fermenter, week by week">
+      <template #actions>
+        <button type="button" @click="openManager(false)">Fermenters…</button>
+        <button type="button" class="primary" @click="openEditor(null)">＋ New brew</button>
+      </template>
+    </PageHeader>
+
+    <div class="toolbar toolbar-card">
       <RangeSwitcher
         :kind="store.kind"
         :label="rangeLabel(store.range)"
@@ -519,20 +551,15 @@ onUnmounted(() => {
         @next="store.shift(1)"
         @today="store.goToToday()"
       />
-      <div class="actions">
-        <button type="button" class="primary" @click="openEditor(null)">＋ New brew</button>
-        <button type="button" @click="openManager(false)">Fermenters…</button>
-        <button type="button" :aria-pressed="trayOpen" @click="trayOpen = !trayOpen">Unscheduled ({{ store.unscheduled.length }})</button>
-        <button v-if="store.overlapCount > 0" type="button" class="overlap-count" @click="scrollToFirstOverlap">
-          ⚠ {{ store.overlapCount }} overlap{{ store.overlapCount === 1 ? '' : 's' }}
-        </button>
-        <label v-if="deadlineMarkers.length > 0 || !showDeadlines" class="layer-toggle">
-          <input type="checkbox" :checked="showDeadlines" @change="setShowDeadlines(($event.target as HTMLInputElement).checked)" />
-          Deadlines
-        </label>
-        <span class="spacer" />
-        <UndoBar :can-undo="store.canUndo" :can-redo="store.canRedo" @undo="store.undo()" @redo="store.redo()" @history="historyOpen = true" />
-      </div>
+      <button type="button" :aria-pressed="trayOpen" @click="trayOpen = !trayOpen">Unscheduled ({{ store.unscheduled.length }})</button>
+      <button v-if="store.overlapCount > 0" type="button" class="overlap-count" @click="scrollToFirstOverlap">
+        ⚠ {{ store.overlapCount }} overlap{{ store.overlapCount === 1 ? '' : 's' }}
+      </button>
+      <label v-if="deadlineMarkers.length > 0 || !showDeadlines" class="layer-toggle">
+        <input type="checkbox" :checked="showDeadlines" @change="setShowDeadlines(($event.target as HTMLInputElement).checked)" />
+        Deadlines
+      </label>
+      <UndoBar class="undo" :can-undo="store.canUndo" :can-redo="store.canRedo" @undo="store.undo()" @redo="store.redo()" @history="historyOpen = true" />
     </div>
 
     <div v-if="store.loadError" class="banner" role="alert">
@@ -540,71 +567,83 @@ onUnmounted(() => {
       <button type="button" @click="store.load()">Retry</button>
     </div>
 
-    <UnscheduledTray v-model:open="trayOpen" :brews="store.unscheduled" @press="pressTray" @edit="(b) => openEditor(b.id)" />
+    <div class="body">
+      <UnscheduledTray
+        ref="tray"
+        :open="trayOpen"
+        class="tray-slot"
+        :brews="store.unscheduled"
+        @update:open="trayOpen = $event"
+        @press="pressTray"
+        @edit="(b) => openEditor(b.id)"
+      />
 
-    <div v-if="skeleton" class="skeleton" aria-busy="true" aria-label="Loading the calendar">
-      <div v-for="n in 3" :key="n" class="skeleton-row" />
+      <div class="grid-column">
+        <div v-if="skeleton" class="skeleton" aria-busy="true" aria-label="Loading the calendar">
+          <div v-for="n in 3" :key="n" class="skeleton-row" />
+        </div>
+
+        <div v-else-if="noFermenters" class="empty card">
+          <h2>No fermenters yet</h2>
+          <p class="muted">Add a fermenter first, then plan brews on it.</p>
+          <button type="button" class="primary" @click="openManager(true)">Add your first fermenter</button>
+        </div>
+
+        <template v-else-if="store.calendar">
+          <WeekGrid
+            ref="grid"
+            :weeks="store.calendar.weeks"
+            :rows="gridRows"
+            :min-column-width="minWidth"
+            corner-label="Fermenter"
+            @cell-press="pressCell"
+          >
+            <template #row-header="{ row, index }">
+              <FermenterRowHeader
+                :fermenter="rowsInfo[index].fermenter"
+                :can-move-up="index > 0 && !rowsInfo[index].fermenter.retiredAt"
+                :can-move-down="index < store.activeFermenters.length - 1 && !rowsInfo[index].fermenter.retiredAt"
+                @edit="openManager(false)"
+                @retire="openManager(false)"
+                @restore="store.restoreFermenter(rowsInfo[index].fermenter)"
+                @up="store.reorderFermenters(reordered(row.id, -1))"
+                @down="store.reorderFermenters(reordered(row.id, 1))"
+              />
+            </template>
+            <template #row-content="{ index }">
+              <BrewLayer
+                :range="store.range"
+                :kind="store.kind"
+                :fermenter-name="rowsInfo[index].fermenter.name"
+                :brews="rowsInfo[index].brews"
+                :layout="rowsInfo[index].layout"
+                :selected-id="store.selectedId"
+                :dragging-id="dragPreview?.brewId ?? null"
+                :overlap-notes="overlapNotes"
+                :ghost="ghostFor(index)"
+                @press="pressBlock"
+                @open="(b) => openEditor(b.id)"
+                @key="onBlockKey"
+                @duplicate="store.duplicateBrew($event)"
+                @unschedule="store.unscheduleBrew($event)"
+                @delete="store.deleteBrew($event)"
+                @view-batch="(b) => b.bfBatchId && (viewing = { kind: 'batch', id: b.bfBatchId })"
+                @view-recipe="(b) => b.bfRecipeId && (viewing = { kind: 'recipe', id: b.bfRecipeId })"
+              />
+            </template>
+            <template v-if="showDeadlines && deadlineMarkers.length > 0" #deadlines>
+              <DeadlineLayer :markers="deadlineMarkers" :weeks="store.calendar.weeks" />
+            </template>
+            <template #footer>
+              <div class="add-row">
+                <button type="button" @click="openManager(true)">＋ Add fermenter</button>
+              </div>
+            </template>
+          </WeekGrid>
+          <p v-if="noBrewsInRange" class="muted hint">Click a week or drag to plan a brew.</p>
+        </template>
+      </div>
     </div>
-
-    <div v-else-if="noFermenters" class="empty card">
-      <h2>No fermenters yet</h2>
-      <p class="muted">Add a fermenter first, then plan brews on it.</p>
-      <button type="button" class="primary" @click="openManager(true)">Add your first fermenter</button>
-    </div>
-
-    <template v-else-if="store.calendar">
-      <WeekGrid
-        ref="grid"
-        :weeks="store.calendar.weeks"
-        :rows="gridRows"
-        :min-column-width="minWidth"
-        corner-label="Fermenter"
-        @cell-press="pressCell"
-      >
-        <template #row-header="{ row, index }">
-          <FermenterRowHeader
-            :fermenter="rowsInfo[index].fermenter"
-            :can-move-up="index > 0 && !rowsInfo[index].fermenter.retiredAt"
-            :can-move-down="index < store.activeFermenters.length - 1 && !rowsInfo[index].fermenter.retiredAt"
-            @edit="openManager(false)"
-            @retire="openManager(false)"
-            @restore="store.restoreFermenter(rowsInfo[index].fermenter)"
-            @up="store.reorderFermenters(reordered(row.id, -1))"
-            @down="store.reorderFermenters(reordered(row.id, 1))"
-          />
-        </template>
-        <template #row-content="{ index }">
-          <BrewLayer
-            :range="store.range"
-            :kind="store.kind"
-            :fermenter-name="rowsInfo[index].fermenter.name"
-            :brews="rowsInfo[index].brews"
-            :layout="rowsInfo[index].layout"
-            :selected-id="store.selectedId"
-            :dragging-id="dragPreview?.brewId ?? null"
-            :overlap-notes="overlapNotes"
-            :ghost="ghostFor(index)"
-            @press="pressBlock"
-            @open="(b) => openEditor(b.id)"
-            @key="onBlockKey"
-            @duplicate="store.duplicateBrew($event)"
-            @unschedule="store.unscheduleBrew($event)"
-            @delete="store.deleteBrew($event)"
-            @view-batch="(b) => b.bfBatchId && (viewing = { kind: 'batch', id: b.bfBatchId })"
-            @view-recipe="(b) => b.bfRecipeId && (viewing = { kind: 'recipe', id: b.bfRecipeId })"
-          />
-        </template>
-        <template v-if="showDeadlines && deadlineMarkers.length > 0" #deadlines>
-          <DeadlineLayer :markers="deadlineMarkers" :weeks="store.calendar.weeks" />
-        </template>
-        <template #footer>
-          <div class="add-row">
-            <button type="button" @click="openManager(true)">＋ Add fermenter</button>
-          </div>
-        </template>
-      </WeekGrid>
-      <p v-if="noBrewsInRange" class="muted hint">Click a week or drag to plan a brew.</p>
-    </template>
 
     <p class="sr-only" role="status" aria-live="polite" data-testid="announcement">{{ announcement }}</p>
 
@@ -657,30 +696,52 @@ onUnmounted(() => {
   gap: 0.35rem;
 }
 .calendar-page {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 0.75rem;
+  /* Fills the screen, so the grid does not stop short of the bottom however many lines the toolbar needs. */
+  min-height: calc(100vh - 2rem - var(--nav-bottom));
+  min-height: calc(100dvh - 2rem - var(--nav-bottom));
 }
 /* Room under the grid for the action bar, so the last fermenter rows can still be scrolled clear of it. */
 .calendar-page.has-bar {
   padding-bottom: 9rem;
 }
-.toolbar {
-  display: grid;
-  gap: 0.6rem;
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-.spacer {
-  flex: 1;
+.undo {
+  margin-left: auto;
 }
 .overlap-count {
   color: var(--warn);
   border-color: var(--warn-line);
   background: var(--warn-bg);
+}
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.grid-column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+/* The grid comes first in reading order only where it is beside the tray; above it on a narrow screen the tray leads. */
+@media (min-width: 90rem) {
+  .body {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+  .grid-column {
+    align-self: stretch;
+  }
+  .tray-slot {
+    order: 1;
+    flex: none;
+    width: 14rem;
+  }
 }
 .banner {
   display: flex;
@@ -725,10 +786,5 @@ onUnmounted(() => {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
-}
-@media (max-width: 40rem) {
-  .actions button {
-    min-height: 44px;
-  }
 }
 </style>

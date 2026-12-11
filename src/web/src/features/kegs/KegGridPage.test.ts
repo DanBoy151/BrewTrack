@@ -377,3 +377,23 @@ describe('arriving from "Fill a keg" on the home screen', () => {
     expect(await screen.findByRole('heading', { name: 'Add keg' })).toBeInTheDocument()
   })
 })
+
+describe('the summary and the filter', () => {
+  it('counts the kegs, narrows the grid to one state and starts a fill from the header', async () => {
+    const full = api.addKeg('Keg 01')
+    api.addKeg('Keg 02')
+    api.addFill(full, 'Stout', '2026-11-16')
+    const { user } = await show()
+
+    expect(await screen.findByText('2 kegs in use')).toBeInTheDocument()
+    await user.click(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: 'Empty' }))
+    expect(screen.queryByRole('row', { name: 'Keg 01' })).not.toBeInTheDocument()
+    expect(screen.getByRole('row', { name: 'Keg 02' })).toBeInTheDocument()
+
+    await user.click(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: 'Loaned' }))
+    expect(screen.getByText('No kegs match "Loaned".')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '＋ Fill a keg' }))
+    expect(await screen.findByRole('dialog', { name: 'Which keg are you filling?' })).toBeInTheDocument()
+  })
+})
