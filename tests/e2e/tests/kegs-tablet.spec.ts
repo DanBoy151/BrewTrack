@@ -19,7 +19,8 @@ test('put a keg on a tap with the picker, which needs no dragging', async ({ pag
   await expectOnTap(request, tap.id, fill.id)
   await expect(tapCard(page, tap.name)).toContainText(beer)
 
-  await tapCard(page, tap.name).getByRole('button', { name: 'Take off' }).tap()
+  await tapCard(page, tap.name).getByRole('button', { name: `More actions for ${tap.name}` }).tap()
+  await page.getByRole('menuitem', { name: 'Take off' }).tap()
   await expectOnTap(request, tap.id, null)
 })
 

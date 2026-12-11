@@ -254,7 +254,8 @@ describe('putting a keg on a tap without dragging', () => {
     api.assign(tap1, stout)
     const { user } = await show()
 
-    await user.click(await within(await screen.findByRole('article', { name: 'Tap 1' })).findByRole('button', { name: 'Take off' }))
+    await user.click(await within(await screen.findByRole('article', { name: 'Tap 1' })).findByRole('button', { name: 'More actions for Tap 1' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Take off' }))
 
     await waitFor(() => expect(writes()).toHaveLength(1))
     expect(writes()[0].path).toBe(`/api/taps/${tap1.id}/clear`)
@@ -496,7 +497,8 @@ describe('undo and history', () => {
     api.assignments.push({ id: 'a2', tapId: tap1.id, kegFillId: pale.id, fromAt: '2026-11-02T10:00:00Z', toAt: null })
     const { user } = await show()
 
-    await user.click(await within(await screen.findByRole('article', { name: 'Tap 1' })).findByRole('button', { name: 'History' }))
+    await user.click(await within(await screen.findByRole('article', { name: 'Tap 1' })).findByRole('button', { name: 'More actions for Tap 1' }))
+    await user.click(screen.getByRole('menuitem', { name: 'History' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Tap 1 history' })
     const items = await within(dialog).findAllByRole('listitem')
@@ -510,7 +512,8 @@ describe('undo and history', () => {
     kitchen()
     const { user } = await show()
 
-    await user.click(await within(await screen.findByRole('article', { name: 'Tap 2' })).findByRole('button', { name: 'History' }))
+    await user.click(await within(await screen.findByRole('article', { name: 'Tap 2' })).findByRole('button', { name: 'More actions for Tap 2' }))
+    await user.click(screen.getByRole('menuitem', { name: 'History' }))
 
     expect(await screen.findByText('Nothing has been on this tap yet.')).toBeInTheDocument()
   })

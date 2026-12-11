@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import FloatingMenu from '../../shared/ui/FloatingMenu.vue'
+import KegGlass from '../../shared/ui/KegGlass.vue'
+import StatusChip from '../../shared/ui/StatusChip.vue'
 import UnitDisplay from '../../shared/ui/UnitDisplay.vue'
+import { useUnits } from '../../shared/useUnits'
 import type { Brew } from '../brews/brewsApi'
 import type { BoardTap } from './tapsApi'
 
@@ -36,6 +40,17 @@ const BREW_STATE_TEXT: Record<string, string> = {
   unscheduled: 'Not scheduled',
 }
 
+const { format } = useUnits()
+
+const menuOpen = ref(false)
+const moreButton = ref<HTMLElement | null>(null)
+
+function choose(action: 'clear' | 'history') {
+  menuOpen.value = false
+  if (action === 'clear') emit('clear')
+  else emit('history')
+}
+
 const adding = ref(false)
 const brewId = ref('')
 const date = ref('')
@@ -68,26 +83,49 @@ function add() {
     <header>
       <h3>{{ tap.tap.name }}</h3>
       <span class="type muted">{{ tap.tap.typeName }}</span>
+      <StatusChip v-if="!current" class="state-chip">Empty</StatusChip>
     </header>
 
     <div class="zone" :class="{ over: dropActive && dropZone === 'pour' }" data-tap-zone="pour">
-    <div v-if="current" class="pouring">
-      <span class="swatch" :style="{ background: current.beer.colour ?? 'var(--line-strong)' }" aria-hidden="true" />
-      <div class="beer">
-        <strong>{{ current.beer.name }}</strong>
-        <span v-if="current.beer.style" class="muted">{{ current.beer.style }}</span>
-        <span class="muted">{{ current.kegFill.kegName }} · <UnitDisplay kind="volume" :value="current.kegFill.volumeL" /> · since {{ since(current.since) }}</span>
+      <div v-if="current" class="pouring">
+        <!-- A glass once a scale says how much is left; until then the beer's colour. -->
+        <KegGlass
+          v-if="current.volumeRemainingL !== null"
+          :label="`${format('volume', current.volumeRemainingL)} of ${format('volume', current.kegFill.volumeL)} left`"
+          :remaining="current.volumeRemainingL"
+          :capacity="current.kegFill.volumeL"
+          :colour="current.beer.colour"
+        />
+        <span v-else class="swatch" :style="{ background: current.beer.colour ?? 'var(--line-strong)' }" aria-hidden="true" />
+        <div class="beer">
+          <strong>{{ current.beer.name }}</strong>
+          <span v-if="current.beer.style" class="muted">{{ current.beer.style }}</span>
+          <span v-if="current.volumeRemainingL !== null" class="left">{{ format('volume', current.volumeRemainingL) }} left</span>
+          <span class="muted small">{{ current.kegFill.kegName }} · <UnitDisplay kind="volume" :value="current.kegFill.volumeL" /> · since {{ since(current.since) }}</span>
+        </div>
       </div>
-    </div>
-    <p v-else class="nothing muted">Nothing on tap.</p>
+      <p v-else class="nothing muted">Nothing on tap.</p>
 
-    <p v-if="dropActive && dropHint" class="hint" role="status">{{ dropHint }}</p>
+      <p v-if="dropActive && dropHint" class="hint" role="status">{{ dropHint }}</p>
 
-    <div class="actions">
-      <button type="button" @click="emit('put')">Put keg on…</button>
-      <button v-if="current" type="button" @click="emit('clear')">Take off</button>
-      <button type="button" class="quiet" @click="emit('history')">History</button>
-    </div>
+      <div class="actions">
+        <button type="button" class="put" :class="{ primary: !current }" @click="emit('put')">Put keg on…</button>
+        <button
+          ref="moreButton"
+          type="button"
+          class="more"
+          :aria-label="`More actions for ${tap.tap.name}`"
+          aria-haspopup="true"
+          :aria-expanded="menuOpen"
+          @click="menuOpen = !menuOpen"
+        >
+          ⋯
+        </button>
+        <FloatingMenu :open="menuOpen" :anchor="moreButton" :label="`Actions for ${tap.tap.name}`" @close="menuOpen = false">
+          <button v-if="current" type="button" role="menuitem" @click="choose('clear')">Take off</button>
+          <button type="button" role="menuitem" @click="choose('history')">History</button>
+        </FloatingMenu>
+      </div>
     </div>
 
     <section class="queue" :class="{ over: dropActive && dropZone === 'queue' }" aria-label="Queue" data-tap-zone="queue">
@@ -136,7 +174,7 @@ function add() {
   align-content: start;
   padding: 0.8rem 0.9rem;
   border: 1px solid var(--line);
-  border-radius: 0.8rem;
+  border-radius: var(--radius-card);
   background: var(--surface);
 }
 .tap.tinted {
@@ -176,7 +214,6 @@ function add() {
 header {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: 0.5rem;
 }
 h3,
@@ -190,25 +227,40 @@ h4 {
 }
 .pouring {
   display: flex;
-  gap: 0.6rem;
-  align-items: flex-start;
+  gap: 0.75rem;
+  --glass-width: 2.75rem;
+  --glass-height: 5.5rem;
 }
 .swatch {
-  width: 1.4rem;
-  height: 1.4rem;
-  border-radius: 50%;
-  border: 1px solid var(--line-strong);
   flex: none;
-  margin-top: 0.15rem;
+  align-self: stretch;
+  width: 0.6rem;
+  border-radius: 0.3rem;
 }
 .swatch.small {
+  align-self: center;
   width: 0.8rem;
   height: 0.8rem;
-  margin: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
 }
 .beer {
   display: grid;
+  align-content: start;
   gap: 0.05rem;
+  min-width: 0;
+}
+.beer strong {
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.small {
+  font-size: 0.85rem;
+}
+.left {
+  font-weight: 600;
 }
 .hint {
   color: var(--accent);
@@ -216,8 +268,16 @@ h4 {
 }
 .actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 0.4rem;
+}
+.put {
+  flex: 1;
+}
+.more {
+  min-width: 2.75rem;
+}
+.state-chip {
+  margin-left: auto;
 }
 .quiet {
   background: transparent;
