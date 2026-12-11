@@ -73,6 +73,7 @@ const style = computed(() => ({
 
 const parts = computed(() => blockLabelParts(props.kind))
 const narrow = computed(() => visibleEnd.value - visibleStart.value < 1)
+const short = computed(() => visibleEnd.value - visibleStart.value <= 2)
 const durationLabel = computed(() => `${props.duration} wk${props.duration === 1 ? '' : 's'}`)
 
 const label = computed(() => {
@@ -112,6 +113,7 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete' | 'viewBa
       selected,
       faded,
       done: brew.isDone,
+      short,
       overlap: !!overlapNote,
       ghost: !!ghost,
       'ghost-new': ghost === 'new',
@@ -308,6 +310,11 @@ function choose(action: 'open' | 'duplicate' | 'unschedule' | 'delete' | 'viewBa
     min-width: 2.5rem;
     min-height: 2.5rem;
     font-size: 1.2rem;
+  }
+  /* On a short block that room would put the button under a tap on the middle, which is meant to select the brew. */
+  .short .menu-button {
+    min-width: 2rem;
+    margin-right: 0.25rem;
   }
   .handle {
     width: 2.75rem;

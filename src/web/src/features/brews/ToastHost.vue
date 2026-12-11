@@ -55,12 +55,12 @@ async function reload(id: number) {
 .toasts {
   position: fixed;
   bottom: calc(1rem + env(safe-area-inset-bottom));
-  left: 50%;
+  left: calc(50% + var(--nav-left) / 2);
   transform: translateX(-50%);
   display: grid;
   gap: 0.5rem;
   z-index: var(--z-toast);
-  width: min(32rem, calc(100vw - 2rem));
+  width: min(32rem, calc(100vw - var(--nav-left) - 2rem));
 }
 .toast {
   display: flex;
@@ -97,7 +97,7 @@ async function reload(id: number) {
   /* On a phone the toasts sit at the top, clear of the action bar and the thumb. */
   .toasts {
     bottom: auto;
-    top: calc(3.75rem + env(safe-area-inset-top));
+    top: calc(0.75rem + env(safe-area-inset-top));
   }
   .link {
     min-height: 44px;

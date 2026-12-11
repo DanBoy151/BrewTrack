@@ -27,6 +27,11 @@
   --z-menu: 1100;
   --z-toast: 1200;
 
+  /* The room the main navigation takes: a sidebar, a rail on a tablet, a bottom bar on a phone (AppShell.vue). */
+  --nav-left: 13rem;
+  --nav-bottom: 0px;
+  --radius-card: 0.875rem;
+
   --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-heading: 'Space Grotesk', 'Inter Variable', system-ui, sans-serif;
 
@@ -70,6 +75,19 @@
     --danger: #f28b82;
 
     color-scheme: dark;
+  }
+}
+
+@media (max-width: 74.99rem) {
+  :root {
+    --nav-left: 5rem;
+  }
+}
+
+@media (max-width: 43.74rem) {
+  :root {
+    --nav-left: 0px;
+    --nav-bottom: calc(4.25rem + env(safe-area-inset-bottom));
   }
 }
 
@@ -188,7 +206,7 @@ textarea[aria-invalid='true'] {
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   padding: 1rem;
 }
 
