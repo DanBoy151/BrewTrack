@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useStatusStore } from '../../app/statusStore'
+import PageHeader from '../../shared/ui/PageHeader.vue'
 import SessionHistory from '../../shared/ui/SessionHistory.vue'
 import SessionToasts from '../../shared/ui/SessionToasts.vue'
+import StatTile from '../../shared/ui/StatTile.vue'
 import { useUnits } from '../../shared/useUnits'
 import SyncStatus from '../brewfather/SyncStatus.vue'
 import UndoBar from '../brews/UndoBar.vue'
 import { shortDate } from '../home/dashboardFormat'
 import { CATEGORIES } from '../ingredients/ingredientsApi'
 import type { PlanRow } from './plannerApi'
-import { amount, differenceText, heldText, needsAttention, orderByText } from './plannerFormat'
+import { amount, differenceText, heldText, needsAttention, orderByText, planSummary } from './plannerFormat'
 import { usePlannerStore } from './plannerStore'
 
 /**
@@ -37,6 +39,12 @@ watch(syncing, (now, before) => {
 const keyOf = (row: PlanRow) => `${row.category}|${row.name}|${row.unit}`
 const rows = computed(() => store.requirements?.rows ?? [])
 const attention = computed(() => rows.value.filter(needsAttention).length)
+const tiles = computed(() => planSummary(rows.value, store.requirements?.today ?? ''))
+const subtitle = computed(() => {
+  if (!store.loaded) return undefined
+  const n = store.chosen.length
+  return n === 0 ? 'No brews chosen' : `${n} ${n === 1 ? 'brew' : 'brews'} chosen`
+})
 const sections = computed(() =>
   CATEGORIES.map((c) => ({
     ...c,
@@ -61,13 +69,12 @@ const weekText = (week: string | null) => (week ? `week of ${shortDate(week)}` :
 
 <template>
   <section class="page" aria-label="Order Planner">
-    <header class="top">
-      <h1>Order Planner</h1>
-      <div class="actions">
+    <PageHeader title="Order Planner" :subtitle="subtitle">
+      <template #actions>
         <SyncStatus />
         <UndoBar :can-undo="store.canUndo" :can-redo="store.canRedo" @undo="store.undo()" @redo="store.redo()" @history="historyOpen = true" />
-      </div>
-    </header>
+      </template>
+    </PageHeader>
 
     <div v-if="store.loadError" class="banner" role="alert">
       <span>{{ store.loadError }}</span>
@@ -75,107 +82,113 @@ const weekText = (week: string | null) => (week ? `week of ${shortDate(week)}` :
     </div>
 
     <template v-if="store.loaded">
-      <section class="card" aria-label="Brews to plan for">
-        <div class="card-head">
-          <h2>Brews</h2>
-          <div class="picks">
-            <button v-for="w in [4, 8, 12]" :key="w" type="button" @click="store.selectWeeks(w)">Next {{ w }} weeks</button>
-            <button type="button" @click="store.selectAll()">All</button>
-            <button type="button" @click="store.selectNone()">Clear</button>
+      <div v-if="store.chosen.length > 0 && store.requirements" class="tiles">
+        <StatTile v-for="tile in tiles" :key="tile.label" v-bind="tile" />
+      </div>
+
+      <div class="layout">
+        <section class="card" aria-label="Brews to plan for">
+          <div class="card-head">
+            <h2>Brews</h2>
+            <div class="picks">
+              <button v-for="w in [4, 8, 12]" :key="w" type="button" @click="store.selectWeeks(w)">Next {{ w }} weeks</button>
+              <button type="button" @click="store.selectAll()">All</button>
+              <button type="button" @click="store.selectNone()">Clear</button>
+            </div>
           </div>
-        </div>
-        <p v-if="store.brews.length === 0" class="muted">
-          No brews are waiting to be brewed. Add one on the <RouterLink to="/brews">brew calendar</RouterLink> and link a recipe to it.
-        </p>
-        <ul v-else class="brews">
-          <li v-for="brew in store.brews" :key="brew.id" :class="{ off: !brew.source }">
-            <label>
-              <input
-                type="checkbox"
-                :checked="brew.source !== null && store.selected.includes(brew.id)"
-                :disabled="!brew.source"
-                @change="store.toggle(brew.id)"
-              />
-              <span class="swatch" :style="{ background: brew.colour }" aria-hidden="true" />
-              <strong>{{ brew.name }}</strong>
-              <span class="muted">{{ weekText(brew.startWeek) }}</span>
-            </label>
-            <span v-if="brew.source" class="muted small">{{ brew.source === 'batch' ? 'Batch' : 'Recipe' }} {{ brew.sourceName }}</span>
-            <span v-else class="small">{{ brew.problem }} <RouterLink to="/brews">Link one on the calendar</RouterLink></span>
-            <span v-if="brew.volumeDiffers" class="badge warn">
-              Brew is {{ amount((brew.volumeL ?? 0) * 1000, 'ml', system) }} but the {{ brew.source }} is
-              {{ amount((brew.sourceBatchSizeL ?? 0) * 1000, 'ml', system) }}: amounts are not scaled
-            </span>
-          </li>
-        </ul>
-      </section>
+          <p v-if="store.brews.length === 0" class="muted">
+            No brews are waiting to be brewed. Add one on the <RouterLink to="/brews">brew calendar</RouterLink> and link a recipe to it.
+          </p>
+          <ul v-else class="brews">
+            <li v-for="brew in store.brews" :key="brew.id" :class="{ off: !brew.source }">
+              <label>
+                <input
+                  type="checkbox"
+                  :checked="brew.source !== null && store.selected.includes(brew.id)"
+                  :disabled="!brew.source"
+                  @change="store.toggle(brew.id)"
+                />
+                <span class="swatch" :style="{ background: brew.colour }" aria-hidden="true" />
+                <strong>{{ brew.name }}</strong>
+                <span class="muted">{{ weekText(brew.startWeek) }}</span>
+              </label>
+              <span v-if="brew.source" class="muted small">{{ brew.source === 'batch' ? 'Batch' : 'Recipe' }} {{ brew.sourceName }}</span>
+              <span v-else class="small">{{ brew.problem }} <RouterLink to="/brews">Link one on the calendar</RouterLink></span>
+              <span v-if="brew.volumeDiffers" class="badge warn">
+                Brew is {{ amount((brew.volumeL ?? 0) * 1000, 'ml', system) }} but the {{ brew.source }} is
+                {{ amount((brew.sourceBatchSizeL ?? 0) * 1000, 'ml', system) }}: amounts are not scaled
+              </span>
+            </li>
+          </ul>
+        </section>
 
-      <p v-if="store.chosen.length === 0" class="muted">Tick the brews you want to order for.</p>
+        <p v-if="store.chosen.length === 0" class="muted">Tick the brews you want to order for.</p>
 
-      <section v-else-if="store.requirements" class="card" aria-label="Ingredients">
-        <div class="card-head">
-          <h2>Ingredients for {{ store.chosen.length }} brew{{ store.chosen.length === 1 ? '' : 's' }}</h2>
-          <label class="only"><input v-model="shortOnly" type="checkbox" /> Only what is short or needs checking</label>
-        </div>
-        <p role="status" class="summary">
-          {{ attention === 0 ? 'You hold enough for these brews.' : `${attention} ingredient${attention === 1 ? ' is' : 's are'} short or need checking.` }}
-        </p>
+        <section v-else-if="store.requirements" class="card" aria-label="Ingredients">
+          <div class="card-head">
+            <h2>Ingredients for {{ store.chosen.length }} brew{{ store.chosen.length === 1 ? '' : 's' }}</h2>
+            <label class="only"><input v-model="shortOnly" type="checkbox" /> Only what is short or needs checking</label>
+          </div>
+          <p role="status" class="summary">
+            {{ attention === 0 ? 'You hold enough for these brews.' : `${attention} ingredient${attention === 1 ? ' is' : 's are'} short or need checking.` }}
+          </p>
 
-        <div v-for="section in sections" :key="section.value" class="scroll">
-          <table :aria-label="section.label">
-            <thead>
-              <tr>
-                <th>{{ section.label }}</th>
-                <th class="num">Required</th>
-                <th class="num">Held</th>
-                <th class="num">Difference</th>
-                <th class="num">Order by</th>
-              </tr>
-            </thead>
-            <tbody>
-              <template v-for="row in section.rows" :key="keyOf(row)">
-                <tr :class="row.status">
-                  <td>
-                    <button type="button" class="name" :aria-expanded="open === keyOf(row)" @click="toggleRow(row)">{{ row.name }}</button>
-                    <span v-if="row.status === 'units_differ'" class="badge warn">units differ</span>
-                  </td>
-                  <td class="num">{{ amount(row.required, row.unit, system) }}</td>
-                  <td class="num">{{ heldText(row, system) }}</td>
-                  <td class="num diff">{{ differenceText(row, system) }}</td>
-                  <td class="num">{{ orderByText(row, store.requirements.today) }}</td>
+          <div v-for="section in sections" :key="section.value" class="scroll">
+            <table :aria-label="section.label">
+              <thead>
+                <tr>
+                  <th>{{ section.label }}</th>
+                  <th class="num">Required</th>
+                  <th class="num">Held</th>
+                  <th class="num">Difference</th>
+                  <th class="num">Order by</th>
                 </tr>
-                <tr v-if="open === keyOf(row)" class="detail">
-                  <td colspan="5">
-                    <ul :aria-label="`Brews needing ${row.name}`">
-                      <li v-for="use in row.uses" :key="use.brewId">
-                        <span>{{ use.brewName }}</span>
-                        <span class="muted">{{ weekText(use.startWeek) }}</span>
-                        <strong>{{ amount(use.amount, row.unit, system) }}</strong>
-                        <span v-if="use.deducted > 0" class="muted">({{ amount(use.deducted, row.unit, system) }} already taken from stock)</span>
-                      </li>
-                    </ul>
-                    <p v-if="row.shortFromWeek" class="small">Runs short in the {{ weekText(row.shortFromWeek) }}.</p>
-                    <form v-if="canMatch(row)" class="match" @submit.prevent="match(row)">
-                      <label>
-                        Same as stock item
-                        <select v-model="picked[keyOf(row)]">
-                          <option v-for="s in stockFor(row.category)" :key="s.name" :value="s.name">{{ s.name }}</option>
-                        </select>
-                      </label>
-                      <button type="submit" :disabled="!picked[keyOf(row)] || store.busy">Match</button>
-                    </form>
-                  </td>
-                </tr>
-              </template>
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                <template v-for="row in section.rows" :key="keyOf(row)">
+                  <tr :class="row.status">
+                    <td>
+                      <button type="button" class="name" :aria-expanded="open === keyOf(row)" @click="toggleRow(row)">{{ row.name }}</button>
+                      <span v-if="row.status === 'units_differ'" class="badge warn">units differ</span>
+                    </td>
+                    <td class="num">{{ amount(row.required, row.unit, system) }}</td>
+                    <td class="num">{{ heldText(row, system) }}</td>
+                    <td class="num diff">{{ differenceText(row, system) }}</td>
+                    <td class="num">{{ orderByText(row, store.requirements.today) }}</td>
+                  </tr>
+                  <tr v-if="open === keyOf(row)" class="detail">
+                    <td colspan="5">
+                      <ul :aria-label="`Brews needing ${row.name}`">
+                        <li v-for="use in row.uses" :key="use.brewId">
+                          <span>{{ use.brewName }}</span>
+                          <span class="muted">{{ weekText(use.startWeek) }}</span>
+                          <strong>{{ amount(use.amount, row.unit, system) }}</strong>
+                          <span v-if="use.deducted > 0" class="muted">({{ amount(use.deducted, row.unit, system) }} already taken from stock)</span>
+                        </li>
+                      </ul>
+                      <p v-if="row.shortFromWeek" class="small">Runs short in the {{ weekText(row.shortFromWeek) }}.</p>
+                      <form v-if="canMatch(row)" class="match" @submit.prevent="match(row)">
+                        <label>
+                          Same as stock item
+                          <select v-model="picked[keyOf(row)]">
+                            <option v-for="s in stockFor(row.category)" :key="s.name" :value="s.name">{{ s.name }}</option>
+                          </select>
+                        </label>
+                        <button type="submit" :disabled="!picked[keyOf(row)] || store.busy">Match</button>
+                      </form>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
 
-        <p class="muted small">
-          Held is Brewfather's inventory at the last sync. Order by is {{ store.leadWeeks }} week{{ store.leadWeeks === 1 ? '' : 's' }} before
-          the stock runs short (change that in <RouterLink to="/settings">Settings</RouterLink>).
-        </p>
-      </section>
+          <p class="muted small">
+            Held is Brewfather's inventory at the last sync. Order by is {{ store.leadWeeks }} week{{ store.leadWeeks === 1 ? '' : 's' }} before
+            the stock runs short (change that in <RouterLink to="/settings">Settings</RouterLink>).
+          </p>
+        </section>
+      </div>
     </template>
 
     <p v-else-if="!store.loadError" class="muted">Loading…</p>
@@ -196,9 +209,34 @@ const weekText = (week: string | null) => (week ? `week of ${shortDate(week)}` :
 <style scoped>
 .page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
-.top,
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+@media (min-width: 75rem) {
+  .layout {
+    grid-template-columns: 21rem minmax(0, 1fr);
+  }
+}
+/* Three across on a phone too, so the list is not pushed off the screen. */
+@media (max-width: 43.74rem) {
+  .tiles {
+    gap: 0.4rem;
+  }
+  .tiles > * {
+    padding-inline: 0.6rem;
+  }
+}
 .card-head {
   display: flex;
   justify-content: space-between;
@@ -206,15 +244,10 @@ const weekText = (week: string | null) => (week ? `week of ${shortDate(week)}` :
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-h1 {
-  margin: 0;
-  font-size: 1.4rem;
-}
 h2 {
   margin: 0;
   font-size: 1.1rem;
 }
-.actions,
 .picks {
   display: flex;
   gap: 0.5rem;
@@ -222,9 +255,12 @@ h2 {
   flex-wrap: wrap;
 }
 .card {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   padding: 0.75rem 1rem;
   display: grid;
   gap: 0.6rem;
@@ -247,7 +283,13 @@ h2 {
   display: grid;
   gap: 0.35rem;
 }
-.brews li,
+.brews li {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: start;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--line);
+}
 .brews label,
 .detail li,
 .only {
