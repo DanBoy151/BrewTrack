@@ -8,7 +8,7 @@ import { loadSettings, mockApi, renderWithApp, type MockApi } from '../../test/h
 import { server } from '../../test/setup'
 import type { Dashboard } from './dashboardApi'
 import {
-  brewfatherTrouble, daysBetween, emptySoonText, latestReadingText, loanText, readingAge, readingIsStale, relativeDay, sgText, shortDate,
+  brewfatherTrouble, daysBetween, latestReadingText, readingAge, readingIsStale, relativeDay, sgText, shortDate,
 } from './dashboardFormat'
 import HomePage from './HomePage.vue'
 
@@ -34,7 +34,7 @@ async function showHome(units: 'metric' | 'imperial' = 'metric') {
   const rendered = await renderWithApp(HomePage, { route: '/' })
   await loadSettings()
   await useStatusStore(rendered.pinia).refresh()
-  await screen.findByTestId('widget-Kegs')
+  await screen.findByTestId('widget-Needs attention')
   return { ...rendered, user: userEvent.setup() }
 }
 
@@ -87,15 +87,6 @@ describe('the wording helpers', () => {
     )
   })
 
-  it('words an empty-soon keg and a loan', () => {
-    const [soon, late] = dashboardFixture().kegs.data!.emptySoon
-    expect(emptySoonText(soon)).toBe('Runs out the week of 30 Nov')
-    expect(emptySoonText(late)).toBe('Should have run out the week of 9 Nov')
-    expect(loanText({ expectedReturn: '2026-12-20', overdue: false, daysOverdue: 0 })).toBe('Due back 20 Dec')
-    expect(loanText({ expectedReturn: '2026-11-10', overdue: true, daysOverdue: 8 })).toBe('8 days overdue (was due 10 Nov)')
-    expect(loanText({ expectedReturn: '2026-11-17', overdue: true, daysOverdue: 1 })).toBe('1 day overdue (was due 17 Nov)')
-  })
-
   it('sees Brewfather trouble only when it is degraded or down', () => {
     const d = dashboardFixture()
     expect(brewfatherTrouble(d)).toBe(false)
@@ -110,70 +101,145 @@ describe('the wording helpers', () => {
   })
 })
 
+const tile = (label: string) => screen.getByRole('link', { name: new RegExp(`^${label}`) })
+const attention = () => within(screen.getByRole('list', { name: 'Needs attention' })).getAllByRole('listitem')
+const TITLES = ['Needs attention', 'Fermenters', 'On tap', 'Competitions']
+
+/** The fixture with its one brew tied to the Hazy IPA batch. */
+function linked(): Dashboard {
+  const d = dashboardFixture()
+  d.calendar.data!.brews[0].bfBatchId = 'id-50'
+  return d
+}
+
 describe('the home screen with everything working', () => {
-  it('shows every widget', async () => {
+  it('heads the screen with the date and week, and offers the two things people start from here', async () => {
     await showHome()
 
-    for (const title of ['Brew calendar', 'Taps', 'Kegs', 'Competitions', 'Fermenting beers']) expect(widget(title)).toBeInTheDocument()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('degraded-banner')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Brewery overview' })).toBeInTheDocument()
+    expect(screen.getByText('Wednesday 18 November · Week 47')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Plan a brew' })).toHaveAttribute('href', '/brews?action=new')
+    expect(screen.getByRole('link', { name: 'Fill a keg' })).toHaveAttribute('href', '/kegs?action=fill')
   })
 
-  it('has no providers panel: the sync status lives on the Brewfather page', async () => {
+  it('sums the brewery up in four tiles that lead to the screens behind them', async () => {
     await showHome()
 
-    expect(screen.queryByTestId('widget-Providers')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Refresh' })).not.toBeInTheDocument()
+    expect(tile('On tap')).toHaveTextContent('1of 2 taps1 empty')
+    expect(tile('Fermenting')).toHaveTextContent('1of 1 vesselAll vessels in use')
+    expect(tile('Kegs loaned out')).toHaveTextContent('2kegs1 overdue')
+    expect(tile('Next deadline')).toHaveTextContent('1dayEntries close: Club Open, 19 Nov')
+    expect(tile('Kegs loaned out')).toHaveAttribute('href', '/kegs')
   })
 
-  it('lists this week and the next four with the brews and deadline flags in them', async () => {
+  it('says when a keg on tap is running low and when a vessel comes free', async () => {
+    const d = dashboardFixture()
+    d.taps.data!.locations[0].taps[0].current!.volumeRemainingL = 3
+    d.calendar.data!.brews[0].startWeek = '2026-11-30'
+    d.calendar.data!.brews[0].endWeek = '2026-12-21'
+    api = mockDashboardApi(d)
+
     await showHome()
 
-    const weeks = within(widget('Brew calendar')).getAllByRole('listitem').filter((li) => li.querySelector('.when'))
-    expect(weeks).toHaveLength(5)
-    expect(weeks[0]).toHaveTextContent('This week')
-    expect(weeks[0]).toHaveTextContent('Hazy IPA in Fermzilla')
-    expect(weeks[0]).toHaveTextContent('starts')
-    expect(weeks[1]).toHaveTextContent('Week 48')
-    expect(weeks[1]).toHaveTextContent('Hazy IPA in Fermzilla')
-    expect(weeks[1]).not.toHaveTextContent('starts')
-    expect(weeks[2]).toHaveTextContent('Ship by: State Cup, 1 Dec')
-    expect(weeks[3]).toHaveTextContent('Nothing planned')
-    expect(weeks[0]).toHaveAttribute('aria-current', 'date')
+    expect(tile('On tap')).toHaveTextContent('1 running low')
+    expect(tile('Fermenting')).toHaveTextContent('Fermzilla free until 30 Nov')
   })
 
-  it('shows what is on each tap and what is next', async () => {
+  it('lists what needs attention, the overdue loan first', async () => {
     await showHome()
 
-    const taps = within(widget('Taps'))
+    const items = attention()
+    expect(items).toHaveLength(3)
+    expect(items[0]).toHaveTextContent('Keg 05 is 8 days overdue')
+    expect(items[0]).toHaveTextContent('Loaned to Alex, due back 10 Nov')
+    expect(items[1]).toHaveTextContent('Amber Ale runs out the week of 30 Nov')
+    expect(items[2]).toHaveTextContent('Old Ale should have run out')
+    expect(items[2]).toHaveTextContent('Keg 03 · on Tap 1 · expected the week of 9 Nov')
+  })
+
+  it('raises an old reading and an empty tap with a beer waiting for it', async () => {
+    const d = dashboardFixture()
+    d.batches.data!.batches[0].latest!.at = '2026-11-09T09:00:00Z'
+    const [first, second] = d.taps.data!.locations[0].taps
+    second.queue = first.queue
+    api = mockDashboardApi(d)
+
+    await showHome()
+
+    const list = screen.getByRole('list', { name: 'Needs attention' })
+    expect(list).toHaveTextContent('Hazy IPA reading is old')
+    expect(list).toHaveTextContent('Last taken 9 days ago')
+    expect(list).toHaveTextContent('Tap 2 is empty')
+    expect(list).toHaveTextContent('Winter Stout is queued')
+  })
+
+  it('draws a row for each fermenter, with the brew in it and its latest reading', async () => {
+    api = mockDashboardApi(linked())
+
+    await showHome()
+
+    const row = within(screen.getByRole('list', { name: 'Fermzilla' }))
+    expect(row.getByText('Hazy IPA')).toBeInTheDocument()
+    expect(row.getByText('SG 1.012 · 18.5 °C, 3 days ago')).toBeInTheDocument()
+    expect(row.getByText('Weeks of 16 Nov to 30 Nov')).toBeInTheDocument()
+    expect(row.getByRole('link')).toHaveAttribute('href', '/brews')
+    expect(widget('Fermenters').querySelector('canvas')).toBeNull()
+  })
+
+  it('shows the temperature in Fahrenheit when the setting is imperial', async () => {
+    api = mockDashboardApi(linked())
+
+    await showHome('imperial')
+
+    expect(within(widget('Fermenters')).getByText(/SG 1\.012 · 65\.3 °F, 3 days ago/)).toBeInTheDocument()
+  })
+
+  it('keeps fermenting beers that are not on the calendar in sight', async () => {
+    api = mockDashboardApi(linked())
+
+    await showHome()
+
+    const others = within(screen.getByRole('list', { name: 'Fermenting beers not on the calendar' })).getAllByRole('listitem')
+    expect(others).toHaveLength(1)
+    expect(others[0]).toHaveTextContent('Dunkel')
+    expect(others[0]).toHaveTextContent('#51')
+    expect(others[0]).toHaveTextContent('No readings yet')
+  })
+
+  it('shows what is on each tap, how much is left and what is next', async () => {
+    await showHome()
+
+    const taps = within(widget('On tap'))
     expect(taps.getByText('House Pale')).toBeInTheDocument()
     expect(taps.getByText('American Pale Ale')).toBeInTheDocument()
     expect(taps.getByText('7.5 L left')).toBeInTheDocument()
+    expect(taps.getByRole('img', { name: '7.5 L of 19 L left' })).toBeInTheDocument()
     expect(taps.getByText('Next: Winter Stout')).toBeInTheDocument()
     expect(taps.getByText('Empty')).toBeInTheDocument()
+  })
+
+  it('shows when a keg is due to run out, and how long it has been on, while no scale says how much is left', async () => {
+    const d = dashboardFixture()
+    const [first, second] = d.taps.data!.locations[0].taps
+    first.current!.volumeRemainingL = null
+    second.current = { ...first.current!, since: '2026-11-12T00:00:00Z', kegFill: { ...first.current!.kegFill, id: 'kf2' } }
+    api = mockDashboardApi(d)
+
+    await showHome()
+
+    const [one, two] = within(screen.getByRole('list', { name: 'Taps' })).getAllByRole('listitem')
+    expect(one).toHaveTextContent('On since 10 Nov')
+    expect(one).not.toHaveTextContent('left')
+    expect(two).toHaveTextContent('Runs out week of 30 Nov')
+    expect(within(one).queryByRole('img')).not.toBeInTheDocument()
+    expect(tile('On tap')).toHaveTextContent('1 running low')
   })
 
   it('shows the volume left in imperial units when that is the setting', async () => {
     await showHome('imperial')
 
-    expect(within(widget('Taps')).getByText(/fl oz left|gal left/)).toBeInTheDocument()
-    expect(within(widget('Taps')).queryByText('7.5 L left')).not.toBeInTheDocument()
-  })
-
-  it('lists kegs empty soon, marks the late one, and lists loans with the overdue one first', async () => {
-    await showHome()
-
-    const soon = within(screen.getByRole('list', { name: 'Kegs empty soon' })).getAllByRole('listitem')
-    expect(soon[0]).toHaveTextContent('Keg 02')
-    expect(soon[0]).toHaveTextContent('Runs out the week of 30 Nov')
-    expect(soon[1]).toHaveTextContent('Keg 03')
-    expect(soon[1]).toHaveTextContent('Should have run out the week of 9 Nov')
-    expect(soon[1]).toHaveTextContent('on Tap 1')
-    const loans = within(screen.getByRole('list', { name: 'Kegs on loan' })).getAllByRole('listitem')
-    expect(loans[0]).toHaveTextContent('Alex')
-    expect(loans[0]).toHaveTextContent('8 days overdue (was due 10 Nov)')
-    expect(loans[1]).toHaveTextContent('Sam')
-    expect(loans[1]).toHaveTextContent('Due back 20 Dec')
+    expect(within(widget('On tap')).getByText(/fl oz left|gal left/)).toBeInTheDocument()
+    expect(within(widget('On tap')).queryByText('7.5 L left')).not.toBeInTheDocument()
   })
 
   it('shows the Brewer of the Year points and the deadlines with how far away they are', async () => {
@@ -190,34 +256,13 @@ describe('the home screen with everything working', () => {
     expect(deadlines[1]).toHaveTextContent('19 Nov, tomorrow')
   })
 
-  it('shows each fermenting beer with its latest reading and the age of it, with no chart', async () => {
-    await showHome()
-
-    const batches = within(screen.getByRole('list', { name: 'Fermenting beers' })).getAllByRole('listitem')
-    expect(batches[0]).toHaveTextContent('Hazy IPA')
-    expect(batches[0]).toHaveTextContent('#50')
-    expect(batches[0]).toHaveTextContent('Fermenting')
-    expect(batches[0]).toHaveTextContent('SG 1.012 · 18.5 °C, 3 days ago')
-    expect(batches[1]).toHaveTextContent('Dunkel')
-    expect(batches[1]).toHaveTextContent('No readings yet')
-    expect(widget('Fermenting beers').querySelector('canvas')).toBeNull()
-  })
-
-  it('shows the temperature in Fahrenheit when the setting is imperial', async () => {
-    await showHome('imperial')
-
-    expect(within(widget('Fermenting beers')).getByText(/SG 1\.012 · 65\.3 °F, 3 days ago/)).toBeInTheDocument()
-  })
-
-  it('has a link through to the module that owns each widget', async () => {
+  it('has a link through to the module behind each card', async () => {
     await showHome()
 
     const link = (title: string, name: string) => within(widget(title)).getByRole('link', { name })
-    expect(link('Brew calendar', 'Open the brew calendar')).toHaveAttribute('href', '/brews')
-    expect(link('Taps', 'Open the tap board')).toHaveAttribute('href', '/taps')
-    expect(link('Kegs', 'Open the keg grid')).toHaveAttribute('href', '/kegs')
+    expect(link('Fermenters', 'Open the brew calendar')).toHaveAttribute('href', '/brews')
+    expect(link('On tap', 'Open the tap board')).toHaveAttribute('href', '/taps')
     expect(link('Competitions', 'Open competitions')).toHaveAttribute('href', '/competitions')
-    expect(link('Fermenting beers', 'Open the Brewfather batches')).toHaveAttribute('href', '/batches')
   })
 
   it('writes nothing: the only request it makes for the dashboard is a read', async () => {
@@ -232,7 +277,7 @@ describe('the home screen with nothing in it', () => {
   beforeEach(() => {
     const d = dashboardFixture()
     d.calendar.data!.brews = []
-    d.calendar.data!.layers = { deadlines: [] }
+    d.calendar.data!.fermenters = []
     d.taps.data!.locations = []
     d.kegs.data!.emptySoon = []
     d.kegs.data!.loans = []
@@ -242,16 +287,16 @@ describe('the home screen with nothing in it', () => {
     api = mockDashboardApi(d)
   })
 
-  it('says each widget is empty in words', async () => {
+  it('says so in words', async () => {
     await showHome()
 
-    expect(within(widget('Taps')).getByText('No taps are set up yet.')).toBeInTheDocument()
-    expect(within(widget('Kegs')).getByText('No kegs are due to run out in the next 2 weeks.')).toBeInTheDocument()
-    expect(within(widget('Kegs')).getByText('No kegs are out on loan.')).toBeInTheDocument()
+    expect(within(widget('Needs attention')).getByText('Nothing needs you right now.')).toBeInTheDocument()
+    expect(within(widget('Fermenters')).getByText('No fermenters yet.')).toBeInTheDocument()
+    expect(within(widget('On tap')).getByText('No taps are set up yet.')).toBeInTheDocument()
     expect(within(widget('Competitions')).getByText('No deadlines in the next 60 days.')).toBeInTheDocument()
     expect(within(widget('Competitions')).getByText('0 gold, 0 silver, 0 bronze')).toBeInTheDocument()
-    expect(within(widget('Fermenting beers')).getByText('Nothing is fermenting.')).toBeInTheDocument()
-    expect(within(widget('Brew calendar')).getAllByText('Nothing planned')).toHaveLength(5)
+    expect(tile('On tap')).toHaveTextContent('No taps set up yet')
+    expect(tile('Next deadline')).toHaveTextContent('Nothing in the next 60 days')
   })
 
   it('says one point, not one points', async () => {
@@ -266,7 +311,7 @@ describe('the home screen with nothing in it', () => {
 
 describe('the home screen with Brewfather down', () => {
   beforeEach(() => {
-    const d = dashboardFixture()
+    const d = linked()
     d.providers.data![0] = { ...d.providers.data![0], state: 'down', lastError: 'Brewfather answered 502.' }
     api = mockDashboardApi(d)
     settingsApi.providers[0] = { ...settingsApi.providers[0], state: 'down', lastError: 'Brewfather answered 502.' }
@@ -276,9 +321,9 @@ describe('the home screen with Brewfather down', () => {
     await showHome()
 
     expect(screen.getByTestId('degraded-banner')).toHaveTextContent('Brewfather cannot be reached')
-    expect(within(widget('Fermenting beers')).getByText(/last copy from Brewfather/)).toBeInTheDocument()
-    expect(within(widget('Fermenting beers')).getByText('Hazy IPA')).toBeInTheDocument()
-    expect(within(widget('Kegs')).getByText('Keg 02')).toBeInTheDocument()
+    expect(within(widget('Fermenters')).getByText(/last copy from Brewfather/)).toBeInTheDocument()
+    expect(within(widget('Fermenters')).getByText('Dunkel')).toBeInTheDocument()
+    expect(attention()[0]).toHaveTextContent('Keg 05')
   })
 
   it('does not show the banner for a degraded provider that is not Brewfather', async () => {
@@ -292,8 +337,8 @@ describe('the home screen with Brewfather down', () => {
   })
 })
 
-describe('a widget that could not be built', () => {
-  it('shows that widget as unavailable and leaves the others working', async () => {
+describe('a part that could not be built', () => {
+  it('shows that part as unavailable and leaves the others working', async () => {
     const d: Dashboard = dashboardFixture()
     d.taps = { state: 'unavailable', data: null, error: 'The tap board could not be read just now.' }
     d.competitions = { state: 'unavailable', data: null, error: 'The competitions could not be read just now.' }
@@ -301,22 +346,44 @@ describe('a widget that could not be built', () => {
 
     await showHome()
 
-    expect(within(widget('Taps')).getByRole('status')).toHaveTextContent('The tap board could not be read just now. The rest of the screen is unaffected.')
+    expect(within(widget('On tap')).getByRole('status')).toHaveTextContent('The tap board could not be read just now. The rest of the screen is unaffected.')
     expect(within(widget('Competitions')).getByRole('status')).toHaveTextContent('The competitions could not be read just now.')
-    expect(within(widget('Taps')).queryByText('House Pale')).not.toBeInTheDocument()
-    expect(within(widget('Kegs')).getByText('Keg 02')).toBeInTheDocument()
-    expect(within(widget('Fermenting beers')).getByText('Hazy IPA')).toBeInTheDocument()
-    expect(within(widget('Taps')).getByRole('link', { name: 'Open the tap board' })).toBeInTheDocument()   // the way to the owning page stays
+    expect(within(widget('On tap')).queryByText('House Pale')).not.toBeInTheDocument()
+    expect(within(widget('On tap')).getByRole('link', { name: 'Open the tap board' })).toBeInTheDocument()   // the way to the owning page stays
+    expect(within(widget('Fermenters')).getByText('Dunkel')).toBeInTheDocument()
+    expect(tile('Next deadline')).toHaveTextContent('Could not be read')
   })
 
-  it('treats a widget whose data is missing like an unavailable one', async () => {
+  it('never says all is well when something behind "Needs attention" could not be read', async () => {
     const d = dashboardFixture()
     d.kegs = { state: 'ok', data: null, error: null }
     api = mockDashboardApi(d)
 
     await showHome()
 
-    expect(within(widget('Kegs')).getByRole('status')).toBeInTheDocument()
+    const card = within(widget('Needs attention'))
+    expect(card.getByRole('status')).toHaveTextContent('The kegs could not be read just now')
+    expect(card.queryByText('Nothing needs you right now.')).not.toBeInTheDocument()
+    expect(tile('Kegs loaned out')).toHaveTextContent('Could not be read')
+  })
+
+  it('still lists the fermenting beers when the calendar cannot be read', async () => {
+    const d = linked()
+    d.calendar = { state: 'unavailable', data: null, error: 'The calendar could not be read just now.' }
+    api = mockDashboardApi(d)
+
+    await showHome()
+
+    const card = within(widget('Fermenters'))
+    expect(card.getByRole('status')).toHaveTextContent('The calendar could not be read just now.')
+    expect(card.getByText('Hazy IPA')).toBeInTheDocument()
+    expect(card.getByText('Dunkel')).toBeInTheDocument()
+  })
+
+  it('has a card for every part', async () => {
+    await showHome()
+
+    for (const title of TITLES) expect(widget(title)).toBeInTheDocument()
   })
 })
 
@@ -327,10 +394,10 @@ describe('the home screen when the request itself fails', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Something went wrong')
-    expect(screen.queryByTestId('widget-Kegs')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('widget-Needs attention')).not.toBeInTheDocument()
 
     await user.click(within(alert).getByRole('button', { name: 'Try again' }))
-    await screen.findByTestId('widget-Kegs')
+    await screen.findByTestId('widget-Needs attention')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -344,7 +411,7 @@ describe('the home screen when the request itself fails', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Showing what was loaded earlier.')
-    expect(within(widget('Kegs')).getByText('Keg 02')).toBeInTheDocument()
+    expect(attention()[0]).toHaveTextContent('Keg 05')
   })
 })
 

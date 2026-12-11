@@ -22,26 +22,38 @@ test.afterEach(async ({ request }) => {
   await sync(request)
 })
 
-const WIDGETS = ['Brew calendar', 'Taps', 'Kegs', 'Competitions', 'Fermenting beers']
+const WIDGETS = ['Needs attention', 'Fermenters', 'On tap', 'Competitions']
 
-test('home shows every widget, with the fermenting beers and a way through to each module', async ({ page }) => {
+test('home shows every card, with the fermenting beers and a way through to each module', async ({ page }) => {
   await page.goto('/')
 
   for (const title of WIDGETS) await expect(page.getByTestId(`widget-${title}`)).toBeVisible()
   await expect(page.getByTestId('widget-Providers')).toHaveCount(0)
   await expect(page.getByTestId('degraded-banner')).toHaveCount(0)
-  await expect(page.getByTestId('widget-Brew calendar').getByText('This week')).toBeVisible()
-  const batches = page.getByRole('list', { name: 'Fermenting beers' })
+  // The sanitised batches are not on the calendar of an empty database, so they are listed under the timeline.
+  const batches = page.getByRole('list', { name: 'Fermenting beers not on the calendar' })
   await expect(batches.getByRole('listitem').first()).toBeVisible()
-  await expect(batches).toContainText('Fermenting')
 
-  await page.getByRole('link', { name: 'Open the keg grid' }).click()
+  await page.getByRole('link', { name: /^Kegs loaned out/ }).click()
+  await expect(page).toHaveURL(/\/kegs$/)
+})
+
+test('the two buttons on home open the right dialog on the screen they lead to', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Plan a brew' }).click()
+  await expect(page.getByRole('dialog', { name: /brew/i })).toBeVisible()
+  await expect(page).toHaveURL(/\/brews$/)
+
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Fill a keg' }).click()
+  // With no kegs yet it offers to add one, otherwise it asks which keg.
+  await expect(page.getByRole('dialog', { name: /Which keg are you filling|Kegs|Add keg/ })).toBeVisible()
   await expect(page).toHaveURL(/\/kegs$/)
 })
 
 test('with Brewfather stopped, home says so and still shows the saved batches and the other widgets', async ({ page, request }) => {
   await page.goto('/')
-  const batches = page.getByRole('list', { name: 'Fermenting beers' })
+  const batches = page.getByRole('list', { name: 'Fermenting beers not on the calendar' })
   await expect(batches.getByRole('listitem').first()).toBeVisible()
   const before = await batches.getByRole('listitem').count()
 
@@ -52,7 +64,7 @@ test('with Brewfather stopped, home says so and still shows the saved batches an
   await page.goto('/')
 
   await expect(page.getByTestId('degraded-banner')).toContainText('Brewfather cannot be reached')
-  await expect(page.getByTestId('widget-Fermenting beers')).toContainText('last copy from Brewfather')
+  await expect(page.getByTestId('widget-Fermenters')).toContainText('last copy from Brewfather')
   await expect(batches.getByRole('listitem')).toHaveCount(before)   // the cached values are still there
   for (const title of WIDGETS) await expect(page.getByTestId(`widget-${title}`)).toBeVisible()
 

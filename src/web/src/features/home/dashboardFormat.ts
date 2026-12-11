@@ -1,6 +1,6 @@
 import { formatAge } from '../../shared/format'
 import type { IsoDate } from '../../shared/isoWeek'
-import type { Dashboard, EmptySoon, CurrentBatch } from './dashboardApi'
+import type { Dashboard, CurrentBatch } from './dashboardApi'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -47,16 +47,6 @@ export function latestReadingText(batch: CurrentBatch, generatedAt: string, temp
   const parts = [sgText(latest.sg), latest.temp === null ? null : temperature(latest.temp)].filter((p): p is string => p !== null)
   const age = readingAge(latest.at, generatedAt)
   return parts.length > 0 ? `${parts.join(' · ')}, ${age}` : `Reading ${age}`
-}
-
-/** "Empty week of 30 Nov", or for a keg that should have run out already, "Should have run out the week of 9 Nov". */
-export function emptySoonText(item: EmptySoon): string {
-  return item.late ? `Should have run out the week of ${shortDate(item.lastWeek)}` : `Runs out the week of ${shortDate(item.lastWeek)}`
-}
-
-export function loanText(loan: { expectedReturn: string; overdue: boolean; daysOverdue: number }): string {
-  if (loan.overdue) return `${loan.daysOverdue} ${loan.daysOverdue === 1 ? 'day' : 'days'} overdue (was due ${shortDate(loan.expectedReturn)})`
-  return `Due back ${shortDate(loan.expectedReturn)}`
 }
 
 /** Brewfather being unhealthy is the one thing that makes the batch widget stale rather than wrong. */

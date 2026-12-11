@@ -17,7 +17,7 @@ describe('the app', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' })
     expect(nav).toHaveTextContent('Home')
     expect(nav).toHaveTextContent('Settings')
-    expect(await screen.findByRole('heading', { name: 'BrewTrack' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Brewery overview' })).toBeInTheDocument()
   })
 
   it('shows the server version on the home page once the status is known', async () => {
@@ -86,7 +86,7 @@ describe('the app', () => {
     await renderWithApp(App)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach BrewTrack')
-    expect(screen.queryByRole('heading', { name: 'BrewTrack' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Brewery overview' })).not.toBeInTheDocument()
   })
 
   it('names the current theme on the toggle and cycles it when pressed', async () => {
@@ -109,6 +109,6 @@ describe('the app', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('Brewfather is unreachable')
     // Provider problems never take over the page: only an unreachable BrewTrack server does.
-    expect(screen.getByRole('heading', { name: 'BrewTrack' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Brewery overview' })).toBeInTheDocument()
   })
 })

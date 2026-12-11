@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { isoWeekOf } from '../../shared/isoWeek'
 import SessionHistory from '../../shared/ui/SessionHistory.vue'
 import SessionToasts from '../../shared/ui/SessionToasts.vue'
@@ -7,6 +8,7 @@ import UnitDisplay from '../../shared/ui/UnitDisplay.vue'
 import { textColourFor } from '../brews/contrast'
 import UndoBar from '../brews/UndoBar.vue'
 import FillDialog from './FillDialog.vue'
+import FillKegPicker from './FillKegPicker.vue'
 import KegManager from './KegManager.vue'
 import KegPanel from './KegPanel.vue'
 import { kegsApi, type GridCell, type GridRow, type GridWeek, type Keg, type KegFill, type KegLoan } from './kegsApi'
@@ -27,6 +29,12 @@ const panelKeg = ref<Keg | null>(null)
 const fillDialog = ref<{ keg: Keg; fill: KegFill | null; week: string | null; key: number } | null>(null)
 const loanDialog = ref<{ keg: Keg; loan: KegLoan | null; key: number } | null>(null)
 let dialogKey = 0
+const pickingKeg = ref(false)
+
+function fillKeg(keg: Keg) {
+  pickingKeg.value = false
+  fillDialog.value = { keg, fill: null, week: store.currentWeek, key: ++dialogKey }
+}
 
 const rangeLabel = computed(() => {
   const w = store.weeks
@@ -179,10 +187,19 @@ function onKey(event: KeyboardEvent) {
   else void store.undo()
 }
 
+const route = useRoute()
+const router = useRouter()
+
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
   store.initialise()
   await store.load()
+  // The home screen's "Fill a keg" lands here. The query is cleared so a refresh or going back does not ask again.
+  if (route.query.action === 'fill') {
+    if (store.rows.length === 0) openManager(true)
+    else pickingKeg.value = true
+    await router.replace({ query: {} })
+  }
 })
 onUnmounted(() => window.removeEventListener('keydown', onKey))
 </script>
@@ -282,6 +299,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
     </p>
 
     <KegPanel v-if="panelKeg" :key="panelKeg.id" :keg="panelKeg" @close="panelKeg = null" @edit-fill="(f) => fromPanel('editFill', f)" @new-fill="fromPanel('newFill')" @loan="(l) => fromPanel('loan', l)" />
+    <FillKegPicker v-if="pickingKeg" :rows="store.rows" @choose="fillKeg" @close="pickingKeg = false" />
     <FillDialog v-if="fillDialog" :key="fillDialog.key" :keg="fillDialog.keg" :fill="fillDialog.fill" :week="fillDialog.week" @close="fillDialog = null" />
     <LoanDialog v-if="loanDialog" :key="loanDialog.key" :keg="loanDialog.keg" :loan="loanDialog.loan" @close="loanDialog = null" />
     <KegManager v-if="managerOpen" :start-adding="managerAdd" @close="closeManager" />

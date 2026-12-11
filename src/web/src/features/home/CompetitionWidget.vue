@@ -13,13 +13,16 @@ const section = computed(() => props.dashboard.competitions)
 <template>
   <WidgetCard title="Competitions" to="/competitions" link-label="Open competitions" :available="isOk(section)" :error="section.error">
     <template v-if="isOk(section)">
-      <h3>Brewer of the Year {{ section.data.boty.year }}</h3>
-      <p class="boty">
-        <strong>{{ section.data.boty.totalPoints }}</strong> {{ section.data.boty.totalPoints === 1 ? 'point' : 'points' }}
-        <span class="muted">
-          {{ section.data.boty.medals.gold }} gold, {{ section.data.boty.medals.silver }} silver, {{ section.data.boty.medals.bronze }} bronze
-        </span>
-      </p>
+      <div class="boty">
+        <strong>{{ section.data.boty.totalPoints }}</strong>
+        <div>
+          <h3>Brewer of the Year {{ section.data.boty.year }}</h3>
+          <p>
+            <span>{{ section.data.boty.totalPoints === 1 ? 'point' : 'points' }}</span> ·
+            <span>{{ section.data.boty.medals.gold }} gold, {{ section.data.boty.medals.silver }} silver, {{ section.data.boty.medals.bronze }} bronze</span>
+          </p>
+        </div>
+      </div>
 
       <h3>Deadlines</h3>
       <p v-if="section.data.deadlines.length === 0" class="muted">No deadlines in the next 60 days.</p>
@@ -41,7 +44,25 @@ h3 {
   font-weight: 600;
 }
 .boty {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.75rem;
+  background: var(--accent-soft);
+}
+.boty > strong {
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  color: var(--accent);
+}
+.boty h3,
+.boty p {
   margin: 0;
+  color: var(--text);
+}
+.boty p {
+  font-size: 0.85rem;
 }
 .rows {
   list-style: none;
@@ -53,6 +74,7 @@ h3 {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.2rem 0.6rem;
-  padding: 0.25rem 0;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--line);
 }
 </style>

@@ -927,3 +927,12 @@ describe('managing fermenters from the calendar', () => {
     await waitFor(() => expect(screen.getAllByRole('row').filter((r) => r.dataset.rowId)).toHaveLength(2))
   })
 })
+
+describe('arriving from "Plan a brew" on the home screen', () => {
+  it('opens a new brew, and forgets the request so it does not open twice', async () => {
+    const { router } = await renderWithApp(BrewCalendarPage, { route: '/brews?action=new' })
+
+    expect(await screen.findByRole('dialog', { name: /brew/i })).toBeInTheDocument()
+    await waitFor(() => expect(router.currentRoute.value.query).toEqual({}))
+  })
+})

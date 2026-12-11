@@ -1,79 +1,145 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
+import KegGlass from '../../shared/ui/KegGlass.vue'
 import { useUnits } from '../../shared/useUnits'
 import { isOk, type Dashboard } from './dashboardApi'
+import { shortDate } from './dashboardFormat'
+import { isLow, runningOut } from './homeSummary'
 import WidgetCard from './WidgetCard.vue'
 
-/** What is on each tap, and what is next in its queue. Read from the tap board. */
+/**
+ * What is on each tap and what is next in its queue. Read from the tap board. When a scale reports how much is left, a glass shows
+ * it; until then the tap shows the beer's colour, and when its keg is due to run out.
+ */
 const props = defineProps<{ dashboard: Dashboard }>()
 const { format } = useUnits()
 
 const section = computed(() => props.dashboard.taps)
+const soon = computed(() => runningOut(props.dashboard))
 
 const taps = computed(() => {
   if (!isOk(section.value)) return []
   return section.value.data.locations.flatMap((l) => l.taps.map((t) => ({ location: l.name, colour: l.colour ?? null, ...t })))
 })
+
+type Tap = (typeof taps.value)[number]
+
+const since = (t: Tap) => shortDate(t.current!.since.slice(0, 10))
+
+function runsOut(t: Tap): string | null {
+  const due = t.current ? soon.value.get(t.current.kegFill.id) : undefined
+  if (!due) return null
+  return due.late ? 'Should have run out' : `Runs out week of ${shortDate(due.lastWeek)}`
+}
 </script>
 
 <template>
-  <WidgetCard title="Taps" to="/taps" link-label="Open the tap board" :available="isOk(section)" :error="section.error">
+  <WidgetCard title="On tap" to="/taps" link-label="Open the tap board" :available="isOk(section)" :error="section.error">
     <p v-if="taps.length === 0" class="muted">No taps are set up yet.</p>
-    <ul v-else class="taps">
+    <ul v-else class="tap-grid" aria-label="Taps">
       <li v-for="t in taps" :key="t.tap.id" :class="{ tinted: !!t.colour }" :style="t.colour ? { '--location-colour': t.colour } : undefined">
-        <div class="head">
-          <strong>{{ t.tap.name }}</strong>
-          <span class="muted">{{ t.location }}</span>
-        </div>
-        <div v-if="t.current" class="beer">
-          <span class="swatch" :style="{ background: t.current.beer.colour ?? 'var(--muted)' }" aria-hidden="true" />
-          <span>{{ t.current.beer.name }}</span>
-          <span v-if="t.current.beer.style" class="muted">{{ t.current.beer.style }}</span>
-          <span v-if="t.current.volumeRemainingL !== null" class="muted">{{ format('volume', t.current.volumeRemainingL) }} left</span>
-        </div>
-        <div v-else class="muted">Empty</div>
-        <div v-if="t.queue.length > 0" class="next muted">Next: {{ t.queue[0].beerName }}</div>
+        <RouterLink to="/taps">
+          <KegGlass
+            v-if="t.current && t.current.volumeRemainingL !== null"
+            :label="`${format('volume', t.current.volumeRemainingL)} of ${format('volume', t.current.kegFill.volumeL)} left`"
+            :remaining="t.current.volumeRemainingL"
+            :capacity="t.current.kegFill.volumeL"
+            :colour="t.current.beer.colour"
+          />
+          <span
+            v-else
+            class="swatch"
+            :class="{ none: !t.current }"
+            :style="t.current ? { background: t.current.beer.colour ?? 'var(--muted)' } : undefined"
+            aria-hidden="true"
+          />
+          <span class="text">
+            <span class="muted small">{{ t.tap.name }} · {{ t.location }}</span>
+            <template v-if="t.current">
+              <strong>{{ t.current.beer.name }}</strong>
+              <span v-if="t.current.beer.style" class="muted small">{{ t.current.beer.style }}</span>
+              <span
+                v-if="t.current.volumeRemainingL !== null"
+                class="left"
+                :class="{ low: isLow(t.current.volumeRemainingL, t.current.kegFill.volumeL) }"
+              >{{ format('volume', t.current.volumeRemainingL) }} left</span>
+              <span v-if="runsOut(t)" class="left low">{{ runsOut(t) }}</span>
+              <span v-else-if="t.current.volumeRemainingL === null" class="muted small">On since {{ since(t) }}</span>
+            </template>
+            <strong v-else>Empty</strong>
+            <span v-if="t.queue.length > 0" class="muted small">Next: {{ t.queue[0].beerName }}</span>
+          </span>
+        </RouterLink>
       </li>
     </ul>
   </WidgetCard>
 </template>
 
 <style scoped>
-.taps {
+.tap-grid {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr));
+  gap: 0.6rem;
 }
-.taps li {
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--line);
-  border-radius: 0.7rem;
+li {
   display: grid;
-  gap: 0.25rem;
-  align-content: start;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
 }
-.taps li.tinted {
+li.tinted {
   background: color-mix(in srgb, var(--location-colour) 16%, var(--surface));
   border-color: color-mix(in srgb, var(--location-colour) 55%, var(--line));
 }
-.head {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
+li:hover {
+  border-color: var(--accent);
 }
-.beer {
+a {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
+  gap: 0.7rem;
+  padding: 0.6rem 0.7rem;
+  color: var(--text);
+  text-decoration: none;
+}
+.text {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 .swatch {
-  width: 0.8rem;
-  height: 0.8rem;
-  border-radius: 50%;
-  border: 1px solid var(--border);
+  flex: none;
+  align-self: stretch;
+  width: 0.5rem;
+  border-radius: 0.25rem;
+}
+.swatch.none {
+  border: 1px dashed var(--line-strong);
+}
+.small {
+  font-size: 0.8rem;
+}
+.left {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.low {
+  color: var(--warn);
+}
+@media (max-width: 43.74rem) {
+  .tap-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  a {
+    gap: 0.5rem;
+    padding: 0.5rem;
+    --glass-width: 1.5rem;
+    --glass-height: 3.5rem;
+  }
 }
 </style>
