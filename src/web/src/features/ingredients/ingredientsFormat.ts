@@ -110,7 +110,7 @@ export interface PieOption {
     radius: [string, string]
     avoidLabelOverlap: boolean
     itemStyle: { borderColor: string; borderWidth: number }
-    label: { formatter: string; color: string }
+    label: { show: boolean; formatter: string; color: string }
     data: { name: string; value: number; itemStyle: { color: string } }[]
   }[]
 }
@@ -127,10 +127,11 @@ export function pieOption(slices: readonly Slice[], format: (value: number) => s
     series: [
       {
         type: 'pie',
-        radius: ['38%', '68%'],
+        radius: ['48%', '82%'],
         avoidLabelOverlap: true,
         itemStyle: { borderColor: theme.surface, borderWidth: 2 },
-        label: { formatter: '{b}\n{d}%', color: theme.text },
+        // No labels round the ring: they are cut off in a narrow column, and the legend under the chart says the same in full.
+        label: { show: false, formatter: '{b}\n{d}%', color: theme.text },
         data: slices.map((s) => ({
           name: s.name,
           value: s.value,

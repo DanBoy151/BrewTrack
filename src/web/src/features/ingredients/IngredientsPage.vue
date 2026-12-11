@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useUnits } from '../../shared/useUnits'
+import PageHeader from '../../shared/ui/PageHeader.vue'
+import SegmentedControl from '../../shared/ui/SegmentedControl.vue'
 import SessionToasts from '../../shared/ui/SessionToasts.vue'
 import BatchPanel from '../brewfather/BatchPanel.vue'
 import { useBatchStore } from '../brewfather/batchStore'
 import UndoBar from '../brews/UndoBar.vue'
 import GroupManagerDialog from './GroupManagerDialog.vue'
 import PieChart from './PieChart.vue'
-import { CATEGORIES, type UsageLine } from './ingredientsApi'
+import { CATEGORIES, type Category, type UsageLine } from './ingredientsApi'
 import {
   formatTotal, formatTotals, grandTotals, pieSlices, sortRows, type SortDirection, type SortKey,
 } from './ingredientsFormat'
@@ -32,6 +34,12 @@ const yearValue = computed({
   set: (value: string) => void store.setYear(value === 'all' ? null : Number(value)),
 })
 const category = computed(() => CATEGORIES.find((c) => c.value === store.category)!)
+const chosenCategory = computed({ get: () => store.category, set: (value: Category) => void store.setCategory(value) })
+const subtitle = computed(() => {
+  if (!store.loaded || !store.hasBatches) return undefined
+  const n = store.report?.batches ?? 0
+  return `${n} ${n === 1 ? 'batch' : 'batches'} in ${periodText.value}, from Brewing onwards.`
+})
 const sorted = computed(() => sortRows(store.rows, sortKey.value, sortDirection.value))
 const totals = computed(() => grandTotals(store.rows))
 const showTotals = computed(() => store.category !== 'style' && store.rows.length > 1)
@@ -75,22 +83,22 @@ async function brew() {
 
 <template>
   <section class="page" aria-label="Ingredient Usage">
-    <header class="top">
-      <h1>Ingredient Usage</h1>
-      <div class="actions">
-        <UndoBar :can-undo="store.canUndo" :can-redo="store.canRedo" @undo="store.undo()" @redo="store.redo()" />
-        <label class="year">
-          Year
-          <select v-model="yearValue">
-            <option value="all">All years</option>
-            <option v-for="y in store.years" :key="y" :value="String(y)">{{ y }}</option>
-          </select>
-        </label>
-        <button type="button" @click="grouping = true">
-          Group names<span v-if="store.needsGrouping.length" class="count" :aria-label="`${store.needsGrouping.length} names need grouping`">{{ store.needsGrouping.length }}</span>
-        </button>
-      </div>
-    </header>
+    <PageHeader title="Ingredient Usage" :subtitle="subtitle" />
+
+    <div class="toolbar-card">
+      <SegmentedControl v-if="store.loaded && !empty" v-model="chosenCategory" label="Category" :options="CATEGORIES" />
+      <label class="year">
+        Year
+        <select v-model="yearValue">
+          <option value="all">All years</option>
+          <option v-for="y in store.years" :key="y" :value="String(y)">{{ y }}</option>
+        </select>
+      </label>
+      <button type="button" @click="grouping = true">
+        Group names<span v-if="store.needsGrouping.length" class="count" :aria-label="`${store.needsGrouping.length} names need grouping`">{{ store.needsGrouping.length }}</span>
+      </button>
+      <UndoBar class="undo" :can-undo="store.canUndo" :can-redo="store.canRedo" @undo="store.undo()" @redo="store.redo()" />
+    </div>
 
     <div v-if="store.loadError" class="banner" role="alert">
       <span>{{ store.loadError }}</span>
@@ -110,95 +118,80 @@ async function brew() {
     </div>
 
     <template v-else-if="store.loaded">
-      <p class="muted summary">
-        {{ store.report?.batches }} batch{{ store.report?.batches === 1 ? '' : 'es' }} in {{ periodText }}, from Brewing onwards.
-      </p>
-
-      <div class="tabs" role="group" aria-label="Category">
-        <button
-          v-for="c in CATEGORIES"
-          :key="c.value"
-          type="button"
-          :class="{ on: c.value === store.category }"
-          :aria-pressed="c.value === store.category"
-          @click="store.setCategory(c.value)"
-        >
-          {{ c.label }}
-        </button>
-      </div>
-
-      <section class="card" :aria-label="`${category.label} for ${periodText}`">
-        <p v-if="sorted.length === 0" class="muted">No {{ category.label.toLowerCase() }} in {{ periodText }}.</p>
-        <table v-else>
-          <thead>
-            <tr>
-              <th :aria-sort="ariaSort('name')"><button type="button" class="sort" @click="sortBy('name')">{{ category.value === 'style' ? 'Style' : 'Name' }}{{ arrow('name') }}</button></th>
-              <th class="num" :aria-sort="ariaSort('batches')"><button type="button" class="sort" @click="sortBy('batches')">Batches{{ arrow('batches') }}</button></th>
-              <th v-if="category.value !== 'style'" class="num" :aria-sort="ariaSort('amount')"><button type="button" class="sort" @click="sortBy('amount')">Total{{ arrow('amount') }}</button></th>
-            </tr>
-          </thead>
-          <tbody>
-            <template v-for="row in sorted" :key="row.ref">
-              <tr
-                class="row"
-                :class="{ open: store.openRef === row.ref }"
-                tabindex="0"
-                :aria-expanded="store.openRef === row.ref"
-                @click="store.toggleLines(row.ref)"
-                @keydown.enter.self.prevent="store.toggleLines(row.ref)"
-                @keydown.space.self.prevent="store.toggleLines(row.ref)"
-              >
-                <td>
-                  <strong>{{ row.name }}</strong>
-                  <span v-if="row.variants.length > 1" class="muted variants"> · {{ row.variants.join(', ') }}</span>
-                </td>
-                <td class="num">{{ row.batches }}</td>
-                <td v-if="category.value !== 'style'" class="num">{{ formatTotals(row.totals, system) }}</td>
+      <div class="layout">
+        <section class="card" :aria-label="`${category.label} for ${periodText}`">
+          <p v-if="sorted.length === 0" class="muted">No {{ category.label.toLowerCase() }} in {{ periodText }}.</p>
+          <table v-else>
+            <thead>
+              <tr>
+                <th :aria-sort="ariaSort('name')"><button type="button" class="sort" @click="sortBy('name')">{{ category.value === 'style' ? 'Style' : 'Name' }}{{ arrow('name') }}</button></th>
+                <th class="num" :aria-sort="ariaSort('batches')"><button type="button" class="sort" @click="sortBy('batches')">Batches{{ arrow('batches') }}</button></th>
+                <th v-if="category.value !== 'style'" class="num" :aria-sort="ariaSort('amount')"><button type="button" class="sort" @click="sortBy('amount')">Total{{ arrow('amount') }}</button></th>
               </tr>
-              <tr v-if="store.openRef === row.ref" class="lines">
-                <td :colspan="category.value === 'style' ? 2 : 3">
-                  <div class="lines-head">
-                    <button type="button" class="hide" :aria-label="`Hide batches for ${row.name}`" @click="store.toggleLines(row.ref)">Hide</button>
-                  </div>
-                  <p v-if="store.linesLoading" class="muted">Loading…</p>
-                  <ul v-else :aria-label="`Batch lines for ${row.name}`">
-                    <li v-for="(line, i) in store.lines" :key="`${line.batchId}-${i}`">
-                      <button type="button" class="open" :aria-label="`Open batch ${line.batchNo} ${line.batchName}`" @click="batches.openBatch(line.batchId)">
-                        #{{ line.batchNo }} {{ line.batchName }}
-                      </button>
-                      <span class="muted">{{ dateText(line.brewDate) }}</span>
-                      <span v-if="store.marksOf(line.batchId).brewDate" class="badge" title="You set this date, so the batch is counted in that year.">date edited</span>
-                      <span v-if="store.marksOf(line.batchId).styleName" class="badge" title="You set this style.">style edited</span>
-                      <span
-                        v-if="store.marksOf(line.batchId).brewDate?.driftValue != null || store.marksOf(line.batchId).styleName?.driftValue != null"
-                        class="badge drift"
-                      >changed in Brewfather</span>
-                      <span class="spacer" />
-                      <span v-if="line.name !== row.name" class="muted as">as “{{ line.name }}”</span>
-                      <strong v-if="store.category !== 'style'" class="amount">{{ lineAmount(line) }}</strong>
-                    </li>
-                  </ul>
-                </td>
+            </thead>
+            <tbody>
+              <template v-for="row in sorted" :key="row.ref">
+                <tr
+                  class="row"
+                  :class="{ open: store.openRef === row.ref }"
+                  tabindex="0"
+                  :aria-expanded="store.openRef === row.ref"
+                  @click="store.toggleLines(row.ref)"
+                  @keydown.enter.self.prevent="store.toggleLines(row.ref)"
+                  @keydown.space.self.prevent="store.toggleLines(row.ref)"
+                >
+                  <td>
+                    <strong>{{ row.name }}</strong>
+                    <span v-if="row.variants.length > 1" class="muted variants"> · {{ row.variants.join(', ') }}</span>
+                  </td>
+                  <td class="num">{{ row.batches }}</td>
+                  <td v-if="category.value !== 'style'" class="num">{{ formatTotals(row.totals, system) }}</td>
+                </tr>
+                <tr v-if="store.openRef === row.ref" class="lines">
+                  <td :colspan="category.value === 'style' ? 2 : 3">
+                    <div class="lines-head">
+                      <button type="button" class="hide" :aria-label="`Hide batches for ${row.name}`" @click="store.toggleLines(row.ref)">Hide</button>
+                    </div>
+                    <p v-if="store.linesLoading" class="muted">Loading…</p>
+                    <ul v-else :aria-label="`Batch lines for ${row.name}`">
+                      <li v-for="(line, i) in store.lines" :key="`${line.batchId}-${i}`">
+                        <button type="button" class="open" :aria-label="`Open batch ${line.batchNo} ${line.batchName}`" @click="batches.openBatch(line.batchId)">
+                          #{{ line.batchNo }} {{ line.batchName }}
+                        </button>
+                        <span class="muted">{{ dateText(line.brewDate) }}</span>
+                        <span v-if="store.marksOf(line.batchId).brewDate" class="badge" title="You set this date, so the batch is counted in that year.">date edited</span>
+                        <span v-if="store.marksOf(line.batchId).styleName" class="badge" title="You set this style.">style edited</span>
+                        <span
+                          v-if="store.marksOf(line.batchId).brewDate?.driftValue != null || store.marksOf(line.batchId).styleName?.driftValue != null"
+                          class="badge drift"
+                        >changed in Brewfather</span>
+                        <span class="spacer" />
+                        <span v-if="line.name !== row.name" class="muted as">as “{{ line.name }}”</span>
+                        <strong v-if="store.category !== 'style'" class="amount">{{ lineAmount(line) }}</strong>
+                      </li>
+                    </ul>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+            <tfoot v-if="showTotals">
+              <tr>
+                <th>All {{ category.label.toLowerCase() }}</th>
+                <td class="num" />
+                <td class="num">{{ formatTotals(totals, system) }}</td>
               </tr>
-            </template>
-          </tbody>
-          <tfoot v-if="showTotals">
-            <tr>
-              <th>All {{ category.label.toLowerCase() }}</th>
-              <td class="num" />
-              <td class="num">{{ formatTotals(totals, system) }}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </section>
+            </tfoot>
+          </table>
+        </section>
 
-      <div class="charts">
-        <section class="card" aria-label="Styles chart">
-          <PieChart title="Styles by batches" :slices="styleSlices" :format="(v) => `${v} batch${v === 1 ? '' : 'es'}`" />
-        </section>
-        <section class="card" aria-label="Hops chart">
-          <PieChart title="Hops by weight" :slices="hopSlices" :format="fmtGrams" />
-        </section>
+        <div class="charts">
+          <section class="card" aria-label="Styles chart">
+            <PieChart title="Styles by batches" :slices="styleSlices" :format="(v) => `${v} batch${v === 1 ? '' : 'es'}`" />
+          </section>
+          <section class="card" aria-label="Hops chart">
+            <PieChart title="Hops by weight" :slices="hopSlices" :format="fmtGrams" />
+          </section>
+        </div>
       </div>
 
       <p class="muted foot">
@@ -218,28 +211,15 @@ async function brew() {
 <style scoped>
 .page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
-}
-.top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-h1 {
-  margin: 0;
-  font-size: 1.4rem;
 }
 h2 {
   margin: 0;
   font-size: 1.1rem;
 }
-.actions {
-  display: flex;
-  gap: 0.6rem;
-  align-items: center;
-  flex-wrap: wrap;
+.undo {
+  margin-left: auto;
 }
 .year {
   display: flex;
@@ -268,25 +248,17 @@ h2 {
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   padding: 0.75rem 1rem;
+  min-width: 0;
+  overflow-x: auto;
 }
 .empty {
   display: grid;
   gap: 0.4rem;
 }
-.summary,
 .foot {
   margin: 0;
-}
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-.tabs .on {
-  background: var(--accent);
-  color: var(--on-accent);
 }
 table {
   width: 100%;
@@ -379,10 +351,26 @@ tr.open > td {
   padding: 0;
   text-decoration: underline;
 }
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
 .charts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
   gap: 0.75rem;
+  min-width: 0;
+}
+/* Wide screens: the table, with its charts down the side. */
+@media (min-width: 75rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+  .charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .sr {
   position: absolute;

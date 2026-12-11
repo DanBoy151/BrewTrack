@@ -82,7 +82,7 @@ describe('what it shows', () => {
     const { user } = await show()
     await screen.findByRole('table')
 
-    await user.selectOptions(screen.getByLabelText('Status'), 'Planning')
+    await user.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Planning' }))
 
     expect(await screen.findByText('No batch matches those filters.')).toBeInTheDocument()
   })
@@ -122,7 +122,7 @@ describe('filtering', () => {
     const { user } = await show()
     await screen.findByRole('table')
 
-    await user.selectOptions(screen.getByLabelText('Status'), 'Fermenting')
+    await user.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'Fermenting' }))
 
     await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(2))
     expect(screen.getByRole('button', { name: /House Pale/ })).toBeInTheDocument()
@@ -146,11 +146,11 @@ describe('filtering', () => {
     const { user } = await show()
     await screen.findByRole('table')
 
-    await user.selectOptions(screen.getByLabelText('Brew list'), 'linked')
+    await user.click(within(screen.getByRole('group', { name: 'Brew list' })).getByRole('button', { name: 'On my brew list' }))
     await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(2))
     expect(screen.getByText('My brew')).toBeInTheDocument()
 
-    await user.selectOptions(screen.getByLabelText('Brew list'), 'unlinked')
+    await user.click(within(screen.getByRole('group', { name: 'Brew list' })).getByRole('button', { name: 'Not on it' }))
     await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(3))
   })
 })

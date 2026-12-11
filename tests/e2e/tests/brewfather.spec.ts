@@ -56,6 +56,22 @@ test('open a batch to see what was used, with the recipe amount beside it', asyn
   await expect(panel.getByRole('region', { name: 'Fields' })).toContainText('Brew date')
 })
 
+test('on a wide screen the batch opens beside the list, and picking another one swaps it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/batches')
+  const table = page.getByRole('table', { name: 'Brewfather batches' })
+
+  await page.getByRole('button', { name: /Open batch 154/ }).click()
+  const first = page.getByRole('dialog', { name: /Batch 154/ })
+  await expect(first).toBeVisible()
+  const list = (await table.boundingBox())!
+  expect((await first.boundingBox())!.x).toBeGreaterThanOrEqual(list.x + list.width)
+
+  await page.getByRole('button', { name: /Open batch 181/ }).click()
+  await expect(page.getByRole('dialog', { name: /Batch 181/ })).toBeVisible()
+  await expect(first).toHaveCount(0)
+})
+
 test('tag a planned brew to a batch from the brew editor', async ({ page, request }) => {
   const fermenter = await createFermenter(request, unique('Bucket'))
   const brew = await createBrew(request, unique('Planned'), { fermenterId: fermenter.id, startWeek: week(1), durationWeeks: 2 })

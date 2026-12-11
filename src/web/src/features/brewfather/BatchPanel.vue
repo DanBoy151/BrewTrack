@@ -12,7 +12,11 @@ import OverrideField from './OverrideField.vue'
  * for, what Brewfather took from inventory) and the readings with their age. It works from the cache, so it is the same while
  * Brewfather is down.
  */
-const props = defineProps<{ detail: BatchDetail }>()
+const props = defineProps<{
+  detail: BatchDetail
+  /** Shown beside a list instead of over the page: it stays while other batches are picked. */
+  inline?: boolean
+}>()
 const emit = defineEmits<{ close: []; brew: [] }>()
 
 const store = useBatchStore()
@@ -52,7 +56,7 @@ function time(at: string): string {
 </script>
 
 <template>
-  <aside v-focus-first v-close-on-outside="() => emit('close')" class="panel" role="dialog" :aria-label="`Batch ${batch.batchNo ?? ''} ${batch.name}`.trim()" @keydown.esc.stop="emit('close')">
+  <aside v-focus-first v-close-on-outside="() => { if (!inline) emit('close') }" class="panel" :class="{ inline }" role="dialog" :aria-label="`Batch ${batch.batchNo ?? ''} ${batch.name}`.trim()" @keydown.esc.stop="emit('close')">
     <header>
       <h2>#{{ batch.batchNo }} {{ batch.name }}</h2>
       <button type="button" class="close" aria-label="Close" @click="emit('close')">✕</button>
@@ -140,6 +144,18 @@ function time(at: string): string {
   display: grid;
   align-content: start;
   gap: 0.6rem;
+}
+.panel.inline {
+  position: sticky;
+  top: 1rem;
+  width: auto;
+  min-width: 0;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  z-index: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: none;
 }
 header {
   display: flex;
