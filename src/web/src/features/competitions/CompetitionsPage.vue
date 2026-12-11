@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import PageHeader from '../../shared/ui/PageHeader.vue'
 import SessionToasts from '../../shared/ui/SessionToasts.vue'
+import StatusChip from '../../shared/ui/StatusChip.vue'
+import { browserToday } from '../brews/calendarStore'
 import UndoBar from '../brews/UndoBar.vue'
 import CompetitionDialog from './CompetitionDialog.vue'
 import EntryDialog from './EntryDialog.vue'
 import ResultDialog from './ResultDialog.vue'
 import type { Competition, CompetitionEntry } from './competitionsApi'
+import { dateSteps, nextDateLine } from './competitionDates'
 import { useCompetitionStore } from './competitionStore'
 import { MEDAL_LABEL } from './deadlines'
 
@@ -25,6 +29,9 @@ function toggleCategories(id: string) {
 }
 
 onMounted(() => void store.load())
+
+const today = browserToday()
+const subtitle = computed(() => (store.loaded ? nextDateLine(store.competitions, today) : undefined))
 
 const noCompetitions = computed(() => store.loaded && store.competitions.length === 0)
 const tallyYearValue = computed({
@@ -49,17 +56,16 @@ function medalClass(medal: string | null | undefined): string {
 
 <template>
   <section class="page" aria-label="Competitions">
-    <header class="top">
-      <h1>Competitions</h1>
-      <div class="actions">
+    <PageHeader title="Competitions" :subtitle="subtitle">
+      <template #actions>
         <UndoBar :can-undo="store.canUndo" :can-redo="store.canRedo" @undo="store.undo()" @redo="store.redo()" />
         <label class="check">
           <input type="checkbox" :checked="store.showArchived" @change="store.setShowArchived(($event.target as HTMLInputElement).checked)" />
           Show archived
         </label>
         <button type="button" class="primary" @click="adding = true">＋ Add competition</button>
-      </div>
-    </header>
+      </template>
+    </PageHeader>
 
     <div v-if="store.loadError" class="banner" role="alert">
       <span>{{ store.loadError }}</span>
@@ -92,31 +98,14 @@ function medalClass(medal: string | null | undefined): string {
           </header>
 
           <dl class="dates">
-            <div>
-              <dt>Brew by</dt>
+            <div v-for="step in dateSteps(c, today)" :key="step.key" :class="step.state">
+              <dt>{{ step.label }}</dt>
               <dd>
-                {{ dateText(c.brewBy) }}
-                <span v-if="c.brewByIsManual" class="badge">Edited</span>
+                {{ dateText(step.date) }}
+                <span v-if="step.edited" class="badge">Edited</span>
+                <span v-if="step.state === 'done'" class="sr-only"> (passed)</span>
+                <span v-else-if="step.state === 'next'" class="sr-only"> (next)</span>
               </dd>
-            </div>
-            <div>
-              <dt>Condition by</dt>
-              <dd>
-                {{ dateText(c.conditionBy) }}
-                <span v-if="c.conditionByIsManual" class="badge">Edited</span>
-              </dd>
-            </div>
-            <div>
-              <dt>Ship by</dt>
-              <dd>{{ dateText(c.shippingDeadline) }}</dd>
-            </div>
-            <div>
-              <dt>Entries close</dt>
-              <dd>{{ dateText(c.entryDeadline) }}</dd>
-            </div>
-            <div>
-              <dt>Judging</dt>
-              <dd>{{ dateText(c.judgingDate) }}</dd>
             </div>
           </dl>
           <p v-if="c.brewByIsManual || c.conditionByIsManual" class="reset">
@@ -161,7 +150,8 @@ function medalClass(medal: string | null | undefined): string {
                 <span class="beer">
                   {{ e.brewName }}<span v-if="e.category" class="muted"> · {{ e.category }}<template v-if="e.style"> · {{ e.style }}</template></span>
                 </span>
-                <span :class="medalClass(e.medal)">{{ e.medal ? MEDAL_LABEL[e.medal] : e.status === 'judged' ? 'Judged' : e.status === 'entered' ? 'Entered' : 'Planned' }}</span>
+                <span v-if="e.medal" :class="medalClass(e.medal)">{{ MEDAL_LABEL[e.medal] }}</span>
+                <StatusChip v-else :tone="e.status === 'entered' ? 'info' : 'plain'">{{ e.status === 'judged' ? 'Judged' : e.status === 'entered' ? 'Entered' : 'Planned' }}</StatusChip>
                 <span v-if="e.points" class="points">{{ e.points }} pt{{ e.points === 1 ? '' : 's' }}</span>
                 <button type="button" :aria-label="`Result for ${e.brewName}`" @click="resulting = e">Result</button>
                 <button type="button" :aria-label="`Withdraw ${e.brewName}`" @click="store.withdrawEntry(e)">Withdraw</button>
@@ -179,6 +169,33 @@ function medalClass(medal: string | null | undefined): string {
       </div>
 
       <aside class="side">
+        <section class="card" aria-label="Brewer of the Year">
+          <h2>Brewer of the Year</h2>
+          <div class="year-switch" role="group" aria-label="Season">
+            <button type="button" aria-label="Previous season" @click="store.setBotyYear(store.botyYear - 1)">◀</button>
+            <select :value="store.botyYear" aria-label="Season" @change="store.setBotyYear(Number(($event.target as HTMLSelectElement).value))">
+              <option v-for="y in botyYears" :key="y" :value="y">{{ y }}</option>
+            </select>
+            <button type="button" aria-label="Next season" @click="store.setBotyYear(store.botyYear + 1)">▶</button>
+          </div>
+          <template v-if="store.boty">
+            <p class="total" data-testid="boty-total">
+              <strong>{{ store.boty.totalPoints }}</strong> points
+            </p>
+            <p class="muted">
+              Gold {{ store.boty.pointsPerMedal.gold }}, silver {{ store.boty.pointsPerMedal.silver }}, bronze {{ store.boty.pointsPerMedal.bronze }}.
+              Competitions that do not count are left out.
+            </p>
+            <p v-if="store.boty.entries.length === 0" class="muted">No points yet this season.</p>
+            <ul v-else class="by-competition">
+              <li v-for="e in store.boty.entries" :key="e.entryId">
+                <span>{{ e.brewName }} <span class="muted">· {{ e.competitionName }}</span></span>
+                <span :class="`medal ${e.medal}`">{{ MEDAL_LABEL[e.medal] }} · {{ e.points }}</span>
+              </li>
+            </ul>
+          </template>
+        </section>
+
         <section class="card" aria-label="Medal tally">
           <h2>Medal tally</h2>
           <div class="filters">
@@ -211,33 +228,6 @@ function medalClass(medal: string | null | undefined): string {
             </li>
           </ul>
         </section>
-
-        <section class="card" aria-label="Brewer of the Year">
-          <h2>Brewer of the Year</h2>
-          <div class="year-switch" role="group" aria-label="Season">
-            <button type="button" aria-label="Previous season" @click="store.setBotyYear(store.botyYear - 1)">◀</button>
-            <select :value="store.botyYear" aria-label="Season" @change="store.setBotyYear(Number(($event.target as HTMLSelectElement).value))">
-              <option v-for="y in botyYears" :key="y" :value="y">{{ y }}</option>
-            </select>
-            <button type="button" aria-label="Next season" @click="store.setBotyYear(store.botyYear + 1)">▶</button>
-          </div>
-          <template v-if="store.boty">
-            <p class="total" data-testid="boty-total">
-              <strong>{{ store.boty.totalPoints }}</strong> points
-            </p>
-            <p class="muted">
-              Gold {{ store.boty.pointsPerMedal.gold }}, silver {{ store.boty.pointsPerMedal.silver }}, bronze {{ store.boty.pointsPerMedal.bronze }}.
-              Competitions that do not count are left out.
-            </p>
-            <p v-if="store.boty.entries.length === 0" class="muted">No points yet this season.</p>
-            <ul v-else class="by-competition">
-              <li v-for="e in store.boty.entries" :key="e.entryId">
-                <span>{{ e.brewName }} <span class="muted">· {{ e.competitionName }}</span></span>
-                <span :class="`medal ${e.medal}`">{{ MEDAL_LABEL[e.medal] }} · {{ e.points }}</span>
-              </li>
-            </ul>
-          </template>
-        </section>
       </aside>
     </div>
 
@@ -252,18 +242,8 @@ function medalClass(medal: string | null | undefined): string {
 <style scoped>
 .page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
-}
-.top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-h1 {
-  margin: 0;
-  font-size: 1.4rem;
 }
 h2 {
   margin: 0;
@@ -272,12 +252,6 @@ h2 {
 h3 {
   margin: 0.25rem 0;
   font-size: 0.95rem;
-}
-.actions {
-  display: flex;
-  gap: 0.6rem;
-  align-items: center;
-  flex-wrap: wrap;
 }
 .check {
   display: flex;
@@ -308,7 +282,7 @@ h3 {
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 0.8rem;
+  border-radius: var(--radius-card);
   padding: 0.85rem 1rem;
   display: grid;
   gap: 0.6rem;
@@ -329,11 +303,34 @@ h3 {
   display: flex;
   gap: 0.4rem;
 }
+/* The five dates as a strip: what has passed, what comes next and what is later. */
 .dates {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
   margin: 0;
+}
+.dates > div {
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+}
+.dates .done {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
+}
+.dates .next {
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+}
+.dates .next dt,
+.dates .next dd {
+  color: var(--warn);
+}
+@media (max-width: 43.74rem) {
+  .dates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .dates dt {
   color: var(--muted);
@@ -373,6 +370,8 @@ h3 {
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--line);
 }
 .beer {
   flex: 1;
@@ -439,14 +438,20 @@ h3 {
 }
 .total {
   margin: 0;
-  font-size: 1.3rem;
+  color: var(--muted);
+}
+.total strong {
+  margin-right: 0.35rem;
+  font-family: var(--font-heading);
+  font-size: 2.75rem;
+  color: var(--accent);
 }
 .empty {
   justify-items: start;
 }
-@media (max-width: 52rem) {
+@media (max-width: 62rem) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseDialog from '../../shared/ui/BaseDialog.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import PageHeader from '../../shared/ui/PageHeader.vue'
 import SessionHistory from '../../shared/ui/SessionHistory.vue'
 import SessionToasts from '../../shared/ui/SessionToasts.vue'
 import UnitDisplay from '../../shared/ui/UnitDisplay.vue'
@@ -33,6 +34,12 @@ const groups = computed(() => [
   { key: 'ready', title: 'Ready', items: store.ready, empty: 'No kegs have beer in them. Record a fill on the Kegs page.' },
   { key: 'planned', title: 'Planned', items: store.planned, empty: 'No planned beer.' },
 ])
+
+const subtitle = computed(() => {
+  if (!store.board || store.tapCount === 0) return undefined
+  const pouring = store.allTaps.filter((t) => t.current).length
+  return `${pouring} pouring · ${store.allTaps.length - pouring} empty`
+})
 
 const draggedFill = computed(() => store.available.find((a) => a.fill.id === drag.value.fillId) ?? null)
 
@@ -245,12 +252,12 @@ onUnmounted(() => {
 
 <template>
   <section class="page taps">
-    <header class="toolbar">
-      <h1>Taps</h1>
-      <span class="spacer" />
-      <button type="button" @click="openAdmin()">Manage taps…</button>
-      <UndoBar :can-undo="store.canUndo" :can-redo="store.canRedo" @undo="store.undo()" @redo="store.redo()" @history="historyOpen = true" />
-    </header>
+    <PageHeader title="Taps" :subtitle="subtitle">
+      <template #actions>
+        <UndoBar :can-undo="store.canUndo" :can-redo="store.canRedo" @undo="store.undo()" @redo="store.redo()" @history="historyOpen = true" />
+        <button type="button" @click="openAdmin()">Manage taps…</button>
+      </template>
+    </PageHeader>
 
     <p v-if="store.loadError" class="field-error" role="alert">
       {{ store.loadError }} <button type="button" @click="store.load()">Retry</button>
@@ -361,21 +368,12 @@ onUnmounted(() => {
 <style scoped>
 .page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 1rem;
-}
-h1,
 h2,
 p {
   margin: 0;
-}
-.spacer {
-  flex: 1;
 }
 .empty {
   display: grid;
@@ -410,7 +408,7 @@ p {
 }
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
   gap: 0.75rem;
 }
 .kegs {
@@ -496,7 +494,7 @@ p {
 }
 @media (max-width: 56rem) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .kegs {
     position: static;
