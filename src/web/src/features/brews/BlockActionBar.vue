@@ -61,9 +61,9 @@ const placed = computed(() => props.brew.fermenterId !== null)
 <style scoped>
 .action-bar {
   position: fixed;
-  left: 0;
+  left: var(--nav-left);
   right: 0;
-  bottom: 0;
+  bottom: var(--nav-bottom);
   z-index: var(--z-bar);
   background: var(--surface);
   border-top: 1px solid var(--line-strong);

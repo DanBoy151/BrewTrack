@@ -27,6 +27,40 @@ describe('the app', () => {
     expect(await screen.findByText('Version 0.1.0')).toBeInTheDocument()
   })
 
+  it('offers the screens that do not fit a phone from "More", and closes it once one is chosen', async () => {
+    mockApi()
+    await renderWithApp(App)
+
+    const more = screen.getByRole('button', { name: 'More' })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(more)
+    expect(more).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.click(screen.getByRole('link', { name: 'Settings' }))
+
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('closes "More" on Escape', async () => {
+    mockApi()
+    await renderWithApp(App)
+
+    const more = screen.getByRole('button', { name: 'More' })
+    await userEvent.click(more)
+    await userEvent.keyboard('{Escape}')
+
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('says how old the Brewfather copy is', async () => {
+    const api = mockApi()
+    api.providers = [{ id: 'brewfather', name: 'Brewfather', state: 'healthy', lastSuccessAt: new Date().toISOString(), lastError: null }]
+    await renderWithApp(App)
+
+    expect(await screen.findByText(/^Brewfather synced /)).toBeInTheDocument()
+  })
+
   it('navigates to the settings page and shows the loaded settings', async () => {
     mockApi({ 'units.system': 'imperial' })
     await renderWithApp(App)

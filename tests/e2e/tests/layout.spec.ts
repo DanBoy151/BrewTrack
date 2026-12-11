@@ -97,3 +97,11 @@ test('the brew menu closes when the user clicks elsewhere on the screen, without
   await page.getByRole('button', { name: 'Fermenters…' }).click()
   await expect(page.getByRole('menu')).toHaveCount(0)
 })
+
+test('a wide screen shows every screen in the sidebar, with no "More"', async ({ page }) => {
+  await page.goto('/')
+  const nav = page.getByRole('navigation', { name: 'Main' })
+
+  await expect(nav.getByRole('link', { name: 'Competitions' })).toBeInViewport()
+  await expect(nav.getByRole('button', { name: 'More' })).toBeHidden()
+})

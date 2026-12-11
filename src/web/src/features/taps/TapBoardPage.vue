@@ -418,9 +418,9 @@ p {
   gap: 0.5rem;
   padding: 0.8rem;
   position: sticky;
-  top: 4.5rem;
-  max-height: calc(100vh - 5.5rem);
-  max-height: calc(100dvh - 5.5rem);
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
   overflow-y: auto;
 }
 .kegs h2 {

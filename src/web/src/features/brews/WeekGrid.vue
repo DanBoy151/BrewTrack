@@ -249,7 +249,7 @@ defineExpose({ getGeometry, scroller })
   display: flex;
   flex-direction: column;
   /* Fills the screen below the toolbar, so the grid does not stop short of the bottom. */
-  min-height: calc(100vh - 14rem);
+  min-height: calc(100vh - 10.5rem - var(--nav-bottom));
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 0.75rem;
