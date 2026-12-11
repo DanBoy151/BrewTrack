@@ -55,7 +55,7 @@ public class ExportImportApiTests(PostgresFixture fixture) : ApiTestBase(fixture
         doc["format_version"]!.GetValue<int>().ShouldBe(3);
         doc["app_version"]!.GetValue<string>().ShouldNotBeNullOrWhiteSpace();
         doc["exported_at"]!.GetValue<string>().ShouldStartWith("2026-11-18T09:00:00");
-        doc["settings"]!.AsObject().Count.ShouldBe(10);
+        doc["settings"]!.AsObject().Count.ShouldBe(11);
         doc["data"]!["audit_log"]!.AsArray().Count.ShouldBe(0);
     }
 
@@ -85,7 +85,7 @@ public class ExportImportApiTests(PostgresFixture fixture) : ApiTestBase(fixture
         preview.GetProperty("previewToken").GetString().ShouldNotBeNullOrWhiteSpace();
         preview.GetProperty("formatVersion").GetInt32().ShouldBe(3);
         preview.GetProperty("upgradedFrom").ValueKind.ShouldBe(JsonValueKind.Null);
-        preview.GetProperty("willReplace").GetProperty("settings").GetInt32().ShouldBe(10);
+        preview.GetProperty("willReplace").GetProperty("settings").GetInt32().ShouldBe(11);
         preview.GetProperty("willReplace").GetProperty("audit_log").GetInt32().ShouldBe(1);
         preview.GetProperty("current").GetProperty("audit_log").GetInt32().ShouldBe(1);
         preview.GetProperty("expiresAt").GetDateTimeOffset().ShouldBe(Clock.UtcNow.AddMinutes(15));

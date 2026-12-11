@@ -592,6 +592,15 @@ The dashboard stores nothing and writes no audit rows. Each section is built fro
 
 ---
 
+## 11e. Order planner (as built)
+
+Reads only: nothing is written, audited or undoable. Names are matched through the ingredient groups (section 11c).
+
+| Endpoint | Returns |
+|----------|---------|
+| `GET /api/planning/brews` | The calendar brews still to be brewed, where each one's ingredients come from (`batch`, `recipe` or none, with the reason), the current week and the lead time |
+| `GET /api/planning/requirements?brewId=…` | For the chosen brews (200 at most): one row per ingredient and unit with required, held, difference, status (`ok`, `short`, `unmatched`, `units_differ`), the week it runs short, the order-by date and the brews behind it, plus the stock item names |
+
 ## 12. Step Mapping
 
 | Step | Endpoints delivered |

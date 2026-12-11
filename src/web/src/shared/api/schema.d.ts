@@ -1508,6 +1508,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planning/brews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["planning_brews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planning/requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["planning_requirements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dashboard": {
         parameters: {
             query?: never;
@@ -2613,6 +2645,60 @@ export interface components {
             field: string;
             value: string;
         };
+        PlanBrewDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            colour: string;
+            /** Format: date */
+            startWeek: null | string;
+            source: null | string;
+            sourceName: null | string;
+            problem: null | string;
+            /** Format: double */
+            volumeL: null | number;
+            /** Format: double */
+            sourceBatchSizeL: null | number;
+            volumeDiffers: boolean;
+        };
+        PlanBrewsDto: {
+            brews: components["schemas"]["PlanBrewDto"][];
+            /** Format: date */
+            currentWeek: string;
+            /** Format: int32 */
+            orderLeadWeeks: number;
+        };
+        PlanRow: {
+            category: string;
+            name: string;
+            /** Format: uuid */
+            groupId: null | string;
+            unit: string;
+            /** Format: double */
+            required: number;
+            /** Format: double */
+            held: null | number;
+            /** Format: double */
+            difference: null | number;
+            status: string;
+            otherHeld: components["schemas"]["Total"][];
+            /** Format: date */
+            shortFromWeek: null | string;
+            /** Format: date */
+            orderBy: null | string;
+            uses: components["schemas"]["PlanUse"][];
+        };
+        PlanUse: {
+            /** Format: uuid */
+            brewId: string;
+            brewName: string;
+            /** Format: date */
+            startWeek: null | string;
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            deducted: number;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -2757,6 +2843,12 @@ export interface components {
             totals: components["schemas"]["Total"][];
             variants: string[];
         };
+        RequirementsDto: {
+            rows: components["schemas"]["PlanRow"][];
+            stock: components["schemas"]["StockNameDto"][];
+            /** Format: date */
+            today: string;
+        };
         ResetDeadlinesRequest: {
             fields: string[];
             version: string;
@@ -2842,6 +2934,12 @@ export interface components {
             /** Format: date-time */
             serverTime: string;
             providers: components["schemas"]["ProviderStatus"][];
+        };
+        StockNameDto: {
+            category: string;
+            name: string;
+            /** Format: uuid */
+            groupId: null | string;
         };
         TapBoardResponse: {
             locations: components["schemas"]["BoardLocation"][];
@@ -7522,6 +7620,57 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    planning_brews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanBrewsDto"];
+                };
+            };
+        };
+    };
+    planning_requirements: {
+        parameters: {
+            query: {
+                brewId: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequirementsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

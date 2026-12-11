@@ -35,6 +35,7 @@ public class OpenApiContractTests(PostgresFixture postgres) : ApiTestBase(postgr
         "ingredients_report", "ingredients_lines", "ingredients_needs_grouping", "ingredients_charts", "ingredients_rederive",
         "ingredient_groups_list", "ingredient_groups_create", "ingredient_groups_rename", "ingredient_groups_delete", "ingredient_groups_merge",
         "ingredient_aliases_assign", "ingredient_aliases_unassign", "dashboard_get",
+        "planning_brews", "planning_requirements",
         "tap_queue_get", "tap_queue_add", "tap_queue_reorder", "tap_queue_items_update", "tap_queue_items_remove",
         "fermenters_list", "fermenters_create", "fermenters_get", "fermenters_update", "fermenters_retire",
         "fermenters_restore", "fermenters_reorder",

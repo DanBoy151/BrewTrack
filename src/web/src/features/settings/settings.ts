@@ -21,6 +21,7 @@ export interface Settings {
   'competition.brew_lead_weeks': number
   'competition.boty_points': BotyPoints
   'notifications.lead_days': number
+  'planning.order_lead_weeks': number
 }
 
 export type SettingKey = keyof Settings
@@ -58,6 +59,7 @@ const INT_RULES: Partial<Record<SettingKey, IntRule>> = {
   'competition.condition_lead_weeks': { min: 0, max: 26 },
   'competition.brew_lead_weeks': { min: 0, max: 26 },
   'notifications.lead_days': { min: 0, max: 60 },
+  'planning.order_lead_weeks': { min: 0, max: 26 },
 }
 
 function isWholeNumber(value: unknown): value is number {

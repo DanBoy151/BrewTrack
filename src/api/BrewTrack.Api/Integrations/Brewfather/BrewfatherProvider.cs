@@ -49,7 +49,7 @@ public sealed class BrewfatherProvider(IOptions<BrewfatherOptions> options, Roll
         var batches = await client.ListAsync("batches", complete: true, cancellationToken);
         var recipes = await client.ListAsync("recipes", complete: true, cancellationToken);
         var inventory = new Dictionary<string, IReadOnlyList<JsonElement>>();
-        foreach (var type in InventoryTypes) inventory[type] = await client.ListAsync($"inventory/{type}", complete: false, cancellationToken);
+        foreach (var type in InventoryTypes) inventory[type] = await client.ListAsync($"inventory/{type}", complete: true, cancellationToken);
 
         var fetchedAt = await db.BfReadings.AsNoTracking().ToDictionaryAsync(r => r.BatchId, r => r.FetchedAt, cancellationToken);
         var readings = new Dictionary<string, JsonElement>();

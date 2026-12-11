@@ -1,5 +1,28 @@
 # BrewTrack - Release Notes
 
+## Order planner
+
+**What you can do now**
+
+- **Order Planner page.** Tick brews from the calendar (or pick the next 4, 8 or 12 weeks) and see what they need, what Brewfather's inventory holds, and the difference, for malts, hops, yeast, and adjuncts and salts.
+- **Order by.** Where stock runs short, the date to order by: a lead time (2 weeks unless you change it in Settings) before the first brew week that cannot be covered.
+- **Which ingredients count.** A brew linked to a Planning batch uses the batch's ingredients, less anything Brewfather has already taken from stock. Otherwise it uses the linked recipe. Brews with neither cannot be ticked, and batches already being brewed are left out.
+- **Matching names.** An ingredient that no stock item goes by says "not matched to stock". Open it and pick the stock item it is: the two names join a group, which the ingredient dashboard shares, and the change can be undone.
+
+**Limits**
+
+- Quantities are not scaled when a brew's volume differs from its recipe's. The brew is flagged instead.
+- Stock on order but not yet received is not tracked.
+
+**Also changed**
+
+- Brewfather inventory is now fetched with full details, so units come through, and a default recipe quantity is no longer read as stock. Press Refresh once after upgrading.
+- The menu bar is more compact, and collapses to a menu button on screens narrower than about 1120 pixels.
+
+**For developers**
+
+- New endpoints `GET /api/planning/brews` and `GET /api/planning/requirements`. No new tables. New setting `planning.order_lead_weeks`.
+
 ## Stage 6: Home dashboard
 
 **What you can do now**

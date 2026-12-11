@@ -167,6 +167,12 @@ function reset() {
         <p v-if="errors['notifications.lead_days']" class="field-error">{{ errors['notifications.lead_days'] }}</p>
       </div>
 
+      <div class="field">
+        <label for="order-lead">Order ingredients (weeks before they run short)</label>
+        <input id="order-lead" v-model.number="draft['planning.order_lead_weeks']" type="number" />
+        <p v-if="errors['planning.order_lead_weeks']" class="field-error">{{ errors['planning.order_lead_weeks'] }}</p>
+      </div>
+
       <p v-if="failure" class="field-error" role="alert">{{ failure }}</p>
       <p v-if="saved" class="saved" role="status">Settings saved.</p>
 

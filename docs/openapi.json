@@ -6647,6 +6647,70 @@
         }
       }
     },
+    "/api/planning/brews": {
+      "get": {
+        "tags": [
+          "Planning"
+        ],
+        "operationId": "planning_brews",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanBrewsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planning/requirements": {
+      "get": {
+        "tags": [
+          "Planning"
+        ],
+        "operationId": "planning_requirements",
+        "parameters": [
+          {
+            "name": "brewId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequirementsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/dashboard": {
       "get": {
         "tags": [
@@ -11215,6 +11279,219 @@
         },
         "additionalProperties": false
       },
+      "PlanBrewDto": {
+        "required": [
+          "id",
+          "name",
+          "colour",
+          "startWeek",
+          "source",
+          "sourceName",
+          "problem",
+          "volumeL",
+          "sourceBatchSizeL",
+          "volumeDiffers"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "startWeek": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "problem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "volumeL": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "sourceBatchSizeL": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "volumeDiffers": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlanBrewsDto": {
+        "required": [
+          "brews",
+          "currentWeek",
+          "orderLeadWeeks"
+        ],
+        "type": "object",
+        "properties": {
+          "brews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanBrewDto"
+            }
+          },
+          "currentWeek": {
+            "type": "string",
+            "format": "date"
+          },
+          "orderLeadWeeks": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlanRow": {
+        "required": [
+          "category",
+          "name",
+          "groupId",
+          "unit",
+          "required",
+          "held",
+          "difference",
+          "status",
+          "otherHeld",
+          "shortFromWeek",
+          "orderBy",
+          "uses"
+        ],
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "groupId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "required": {
+            "type": "number",
+            "format": "double"
+          },
+          "held": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "difference": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "status": {
+            "type": "string"
+          },
+          "otherHeld": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Total"
+            }
+          },
+          "shortFromWeek": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "orderBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "uses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanUse"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlanUse": {
+        "required": [
+          "brewId",
+          "brewName",
+          "startWeek",
+          "amount",
+          "deducted"
+        ],
+        "type": "object",
+        "properties": {
+          "brewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "brewName": {
+            "type": "string"
+          },
+          "startWeek": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "deducted": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -11821,6 +12098,33 @@
         },
         "additionalProperties": false
       },
+      "RequirementsDto": {
+        "required": [
+          "rows",
+          "stock",
+          "today"
+        ],
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanRow"
+            }
+          },
+          "stock": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockNameDto"
+            }
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
       "ResetDeadlinesRequest": {
         "required": [
           "fields",
@@ -12234,6 +12538,30 @@
         },
         "additionalProperties": false
       },
+      "StockNameDto": {
+        "required": [
+          "category",
+          "name",
+          "groupId"
+        ],
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "groupId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
       "TapBoardResponse": {
         "required": [
           "locations"
@@ -12638,6 +12966,9 @@
     },
     {
       "name": "Ingredients"
+    },
+    {
+      "name": "Planning"
     },
     {
       "name": "Dashboard"

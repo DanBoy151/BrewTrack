@@ -8,6 +8,7 @@ using BrewTrack.Api.Competitions;
 using BrewTrack.Api.Ingredients;
 using BrewTrack.Api.Integrations;
 using BrewTrack.Api.Kegs;
+using BrewTrack.Api.Planning;
 using BrewTrack.Api.Taps;
 using BrewTrack.Api.Platform;
 
@@ -50,6 +51,7 @@ app.MapTaps();
 app.MapIntegrations();
 app.MapCompetitions();
 app.MapIngredients();
+app.MapPlanning();
 app.MapDashboard();
 
 if (app.Configuration.GetValue("Database:MigrateOnStart", true))

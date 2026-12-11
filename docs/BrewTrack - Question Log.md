@@ -85,7 +85,7 @@ Date raised: 2026-11-07
 | D8  | Style classification: is it taken from Brewfather's style field (BJCP, free text)? Should the app roll sub-styles into categories (for example "American IPA" under "IPA")?              | M        | Answered | take from brewfathers style fields                                              |
 | D9  | Should the historical hand-entered data be imported, and would it be reconciled with Brewfather data where the two overlap?                                                              | M        | Answered | no historical hand entered data to be included                                  |
 | D10 | Do you want to be able to override or correct a pulled value manually?                                                                                                                   | L        | Answered | yes                                                                             |
-| D11 | Is there any need for stock/inventory alerts (low hops, malt) since Brewfather already tracks inventory? Or is this out of scope?                                                        | L        | Answered | out of scope for now                                                            |
+| D11 | Is there any need for stock/inventory alerts (low hops, malt) since Brewfather already tracks inventory? Or is this out of scope?                                                        | L        | Answered | out of scope for now; added later as the Order Planner                                                            |
 
 ## 6. Brewer of the Year / Competition Tracking
 
