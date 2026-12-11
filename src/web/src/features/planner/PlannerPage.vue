@@ -122,7 +122,7 @@ const weekText = (week: string | null) => (week ? `week of ${shortDate(week)}` :
           </ul>
         </section>
 
-        <p v-if="store.chosen.length === 0" class="muted">Tick the brews you want to order for.</p>
+        <p v-if="store.chosen.length === 0 && store.brews.length > 0" class="muted">Tick the brews you want to order for.</p>
 
         <section v-else-if="store.requirements" class="card" aria-label="Ingredients">
           <div class="card-head">

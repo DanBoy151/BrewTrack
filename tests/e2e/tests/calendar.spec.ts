@@ -137,6 +137,9 @@ test('the editor works without any dragging, and the keyboard moves a block', as
   await brewBlock(page, brew.name).focus()
   await page.keyboard.press('ArrowRight')
   await expectBrew(request, brew.id, { startWeek: week(3) })
+  // The server has the move before the screen has read the brew back. The announcement comes after that, so the next key press
+  // acts on the new version of the brew.
+  await expect(page.getByTestId('announcement')).toContainText('moved')
   // Focus stays on the block after a keyboard move, so the next key press goes to it as well.
   await expect(brewBlock(page, brew.name)).toBeFocused()
   await page.keyboard.press('Shift+ArrowRight')

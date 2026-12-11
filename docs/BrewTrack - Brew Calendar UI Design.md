@@ -422,4 +422,17 @@ High-fidelity mockups (calendar, phone, fermenter manager, colour sheets) are on
 - Fonts: Space Grotesk (600/700) for the wordmark and headings, Inter (400–700) for everything else, tabular figures in the calendar.
 - Implementation: these are CSS custom properties on the app root, swapped by a `data-theme` attribute. The default follows `prefers-color-scheme`.
 - The overlap warning always pairs `warn` with a dashed outline, an icon and text, so it never depends on colour alone.
-- Screens not yet designed in high fidelity (keg grid, tap board, competitions, ingredients, dashboard) will use the same tokens and components. They are not being mocked up now.
+- Every screen uses these tokens and the shared parts below. The layout of each screen is recorded in `BrewTrack - UI Refresh Plan.md`.
+
+### 14.1 Screen layout (2026-12)
+
+| Width | Navigation |
+|-------|------------|
+| 1200 px and up | Sidebar with labels |
+| 700 to 1199 px | Icon rail |
+| Under 700 px | Bottom bar, with "More" |
+
+- Each screen has one page header (title, a line of context, actions) and, where it has dates or filters, one toolbar under it.
+- Shared parts are in `src/web/src/shared/ui`: `PageHeader`, `StatTile`, `StatusChip`, `SegmentedControl`, `KegGlass`, `BaseDialog` and `FloatingMenu`.
+- Anything fixed to the screen keeps clear of the navigation with the `--nav-left` and `--nav-bottom` variables.
+- This replaces the top bar shown in the wireframe in section 3.

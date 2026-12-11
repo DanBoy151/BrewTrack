@@ -1,5 +1,31 @@
 # BrewTrack - Release Notes
 
+## New look
+
+**What has changed**
+
+- **Navigation.** A sidebar on wide screens, a rail of icons on a tablet, and a bar along the bottom of a phone with the rest under "More". It shows when Brewfather last synced.
+- **Home screen.** Four headline numbers, a five week fermenter timeline, what is on tap, a "Needs attention" list and competitions. "Plan a brew" and "Fill a keg" open the right screen with the form ready.
+- **Brew calendar.** Taller rows. On very wide screens the unscheduled brews sit beside the grid.
+- **Kegs.** Tiles for on tap, full, empty and loaned out, a filter by state, and a "Fill a keg" button.
+- **Taps.** "Take off" and "History" are now under "⋯" on each tap.
+- **Competitions.** Each competition's dates run as a strip, showing what has passed and what is next.
+- **Order planner.** Counts of what is short, what needs checking and what you have enough of.
+- **Brewfather.** Filter buttons instead of dropdowns, and on wide screens a batch opens beside the list.
+- **Ingredient usage, reminders and settings.** The same layout as the other screens. Settings are grouped.
+
+**Worth knowing**
+
+- The home screen lists a loaned keg only once it is overdue. The tile counts all loans, and the keg grid lists them.
+- The labels round the pie charts have gone. The list under each chart gives the same names, amounts and shares.
+- Reminder pop-ups now appear at the bottom right.
+- A tap shows a keg glass only once the amount left is known, which needs the KegKing scales (a later phase). Until then it shows the beer's colour.
+
+**For developers**
+
+- No API or database changes.
+- A phone-size Playwright project. 779 web unit tests and 66 end to end tests.
+
 ## Order planner
 
 **What you can do now**

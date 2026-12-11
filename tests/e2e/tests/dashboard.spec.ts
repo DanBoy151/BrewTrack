@@ -47,7 +47,7 @@ test('the two buttons on home open the right dialog on the screen they lead to',
   await page.goto('/')
   await page.getByRole('link', { name: 'Fill a keg' }).click()
   // With no kegs yet it offers to add one, otherwise it asks which keg.
-  await expect(page.getByRole('dialog', { name: /Which keg are you filling|Kegs|Add keg/ })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: /Which keg are you filling|Add keg/ })).toBeVisible()
   await expect(page).toHaveURL(/\/kegs$/)
 })
 
@@ -61,6 +61,9 @@ test('with Brewfather stopped, home says so and still shows the saved batches an
   await stub(request, { mode: 'down' })
   await page.goto('/batches')
   await page.getByRole('button', { name: 'Refresh' }).click()
+  // Leaving before the refresh has failed would find the provider still healthy.
+  const trouble = page.getByRole('status').filter({ hasText: 'Brewfather is' })
+  await expect(trouble).toBeVisible()
   await page.goto('/')
 
   await expect(page.getByTestId('degraded-banner')).toContainText('Brewfather cannot be reached')
@@ -71,6 +74,7 @@ test('with Brewfather stopped, home says so and still shows the saved batches an
   await stub(request, { mode: 'ok' })
   await page.goto('/batches')
   await page.getByRole('button', { name: 'Refresh' }).click()
+  await expect(trouble).toHaveCount(0)
   await page.goto('/')
   await expect(page.getByTestId('degraded-banner')).toHaveCount(0)
 })
