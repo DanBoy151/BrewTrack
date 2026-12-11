@@ -4,7 +4,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()) {
   return createRouter({
     history,
     routes: [
-      { path: '/', name: 'home', component: () => import('../features/home/HomePage.vue'), meta: { wide: true } },
+      { path: '/', name: 'home', component: () => import('../features/home/HomePage.vue'), meta: { wide: true, fit: true } },
       {
         path: '/brews',
         name: 'brews',

@@ -108,6 +108,10 @@ ul {
   grid-template-columns: 7.5rem minmax(0, 1fr);
 }
 .head {
+  position: sticky;
+  top: -2px;
+  z-index: 1;
+  background: var(--surface);
   grid-template-columns: 7.5rem repeat(var(--weeks), minmax(0, 1fr));
   padding-bottom: 0.35rem;
   border-bottom: 1px solid var(--line);

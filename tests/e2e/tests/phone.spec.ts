@@ -49,3 +49,20 @@ test("the calendar's action bar sits above the bottom bar, not under it", async 
 
   expect(bar.y + bar.height).toBeLessThanOrEqual(nav.y + 1)
 })
+
+test('home fits the phone without scrolling the page, one card at a time', async ({ page }) => {
+  await page.goto('/')
+  const tabs = page.getByRole('group', { name: 'Show on the home screen' })
+  const fits = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
+
+  await expect(page.getByTestId('widget-Needs attention')).toBeInViewport()
+  await expect(page.getByTestId('widget-On tap')).toBeHidden()
+  expect(await fits()).toBeLessThanOrEqual(0)
+
+  for (const [tab, card] of [['Fermenters', 'Fermenters'], ['Taps', 'On tap'], ['Contests', 'Competitions']]) {
+    await tabs.getByRole('button', { name: tab }).tap()
+    await expect(page.getByTestId(`widget-${card}`)).toBeInViewport()
+    await expect(page.getByTestId('widget-Needs attention')).toBeHidden()
+    expect(await fits()).toBeLessThanOrEqual(0)
+  }
+})
