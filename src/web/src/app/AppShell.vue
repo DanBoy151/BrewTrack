@@ -135,7 +135,7 @@ onUnmounted(() => {
     </div>
   </nav>
 
-  <div class="app-content">
+  <div class="app-content" :class="{ fit: route.meta.fit === true && status.reachable }">
     <ConnectivityBanner />
     <main :class="{ wide: route.meta.wide === true }">
       <UnreachableScreen v-if="!status.reachable" />
@@ -245,6 +245,25 @@ main {
 }
 main.wide {
   max-width: none;
+}
+/*
+ * A screen marked "fit" is exactly as tall as the window and shares that height among its parts, which scroll on their own. Not on a
+ * very short window (a phone on its side), where the parts would be squeezed to nothing: there the page scrolls as usual.
+ */
+@media (min-height: 36.01rem) {
+  .app-content.fit {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+  }
+  .app-content.fit main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+  }
 }
 
 /* Tablets and small laptops: a narrow rail, each icon with its name underneath. */

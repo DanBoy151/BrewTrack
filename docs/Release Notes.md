@@ -1,5 +1,11 @@
 # BrewTrack - Release Notes
 
+## Home screen fits the window
+
+- The home screen no longer scrolls as a whole. Each card keeps its title and scrolls on its own, with a shadow showing there is more.
+- On a phone, tabs show one card at a time under the four numbers.
+- A very short window, such as a phone on its side, still scrolls the page.
+
 ## New look
 
 **What has changed**

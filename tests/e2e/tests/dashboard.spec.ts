@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
+import { cleanUp, createFermenter, unique } from './calendar-helpers'
 
 // Stage 6 smoke test (Implementation Plan, section 9). It needs the stand-in for Brewfather, which replays the sanitised fixtures:
 //   docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
@@ -88,3 +89,25 @@ test('the dashboard endpoint and the module endpoints agree about the fermenting
   const expected = modules.filter((b) => b.status === 'Fermenting').map((b) => b.id).sort()
   expect(ids).toEqual(expected)
 })
+
+for (const [name, width, height] of [['a desktop', 1440, 900], ['a small laptop', 1280, 720], ['a tablet on its side', 1180, 820], ['a tablet upright', 834, 1194]] as const) {
+  test(`home fits ${name} without scrolling the page, however much is in a card`, async ({ page, request }) => {
+    for (let i = 1; i <= 12; i++) await createFermenter(request, unique(`Vessel ${i}`))
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+
+    for (const title of WIDGETS) await expect(page.getByTestId(`widget-${title}`).getByRole('heading', { level: 2 })).toBeInViewport()
+    for (const action of ['Plan a brew', 'Fill a keg']) await expect(page.getByRole('link', { name: action })).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0)
+
+    // The twelve fermenters do not fit their card, so the card scrolls under its heading.
+    const body = page.getByTestId('widget-Fermenters').locator('.body')
+    expect(await body.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+    const last = page.getByTestId('widget-Fermenters').getByRole('listitem').filter({ hasText: 'Vessel 12' }).first()
+    await last.scrollIntoViewIfNeeded()
+    await expect(last).toBeInViewport()
+    await expect(page.getByTestId('widget-Fermenters').getByRole('heading', { level: 2 })).toBeInViewport()
+
+    await cleanUp(request)
+  })
+}

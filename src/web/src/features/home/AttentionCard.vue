@@ -13,7 +13,7 @@ const unread = computed(() => unreadSources(props.dashboard))
 </script>
 
 <template>
-  <WidgetCard title="Needs attention" available>
+  <WidgetCard title="Needs attention" :count="items.length" available>
     <p v-if="unread.length" class="unread" role="status">The {{ unread.join(' and ') }} could not be read just now, so this list may be missing something.</p>
     <p v-if="items.length === 0 && unread.length === 0" class="muted">Nothing needs you right now.</p>
     <ul v-else-if="items.length" aria-label="Needs attention">

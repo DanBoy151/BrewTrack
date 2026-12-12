@@ -11,7 +11,7 @@ const section = computed(() => props.dashboard.competitions)
 </script>
 
 <template>
-  <WidgetCard title="Competitions" to="/competitions" link-label="Open competitions" :available="isOk(section)" :error="section.error">
+  <WidgetCard title="Competitions" :count="isOk(section) ? section.data.deadlines.length : 0" to="/competitions" link-label="Open competitions" :available="isOk(section)" :error="section.error">
     <template v-if="isOk(section)">
       <div class="boty">
         <strong>{{ section.data.boty.totalPoints }}</strong>
