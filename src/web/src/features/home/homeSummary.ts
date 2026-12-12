@@ -76,14 +76,12 @@ function fermentingStat(d: Dashboard): Stat {
   return { ...base, value: occupied, unit: `of ${vessels.length} ${count(vessels.length, 'vessel')}`, note }
 }
 
-function loanStat(d: Dashboard): Stat {
-  const base = { label: 'Kegs loaned out', to: '/kegs' }
-  if (!isOk(d.kegs)) return unread(base.label, base.to)
-  const loans = d.kegs.data.loans
-  const overdue = loans.filter((l) => l.overdue).length
-  const next = loans.map((l) => l.expectedReturn).sort()[0]
-  const note = overdue > 0 ? `${overdue} overdue` : next ? `Next due back ${shortDate(next)}` : 'None out'
-  return { ...base, value: loans.length, unit: count(loans.length, 'keg'), note, warn: overdue > 0 }
+function pointsStat(d: Dashboard): Stat {
+  const base = { label: 'Brewer of the Year', to: '/competitions' }
+  if (!isOk(d.competitions)) return unread(base.label, base.to)
+  const { totalPoints, medals } = d.competitions.data.boty
+  const note = `${medals.gold} gold, ${medals.silver} silver, ${medals.bronze} bronze`
+  return { ...base, value: totalPoints, unit: count(totalPoints, 'point'), note }
 }
 
 function deadlineStat(d: Dashboard): Stat {
@@ -98,7 +96,7 @@ function deadlineStat(d: Dashboard): Stat {
 }
 
 export function stats(d: Dashboard): Stat[] {
-  return [tapStat(d), fermentingStat(d), loanStat(d), deadlineStat(d)]
+  return [tapStat(d), fermentingStat(d), pointsStat(d), deadlineStat(d)]
 }
 
 // ---- Needs attention -------------------------------------------------------------------------------------------

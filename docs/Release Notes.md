@@ -5,6 +5,7 @@
 - The home screen no longer scrolls as a whole. Each card keeps its title and scrolls on its own, with a shadow showing there is more.
 - On a phone, tabs show one card at a time under the four numbers.
 - A very short window, such as a phone on its side, still scrolls the page.
+- The Brewer of the Year points now have their own number at the top, in place of "Kegs loaned out". Overdue loans still show under "Needs attention".
 
 ## New look
 
