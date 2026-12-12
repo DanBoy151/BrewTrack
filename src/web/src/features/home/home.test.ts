@@ -127,9 +127,9 @@ describe('the home screen with everything working', () => {
 
     expect(tile('On tap')).toHaveTextContent('1of 2 taps1 empty')
     expect(tile('Fermenting')).toHaveTextContent('1of 1 vesselAll vessels in use')
-    expect(tile('Kegs loaned out')).toHaveTextContent('2kegs1 overdue')
+    expect(tile('Brewer of the Year')).toHaveTextContent('5points1 gold, 1 silver, 0 bronze')
     expect(tile('Next deadline')).toHaveTextContent('1dayEntries close: Club Open, 19 Nov')
-    expect(tile('Kegs loaned out')).toHaveAttribute('href', '/kegs')
+    expect(tile('Brewer of the Year')).toHaveAttribute('href', '/competitions')
   })
 
   it('says when a keg on tap is running low and when a vessel comes free', async () => {
@@ -242,13 +242,10 @@ describe('the home screen with everything working', () => {
     expect(within(widget('On tap')).queryByText('7.5 L left')).not.toBeInTheDocument()
   })
 
-  it('shows the Brewer of the Year points and the deadlines with how far away they are', async () => {
+  it('shows the deadlines with how far away they are', async () => {
     await showHome()
 
-    const card = within(widget('Competitions'))
-    expect(card.getByText('Brewer of the Year 2026')).toBeInTheDocument()
-    expect(card.getByText('5')).toBeInTheDocument()
-    expect(card.getByText('1 gold, 1 silver, 0 bronze')).toBeInTheDocument()
+    expect(within(widget('Competitions')).queryByText(/Brewer of the Year/)).not.toBeInTheDocument()
     const deadlines = within(screen.getByRole('list', { name: 'Upcoming deadlines' })).getAllByRole('listitem')
     expect(deadlines[0]).toHaveTextContent('Ship by: State Cup')
     expect(deadlines[0]).toHaveTextContent('1 Dec, in 13 days')
@@ -294,7 +291,7 @@ describe('the home screen with nothing in it', () => {
     expect(within(widget('Fermenters')).getByText('No fermenters yet.')).toBeInTheDocument()
     expect(within(widget('On tap')).getByText('No taps are set up yet.')).toBeInTheDocument()
     expect(within(widget('Competitions')).getByText('No deadlines in the next 60 days.')).toBeInTheDocument()
-    expect(within(widget('Competitions')).getByText('0 gold, 0 silver, 0 bronze')).toBeInTheDocument()
+    expect(tile('Brewer of the Year')).toHaveTextContent('0points0 gold, 0 silver, 0 bronze')
     expect(tile('On tap')).toHaveTextContent('No taps set up yet')
     expect(tile('Next deadline')).toHaveTextContent('Nothing in the next 60 days')
   })
@@ -305,7 +302,7 @@ describe('the home screen with nothing in it', () => {
     api.dashboard = d
     await showHome()
 
-    expect(within(widget('Competitions')).getByText('point')).toBeInTheDocument()
+    expect(tile('Brewer of the Year')).toHaveTextContent('1point')
   })
 })
 
@@ -364,7 +361,7 @@ describe('a part that could not be built', () => {
     const card = within(widget('Needs attention'))
     expect(card.getByRole('status')).toHaveTextContent('The kegs could not be read just now')
     expect(card.queryByText('Nothing needs you right now.')).not.toBeInTheDocument()
-    expect(tile('Kegs loaned out')).toHaveTextContent('Could not be read')
+    expect(tile('Brewer of the Year')).not.toHaveTextContent('Could not be read')
   })
 
   it('still lists the fermenting beers when the calendar cannot be read', async () => {

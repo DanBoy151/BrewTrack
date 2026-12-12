@@ -35,8 +35,8 @@ test('home shows every card, with the fermenting beers and a way through to each
   const batches = page.getByRole('list', { name: 'Fermenting beers not on the calendar' })
   await expect(batches.getByRole('listitem').first()).toBeVisible()
 
-  await page.getByRole('link', { name: /^Kegs loaned out/ }).click()
-  await expect(page).toHaveURL(/\/kegs$/)
+  await page.getByRole('link', { name: /^Brewer of the Year/ }).click()
+  await expect(page).toHaveURL(/\/competitions$/)
 })
 
 test('the two buttons on home open the right dialog on the screen they lead to', async ({ page }) => {
