@@ -54,21 +54,23 @@ function runsOut(t: Tap): string | null {
             :style="t.current ? { background: t.current.beer.colour ?? 'var(--muted)' } : undefined"
             aria-hidden="true"
           />
-          <span class="text">
-            <span class="muted small">{{ t.tap.name }} · {{ t.location }}</span>
-            <template v-if="t.current">
-              <strong>{{ t.current.beer.name }}</strong>
-              <span v-if="t.current.beer.style" class="muted small">{{ t.current.beer.style }}</span>
-              <span
-                v-if="t.current.volumeRemainingL !== null"
-                class="left"
-                :class="{ low: isLow(t.current.volumeRemainingL, t.current.kegFill.volumeL) }"
-              >{{ format('volume', t.current.volumeRemainingL) }} left</span>
-              <span v-if="runsOut(t)" class="left low">{{ runsOut(t) }}</span>
-              <span v-else-if="t.current.volumeRemainingL === null" class="muted small">On since {{ since(t) }}</span>
-            </template>
+          <span class="text" :title="[t.current?.beer.name, t.current?.beer.style].filter(Boolean).join(' · ') || undefined">
+            <strong v-if="t.current">{{ t.current.beer.name }}</strong>
             <strong v-else>Empty</strong>
-            <span v-if="t.queue.length > 0" class="muted small">Next: {{ t.queue[0].beerName }}</span>
+            <span class="muted small">{{ t.tap.name }} · {{ t.location }}</span>
+            <span v-if="t.current || t.queue.length > 0" class="small status">
+              <template v-if="t.current">
+                <span
+                  v-if="t.current.volumeRemainingL !== null"
+                  class="left"
+                  :class="{ low: isLow(t.current.volumeRemainingL, t.current.kegFill.volumeL) }"
+                >{{ format('volume', t.current.volumeRemainingL) }} left</span>
+                <span v-if="runsOut(t)" class="left low">{{ runsOut(t) }}</span>
+                <span v-else-if="t.current.volumeRemainingL === null" class="muted">On since {{ since(t) }}</span>
+              </template>
+              <span v-if="t.current && t.queue.length > 0" class="muted"> · </span>
+              <span v-if="t.queue.length > 0" class="muted">Next: {{ t.queue[0].beerName }}</span>
+            </span>
           </span>
         </RouterLink>
       </li>
@@ -83,7 +85,7 @@ function runsOut(t: Tap): string | null {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr));
-  gap: 0.6rem;
+  gap: 0.45rem;
 }
 li {
   display: grid;
@@ -100,17 +102,24 @@ li:hover {
 }
 a {
   display: flex;
-  gap: 0.7rem;
-  padding: 0.6rem 0.7rem;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  --glass-width: 1.5rem;
+  --glass-height: 2.9rem;
   color: var(--text);
   text-decoration: none;
 }
 .text {
   display: grid;
-  align-content: start;
+  align-content: center;
   min-width: 0;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+/* Each line stays on one row and is cut with an ellipsis, so every tap box is the same small height. */
+.text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .swatch {
   flex: none;
@@ -137,9 +146,7 @@ a {
   }
   a {
     gap: 0.5rem;
-    padding: 0.5rem;
-    --glass-width: 1.5rem;
-    --glass-height: 3.5rem;
+    padding: 0.4rem 0.5rem;
   }
 }
 </style>

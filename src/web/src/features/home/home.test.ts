@@ -211,7 +211,7 @@ describe('the home screen with everything working', () => {
 
     const taps = within(widget('On tap'))
     expect(taps.getByText('House Pale')).toBeInTheDocument()
-    expect(taps.getByText('American Pale Ale')).toBeInTheDocument()
+    expect(taps.getByTitle('House Pale · American Pale Ale')).toBeInTheDocument()   // the style is in the tooltip, so each box stays small
     expect(taps.getByText('7.5 L left')).toBeInTheDocument()
     expect(taps.getByRole('img', { name: '7.5 L of 19 L left' })).toBeInTheDocument()
     expect(taps.getByText('Next: Winter Stout')).toBeInTheDocument()
