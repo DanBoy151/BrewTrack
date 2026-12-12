@@ -103,27 +103,41 @@ watch(syncing, (now, before) => {
 .tabs {
   display: none;
 }
-/* Wide: the timeline and taps down the left, what needs doing and the competitions down the right. */
+/*
+ * Wide: two rows that line up across the screen. The timeline and the list of what needs doing share the top row; the taps and
+ * the competitions share the bottom row. The bottom row never gives up room for the second row of taps, so two rows always show
+ * before the taps card needs to scroll.
+ */
 .grid {
   flex: 1;
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 19rem;
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1.4fr) minmax(12.5rem, 1fr);
+  grid-template-areas:
+    'fermenters attention'
+    'taps competitions';
   gap: 0.75rem;
 }
 .main,
 .side {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  min-height: 0;
+  display: contents;
 }
-/* A card is as tall as what is in it, and gives up height in proportion when there is not room for them all. */
 .main > *,
 .side > * {
-  flex: 0 1 auto;
-  min-height: 9rem;
+  min-height: 0;
+}
+.fermenters {
+  grid-area: fermenters;
+}
+.attention {
+  grid-area: attention;
+}
+.taps {
+  grid-area: taps;
+}
+.competitions {
+  grid-area: competitions;
 }
 .banner {
   margin: 0;
@@ -155,26 +169,6 @@ watch(syncing, (now, before) => {
       'fermenters fermenters'
       'attention taps'
       'attention competitions';
-  }
-  .main,
-  .side {
-    display: contents;
-  }
-  .main > *,
-  .side > * {
-    min-height: 0;
-  }
-  .fermenters {
-    grid-area: fermenters;
-  }
-  .attention {
-    grid-area: attention;
-  }
-  .taps {
-    grid-area: taps;
-  }
-  .competitions {
-    grid-area: competitions;
   }
 }
 /* Phone: the four numbers, then one card at a time. */

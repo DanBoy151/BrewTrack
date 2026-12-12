@@ -1,5 +1,10 @@
 # BrewTrack - Release Notes
 
+## Smaller tap boxes on home
+
+- Each tap box on the home screen is now about half the height, so two full rows show before the card needs to scroll. The beer style is in the tooltip.
+- "Needs attention" is shorter and "Competitions" is taller: on a wide screen the cards now line up in two rows, with the fermenters beside "Needs attention" and the taps beside "Competitions".
+
 ## Home screen fits the window
 
 - The home screen no longer scrolls as a whole. Each card keeps its title and scrolls on its own, with a shadow showing there is more.
